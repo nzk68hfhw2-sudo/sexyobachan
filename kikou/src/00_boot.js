@@ -59,7 +59,7 @@ function setupPage() {
     ROOT.addEventListener(n, stop, { passive: false });
   });
   document.addEventListener('gesturestart', stop, { passive: false });
-  ROOT.addEventListener('touchmove', function (e) { if (!e.target.closest || !e.target.closest('.kk-scroll')) e.preventDefault(); }, { passive: false });
+  ROOT.addEventListener('touchmove', function (e) { if (!(e.target.closest && e.target.closest('input'))) e.preventDefault(); }, { passive: false });
   var lastTouchEnd = 0;
   ROOT.addEventListener('touchend', function (e) {
     var t = Date.now();

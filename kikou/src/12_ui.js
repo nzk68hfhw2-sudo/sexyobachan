@@ -50,7 +50,7 @@ var UI_CSS = [
   '.kk-banner.show{opacity:1;transform:scale(1);}',
   '.kk-banner .a{font-size:22px;color:#fff;}.kk-banner .b{font-size:38px;color:#ffd23f;line-height:1.2;}.kk-banner .c{display:inline-block;margin-top:6px;font-size:13px;background:#1b1b1f;border-radius:10px;padding:4px 10px;}',
   // bottom controls
-  '.kk-bar{position:absolute;left:0;right:0;bottom:calc(var(--bot-safe) + 2px);height:74px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;padding:4px 16px;-webkit-overflow-scrolling:touch;scrollbar-width:none;text-align:center;}',
+  '.kk-bar{position:absolute;left:0;right:0;bottom:calc(var(--bot-safe) + 2px);height:74px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;padding:4px 16px;scrollbar-width:none;text-align:center;touch-action:none;}',
   '.kk-bar::-webkit-scrollbar{display:none;}',
   '.kk-chip{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;vertical-align:top;width:62px;height:62px;margin-right:6px;border:3px solid #1b1b1f;border-radius:14px;background:#fff;color:#1b1b1f;box-shadow:0 4px 0 #1b1b1f;position:relative;}',
   '.kk-chip i{font-style:normal;font-size:24px;line-height:1.1;}.kk-chip span{font-size:9px;line-height:1.1;max-width:58px;overflow:hidden;white-space:nowrap;}',
@@ -70,7 +70,7 @@ var UI_CSS = [
   '.kk-scr.show{display:flex;}.kk-scr.dim{background:rgba(20,22,30,.62);}',
   '.kk-card{background:#fffdf4;color:#1b1b1f;border:4px solid #1b1b1f;border-radius:20px;box-shadow:0 8px 0 rgba(0,0,0,.4);padding:16px;width:100%;max-width:430px;max-height:100%;display:flex;flex-direction:column;}',
   '.kk-card h2{margin:0 0 8px;font-size:22px;font-weight:400;}',
-  '.kk-scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;flex:1;min-height:0;}',
+  '.kk-scroll{overflow-y:auto;touch-action:none;flex:1;min-height:0;}',
   '.kk-big{min-height:58px;padding:0 18px;font-size:18px;width:100%;margin-top:10px;}',
   '.kk-big.y{background:#ffd23f;}.kk-big.r{background:#ff5a4a;color:#fff;}.kk-big.g{background:#8ef0b0;}.kk-big small{font-size:11px;margin-left:8px;opacity:.75;}',
   '.kk-logo{font-size:44px;line-height:1.05;color:#ffd23f;transform:rotate(-4deg);margin-bottom:2px;}',
@@ -128,6 +128,8 @@ function initUI() {
   HUD.keys = el('div', 'kk-keys', 'WASD 移動 ／ マウスドラッグ 視点 ／ Space ジャンプ<br>1〜0・F 奇行 ／ Q,R 選択 ／ E 調べる ／ Esc ポーズ', h);
   HUD.fade = el('div', 'kk-fade', '', UI);
   buildScreens();
+  dragScroll(HUD.bar, true);
+  var sl = UI.querySelectorAll('.kk-scr .kk-scroll'); for (var q = 0; q < sl.length; q++) dragScroll(sl[q], false);
 }
 function showScreen(name) { for (var k in SCR) SCR[k].classList.toggle('show', k === name); HUD.fadeTimer = 0; }
 function fadeTo(on) { HUD.fade.classList.toggle('on', !!on); }
@@ -141,7 +143,7 @@ function buildActBar() {
     var c = el('div', 'kk-chip pe' + (un ? '' : ' lock'), '<i>' + (un ? a.icon : '🔒') + '</i><span>' + (un ? a.name : RANKS[a.rank].name) + '</span>' + (un ? '<div class="fr"><b></b></div>' : ''), b);
     if (un) { n++; if (n <= 10) el('span', 'key', String(n % 10), c); }
     var sx = 0, moved = false;
-    c.addEventListener('pointerdown', function (e) { sx = e.clientX; moved = false; e.stopPropagation(); });
+    c.addEventListener('pointerdown', function (e) { sx = e.clientX; moved = false; });
     c.addEventListener('pointermove', function (e) { if (Math.abs(e.clientX - sx) > 10) moved = true; });
     c.addEventListener('click', function (e) { e.stopPropagation(); audioInit(); if (moved) return; if (!un) { toast('🔒 ランク「' + RANKS[a.rank].name + '」で解放（' + fmt(RANKS[a.rank].kp) + 'KP）'); SFX.back(); return; } selectAct(a); doAct(a); });
     HUD.chips.push({ el: c, a: a, fr: un ? c.querySelector('.fr b') : null });

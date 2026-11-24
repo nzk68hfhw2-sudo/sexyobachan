@@ -82,6 +82,34 @@ function onPress(e, down, up) {
   e.addEventListener('pointerup', end); e.addEventListener('pointercancel', end); e.addEventListener('lostpointercapture', end);
 }
 
+// scroll a list by dragging it (the page itself never scrolls, so lists are moved by hand,
+// with a little momentum). A drag also swallows the click that would follow it.
+function dragScroll(e, horiz) {
+  var st = null, raf = 0;
+  function pos(ev) { return horiz ? ev.clientX : ev.clientY; }
+  function get() { return horiz ? e.scrollLeft : e.scrollTop; }
+  function set(v) { if (horiz) e.scrollLeft = v; else e.scrollTop = v; }
+  e.addEventListener('pointerdown', function (ev) {
+    if (ev.target && /INPUT|SELECT/.test(ev.target.tagName)) return;
+    cancelAnimationFrame(raf); st = { id: ev.pointerId, p: pos(ev), s: get(), moved: false, v: 0, lp: pos(ev), lt: performance.now() };
+  });
+  e.addEventListener('pointermove', function (ev) {
+    if (!st || st.id !== ev.pointerId) return;
+    var d = pos(ev) - st.p;
+    if (!st.moved && Math.abs(d) > 7) { st.moved = true; try { e.setPointerCapture(ev.pointerId); } catch (er) {} }
+    if (st.moved) { set(st.s - d); var t = performance.now(), dt = Math.max(1, t - st.lt); st.v = 0.6 * st.v + 0.4 * (pos(ev) - st.lp) / dt; st.lp = pos(ev); st.lt = t; ev.preventDefault(); }
+  }, { passive: false });
+  var end = function (ev) {
+    if (!st || st.id !== ev.pointerId) return;
+    var v = st.moved && performance.now() - st.lt < 80 ? st.v : 0, was = st.moved; st = null;
+    if (was) { e._dragT = performance.now(); }
+    if (Math.abs(v) > 0.15) { var last = performance.now(); (function glide() { var t = performance.now(), dt = t - last; last = t; set(get() - v * dt); v *= Math.pow(0.995, dt); if (Math.abs(v) > 0.03) raf = requestAnimationFrame(glide); })(); }
+  };
+  e.addEventListener('pointerup', end); e.addEventListener('pointercancel', end);
+  e.addEventListener('click', function (ev) { if (e._dragT && performance.now() - e._dragT < 350) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+  if (horiz) e.addEventListener('wheel', function (ev) { e.scrollLeft += ev.deltaY || ev.deltaX; ev.preventDefault(); }, { passive: false });
+}
+
 // ---- timers driven by game time ------------------------------------------------
 var TIMERS = [];
 function after(sec, fn) { TIMERS.push({ t: sec, fn: fn }); }
