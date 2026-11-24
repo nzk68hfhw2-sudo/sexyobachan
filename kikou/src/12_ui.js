@@ -125,7 +125,7 @@ function initUI() {
   HUD.doBtn = el('button', 'kk-btn kk-do', '', h); onPress(HUD.doBtn, function () { audioInit(); press('act'); });
   HUD.jump = el('button', 'kk-btn kk-jump', '<i>⤴</i>ジャンプ', h); onPress(HUD.jump, function () { press('jump'); INPUT.jumpHeld = true; }, function () { INPUT.jumpHeld = false; });
   HUD.int = el('button', 'kk-btn kk-int', '', h); onPress(HUD.int, function () { press('interact'); });
-  HUD.keys = el('div', 'kk-keys', 'WASD 移動 ／ マウス 視点 ／ Space ジャンプ<br>1〜0・F 奇行 ／ Q,R 選択 ／ E 調べる ／ Esc ポーズ', h);
+  HUD.keys = el('div', 'kk-keys', 'WASD 移動 ／ マウスドラッグ 視点 ／ Space ジャンプ<br>1〜0・F 奇行 ／ Q,R 選択 ／ E 調べる ／ Esc ポーズ', h);
   HUD.fade = el('div', 'kk-fade', '', UI);
   buildScreens();
 }
@@ -345,7 +345,7 @@ function showHow() {
     'あなたは <b>奇行町</b> に引っ越してきた、ごく普通の会社員。',
     '今日からここで <b>奇行</b> にはげみます。',
     '',
-    touch ? '🕹 <b>画面の左側をドラッグ</b>で移動、<b>右側をドラッグ</b>で見回す。' : '🕹 <b>WASD</b>で移動、<b>画面クリック→マウス</b>で見回す、<b>Space</b>でジャンプ。',
+    touch ? '🕹 <b>画面の左側をドラッグ</b>で移動、<b>右側をドラッグ</b>で見回す。' : '🕹 <b>WASD</b>で移動、<b>マウスドラッグ</b>で見回す、<b>Space</b>でジャンプ。',
     touch ? '🤪 下に並んだ<b>奇行ボタン</b>をタップ！ もう一度タップでやめる。' : '🤪 下の<b>奇行ボタン</b>をクリック、または<b>数字キー</b>・<b>F</b>。',
     '👁 <b>見ている人が多いほど</b>奇行ポイント(KP)がたまる。',
     '🔁 同じ奇行は飽きられる。<b>ちがう奇行をつなげてコンボ</b>！',

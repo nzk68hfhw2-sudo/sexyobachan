@@ -54,6 +54,7 @@ function setupPage() {
   CANVAS_HOST = document.createElement('div'); CANVAS_HOST.id = 'kk-canvas';
   UI = document.createElement('div'); UI.id = 'kk-ui';
   ROOT.appendChild(CANVAS_HOST); ROOT.appendChild(UI);
+  if (typeof window.KK_TOP_PAD === 'number') ROOT.style.setProperty('--top-safe', 'calc(env(safe-area-inset-top,0px) + ' + window.KK_TOP_PAD + 'px)');
   (document.body || document.documentElement).appendChild(ROOT);
   try { document.documentElement.classList.add('kk-lock'); document.body.classList.add('kk-lock'); } catch (e) {}
 
@@ -1645,8 +1646,10 @@ function initInput() {
     audioInit();
     if (!INPUT.enabled) return;
     if (e.pointerType === 'mouse') {
-      if (!INPUT.pointerLocked && host.requestPointerLock && !isTouchDevice()) { try { host.requestPointerLock(); } catch (er) {} }
-      else if (INPUT.pointerLocked && e.button === 0) press('act');
+      if (!INPUT.pointerLocked) {
+        INPUT.mdrag = { x: e.clientX, y: e.clientY };
+        if (host.requestPointerLock && !isTouchDevice()) { try { var pr = host.requestPointerLock(); if (pr && pr.catch) pr.catch(function () {}); } catch (er) {} }
+      } else if (e.button === 0) press('act');
       return;
     }
     INPUT.lastTouchTime = now();
@@ -1664,6 +1667,7 @@ function initInput() {
   host.addEventListener('pointermove', function (e) {
     if (e.pointerType === 'mouse') {
       if (INPUT.pointerLocked && INPUT.enabled) { INPUT.lookDX += e.movementX || 0; INPUT.lookDY += e.movementY || 0; }
+      else if (INPUT.mdrag && INPUT.enabled && (e.buttons & 1)) { INPUT.lookDX += (e.clientX - INPUT.mdrag.x) * 1.4; INPUT.lookDY += (e.clientY - INPUT.mdrag.y) * 1.4; INPUT.mdrag.x = e.clientX; INPUT.mdrag.y = e.clientY; }
       return;
     }
     var s = INPUT.stick;
@@ -1679,6 +1683,7 @@ function initInput() {
     if (l && l.id === e.pointerId) { INPUT.lookDX += (e.clientX - l.x) * 1.7; INPUT.lookDY += (e.clientY - l.y) * 1.7; l.x = e.clientX; l.y = e.clientY; }
   });
   var end = function (e) {
+    if (e.pointerType === 'mouse') INPUT.mdrag = null;
     if (INPUT.stick && INPUT.stick.id === e.pointerId) { INPUT.stick = null; INPUT.mx = INPUT.mz = 0; INPUT.stickMag = 0; stickEl.style.display = 'none'; }
     if (INPUT.look && INPUT.look.id === e.pointerId) INPUT.look = null;
   };
@@ -2964,7 +2969,7 @@ function initUI() {
   HUD.doBtn = el('button', 'kk-btn kk-do', '', h); onPress(HUD.doBtn, function () { audioInit(); press('act'); });
   HUD.jump = el('button', 'kk-btn kk-jump', '<i>⤴</i>ジャンプ', h); onPress(HUD.jump, function () { press('jump'); INPUT.jumpHeld = true; }, function () { INPUT.jumpHeld = false; });
   HUD.int = el('button', 'kk-btn kk-int', '', h); onPress(HUD.int, function () { press('interact'); });
-  HUD.keys = el('div', 'kk-keys', 'WASD 移動 ／ マウス 視点 ／ Space ジャンプ<br>1〜0・F 奇行 ／ Q,R 選択 ／ E 調べる ／ Esc ポーズ', h);
+  HUD.keys = el('div', 'kk-keys', 'WASD 移動 ／ マウスドラッグ 視点 ／ Space ジャンプ<br>1〜0・F 奇行 ／ Q,R 選択 ／ E 調べる ／ Esc ポーズ', h);
   HUD.fade = el('div', 'kk-fade', '', UI);
   buildScreens();
 }
@@ -3184,7 +3189,7 @@ function showHow() {
     'あなたは <b>奇行町</b> に引っ越してきた、ごく普通の会社員。',
     '今日からここで <b>奇行</b> にはげみます。',
     '',
-    touch ? '🕹 <b>画面の左側をドラッグ</b>で移動、<b>右側をドラッグ</b>で見回す。' : '🕹 <b>WASD</b>で移動、<b>画面クリック→マウス</b>で見回す、<b>Space</b>でジャンプ。',
+    touch ? '🕹 <b>画面の左側をドラッグ</b>で移動、<b>右側をドラッグ</b>で見回す。' : '🕹 <b>WASD</b>で移動、<b>マウスドラッグ</b>で見回す、<b>Space</b>でジャンプ。',
     touch ? '🤪 下に並んだ<b>奇行ボタン</b>をタップ！ もう一度タップでやめる。' : '🤪 下の<b>奇行ボタン</b>をクリック、または<b>数字キー</b>・<b>F</b>。',
     '👁 <b>見ている人が多いほど</b>奇行ポイント(KP)がたまる。',
     '🔁 同じ奇行は飽きられる。<b>ちがう奇行をつなげてコンボ</b>！',

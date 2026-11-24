@@ -16,8 +16,10 @@ function initInput() {
     audioInit();
     if (!INPUT.enabled) return;
     if (e.pointerType === 'mouse') {
-      if (!INPUT.pointerLocked && host.requestPointerLock && !isTouchDevice()) { try { host.requestPointerLock(); } catch (er) {} }
-      else if (INPUT.pointerLocked && e.button === 0) press('act');
+      if (!INPUT.pointerLocked) {
+        INPUT.mdrag = { x: e.clientX, y: e.clientY };
+        if (host.requestPointerLock && !isTouchDevice()) { try { var pr = host.requestPointerLock(); if (pr && pr.catch) pr.catch(function () {}); } catch (er) {} }
+      } else if (e.button === 0) press('act');
       return;
     }
     INPUT.lastTouchTime = now();
@@ -35,6 +37,7 @@ function initInput() {
   host.addEventListener('pointermove', function (e) {
     if (e.pointerType === 'mouse') {
       if (INPUT.pointerLocked && INPUT.enabled) { INPUT.lookDX += e.movementX || 0; INPUT.lookDY += e.movementY || 0; }
+      else if (INPUT.mdrag && INPUT.enabled && (e.buttons & 1)) { INPUT.lookDX += (e.clientX - INPUT.mdrag.x) * 1.4; INPUT.lookDY += (e.clientY - INPUT.mdrag.y) * 1.4; INPUT.mdrag.x = e.clientX; INPUT.mdrag.y = e.clientY; }
       return;
     }
     var s = INPUT.stick;
@@ -50,6 +53,7 @@ function initInput() {
     if (l && l.id === e.pointerId) { INPUT.lookDX += (e.clientX - l.x) * 1.7; INPUT.lookDY += (e.clientY - l.y) * 1.7; l.x = e.clientX; l.y = e.clientY; }
   });
   var end = function (e) {
+    if (e.pointerType === 'mouse') INPUT.mdrag = null;
     if (INPUT.stick && INPUT.stick.id === e.pointerId) { INPUT.stick = null; INPUT.mx = INPUT.mz = 0; INPUT.stickMag = 0; stickEl.style.display = 'none'; }
     if (INPUT.look && INPUT.look.id === e.pointerId) INPUT.look = null;
   };

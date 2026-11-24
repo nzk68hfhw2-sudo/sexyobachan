@@ -49,6 +49,7 @@ function setupPage() {
   CANVAS_HOST = document.createElement('div'); CANVAS_HOST.id = 'kk-canvas';
   UI = document.createElement('div'); UI.id = 'kk-ui';
   ROOT.appendChild(CANVAS_HOST); ROOT.appendChild(UI);
+  if (typeof window.KK_TOP_PAD === 'number') ROOT.style.setProperty('--top-safe', 'calc(env(safe-area-inset-top,0px) + ' + window.KK_TOP_PAD + 'px)');
   (document.body || document.documentElement).appendChild(ROOT);
   try { document.documentElement.classList.add('kk-lock'); document.body.classList.add('kk-lock'); } catch (e) {}
 
