@@ -1,0 +1,2089 @@
+[
+  {
+    "id": "methylphenidate",
+    "generic": {
+      "ja": "メチルフェニデート塩酸塩",
+      "en": "methylphenidate hydrochloride"
+    },
+    "brands": [
+      "コンサータ",
+      "リタリン"
+    ],
+    "class": "adhd",
+    "subclass": "中枢神経刺激薬（DAT/NET再取り込み阻害）",
+    "approvedJP": true,
+    "status": "販売中。コンサータ錠18mg・27mg：2007年12月発売、36mg：2014年5月発売（pi 冒頭）。リタリン錠10mg：1958年11月発売、2007年10月にうつ病関連の効能を削除しナルコレプシーのみ（pi-rit 冒頭, if-rit）。PMDA掲載あり（pmda-list）",
+    "indications": [
+      "注意欠陥／多動性障害（AD/HD）〔コンサータ。6歳未満は有効性・安全性未確立〕",
+      "ナルコレプシー〔リタリン錠のみ〕"
+    ],
+    "forms": [
+      {
+        "id": "er",
+        "label": "徐放錠（浸透圧放出制御 OROS／コンサータ）",
+        "route": "po",
+        "release": "ER",
+        "strengths": [
+          18,
+          27,
+          36
+        ],
+        "unit": "mg",
+        "note": "効能はAD/HDのみ。分割・粉砕・かみ砕き不可。最小単位18mg、9mg刻みの調整は規格の組合せで行う。一包化しない"
+      },
+      {
+        "id": "tab",
+        "label": "錠（即放／リタリン）",
+        "route": "po",
+        "release": "IR",
+        "strengths": [
+          10
+        ],
+        "unit": "mg",
+        "note": "効能はナルコレプシーのみ。登録された医師・医療機関・薬局に限定した流通管理"
+      }
+    ],
+    "dose": {
+      "unit": "mg/day",
+      "start": 18,
+      "usualMin": null,
+      "usualMax": null,
+      "max": 72,
+      "freqPerDay": [
+        1
+      ],
+      "timing": "朝（作用が約12時間続くため午後の服用は避ける）",
+      "titration": "コンサータ・18歳以上：18mgを1日1回朝から開始。増量は1週間以上あけ、1日量で9mgまたは18mgずつ。1日72mgを超えない。他のメチルフェニデート製剤からの切替時は18〜72mgの範囲で初回量を決めるが、1か月以上休薬した後は18mgから再開する。",
+      "byIndication": [
+        {
+          "indication": "AD/HD（18歳未満／コンサータ）",
+          "start": 18,
+          "usualMin": 18,
+          "usualMax": 45,
+          "max": 54,
+          "note": "1日1回朝。増量は1週間以上あけて1日量9mgまたは18mgずつ。維持18〜45mg、上限54mg/日"
+        },
+        {
+          "indication": "ナルコレプシー（成人／リタリン錠）",
+          "start": null,
+          "usualMin": 20,
+          "usualMax": 60,
+          "max": null,
+          "note": "1日20〜60mgを1〜2回に分けて服用、年齢・症状で適宜増減。開始量と明示の上限は記載なし。夕刻以後の服用は原則避ける"
+        }
+      ],
+      "byForm": [
+        {
+          "form": "er",
+          "start": 18,
+          "max": 72,
+          "unit": "mg/日",
+          "note": "18歳以上の上限。18歳未満は上限54mg/日"
+        },
+        {
+          "form": "tab",
+          "start": null,
+          "max": null,
+          "unit": "mg/日",
+          "note": "通常成人20〜60mg/日（ナルコレプシー）。上限の明記なし"
+        }
+      ],
+      "elderly": "コンサータ：一般に生理機能が低下しているとの注意のみ。リタリン：減量するなど注意",
+      "renal": "用量調節の記載なし",
+      "hepatic": "用量調節の記載なし",
+      "cypNote": "記載なし（主にエステラーゼで代謝）",
+      "src": "pi§6,§7,§9.8; pi-rit§6,§7,§9.8",
+      "verified": "verified"
+    },
+    "pk": {
+      "ref": [
+        {
+          "form": "er",
+          "analyte": "parent",
+          "doseMg": 18,
+          "state": "single",
+          "pop": "健康成人男性（n=6、18mg/日反復投与の1日目）",
+          "tmaxH": 8.7,
+          "cmax": 3.12,
+          "cmaxUnit": "ng/mL",
+          "thalfH": 4.3,
+          "auc": 42.6,
+          "aucUnit": "ng·hr/mL",
+          "aucType": null,
+          "fed": null,
+          "src": "pi§16.1.2",
+          "note": "平均±SD：Cmax 3.12±0.58、tmax 8.7±2.1、AUC 42.6±7.0、t1/2 4.3±0.2。1日目のAUCの区間は表に明記なし。血漿中はほぼd-体"
+        },
+        {
+          "form": "er",
+          "analyte": "parent",
+          "doseMg": 18,
+          "state": "steady",
+          "pop": "健康成人男性（n=6、18mg/日×4日の4日目）",
+          "tmaxH": 8,
+          "cmax": 3.97,
+          "cmaxUnit": "ng/mL",
+          "thalfH": 4.1,
+          "auc": 46.5,
+          "aucUnit": "ng·hr/mL",
+          "aucType": "0-24",
+          "fed": null,
+          "src": "pi§16.1.2",
+          "note": "平均±SD：Cmax 3.97±1.21、tmax 8.0±2.5、AUC 46.5±9.6、t1/2 4.1±0.4。蓄積率（4日目/1日目AUC）1.09±0.09"
+        },
+        {
+          "form": "er",
+          "analyte": "PPA（α-フェニル-2-ピペリジン酢酸、ほぼ不活性の主代謝物）",
+          "doseMg": 18,
+          "state": "single",
+          "pop": "健康成人男性（n=6、1日目）",
+          "tmaxH": 9,
+          "cmax": 92.9,
+          "cmaxUnit": "ng/mL",
+          "thalfH": 8.8,
+          "auc": 1797.1,
+          "aucUnit": "ng·hr/mL",
+          "aucType": null,
+          "fed": null,
+          "src": "pi§16.1.2",
+          "note": "4日目：Cmax 106.1、tmax 9.0、AUC0-24 1772.3、t1/2 9.0"
+        },
+        {
+          "form": "tab",
+          "analyte": "parent（d-体）",
+          "doseMg": 20,
+          "state": "single",
+          "pop": "ナルコレプシー患者4例＋健康成人4例",
+          "tmaxH": null,
+          "cmax": null,
+          "cmaxUnit": "ng/mL",
+          "thalfH": 3,
+          "auc": null,
+          "aucUnit": null,
+          "aucType": null,
+          "fed": null,
+          "src": "if-rit Ⅶ-1",
+          "note": "最高濃度到達は1〜2時間後、最高濃度は1.7〜12.5ng/mLと個人差が大きい、半減期は約3時間（範囲のみの記載のため tmax/cmax は null）。l-体の濃度はd-体の1/10以下"
+        }
+      ],
+      "proteinBinding": 0.155,
+      "F": 0.314,
+      "vdL": null,
+      "enzymes": [
+        {
+          "enzyme": "esterase",
+          "role": "major"
+        }
+      ],
+      "renalUnchanged": 0.01,
+      "activeMetabolites": [],
+      "food": "コンサータ：空腹時・普通食後・高脂肪食後で動態に差なし（外国人データ）",
+      "nonlinear": "コンサータは18〜54mgおよび36〜72mgの範囲で用量比例。即放錠では20mg→40mgで濃度が比例以上に上がった1例の参考データあり（初回通過代謝の飽和と推定、if-rit）",
+      "special": "コンサータは外層の薬物コーティングが先に溶けて速く立ち上がり、その後は浸透圧で内部の薬物が徐々に放出される二段階の上昇。d-体は投与5〜8時間後にCmax、t1/2 約4時間。反復で蓄積なし。血漿中はほぼd-体（l-体は定量下限未満）。エステラーゼで脱エステル化されPPAへ（尿中にPPAとして投与量の約73〜78%、未変化体は約1%）。AD/HD患児では健康成人より高い濃度だが用量比例。蛋白結合率は約15〜16%（0.155はその中央として入力）。F 31.4±15.9%は即放錠（リタリンIF）の値で、コンサータの絶対的バイオアベイラビリティは添付文書に記載なし",
+      "ddiQuant": [],
+      "src": "pi§16; if-rit Ⅶ",
+      "verified": "verified"
+    },
+    "contraindications": [
+      {
+        "text": "過度の不安・緊張・興奮性がある",
+        "tags": [
+          "anxiety_agitation_severe"
+        ],
+        "src": "pi§2.1"
+      },
+      {
+        "text": "閉塞隅角緑内障",
+        "tags": [
+          "glaucoma_angle_closure"
+        ],
+        "src": "pi§2.2"
+      },
+      {
+        "text": "甲状腺機能亢進",
+        "tags": [
+          "hyperthyroidism"
+        ],
+        "src": "pi§2.3"
+      },
+      {
+        "text": "不整頻拍、狭心症",
+        "tags": [
+          "tachyarrhythmia",
+          "angina"
+        ],
+        "src": "pi§2.4"
+      },
+      {
+        "text": "本剤成分への過敏症の既往",
+        "tags": [
+          "hypersensitivity"
+        ],
+        "src": "pi§2.5"
+      },
+      {
+        "text": "運動性チック、Tourette症候群（既往歴・家族歴を含む）",
+        "tags": [
+          "tic_tourette"
+        ],
+        "src": "pi§2.6"
+      },
+      {
+        "text": "重症うつ病",
+        "tags": [
+          "severe_depression"
+        ],
+        "src": "pi§2.7"
+      },
+      {
+        "text": "褐色細胞腫またはパラガングリオーマ",
+        "tags": [
+          "pheochromocytoma"
+        ],
+        "src": "pi§2.8"
+      },
+      {
+        "text": "MAO阻害薬を投与中、または中止後14日以内",
+        "tags": [
+          "tag:MAOI",
+          "maoi_within_14d"
+        ],
+        "src": "pi§2.9"
+      }
+    ],
+    "interactions": {
+      "contraindicated": [
+        {
+          "with": "tag:MAOI",
+          "members": [
+            "selegiline",
+            "rasagiline",
+            "safinamide"
+          ],
+          "note": "セレギリン・ラサギリン・サフィナミド。高血圧クリーゼなどのおそれ。中止後14日以内も不可",
+          "src": "pi§10.1"
+        }
+      ],
+      "caution": [
+        {
+          "with": "tag:vasopressor",
+          "effect": "昇圧作用が強まる",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "warfarin",
+          "effect": "クマリン系抗凝固薬の作用増強（半減期延長）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "phenobarbital",
+          "effect": "抗けいれん薬の作用増強（本剤が代謝を阻害すると考えられる）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "phenytoin",
+          "effect": "抗けいれん薬の作用増強（本剤が代謝を阻害すると考えられる）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "primidone",
+          "effect": "抗けいれん薬の作用増強（本剤が代謝を阻害すると考えられる）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:TCA",
+          "effect": "三環系抗うつ薬の作用増強（本剤が代謝を阻害すると考えられる）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:SSRI",
+          "effect": "SSRIの作用増強（本剤が代謝を阻害すると考えられる）。例示：フルボキサミン、パロキセチン、セルトラリン、エスシタロプラム",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "atomoxetine",
+          "effect": "本剤の作用増強のおそれ（ノルアドレナリン作用が相加・相乗）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "clonidine",
+          "effect": "併用で突然死の報告（機序不明、因果関係未確立）",
+          "src": "pi§10.2,§15.1"
+        },
+        {
+          "with": "tag:alcohol",
+          "effect": "精神神経系の副作用が強まる",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "lisdexamfetamine",
+          "effect": "併用は避けることが望ましい（相加作用でリスデキサンフェタミンの作用増強のおそれ）",
+          "src": "pi§10.2"
+        }
+      ]
+    },
+    "perpetrator": {
+      "inhibits": [],
+      "induces": [],
+      "note": "添付文書は抗けいれん薬（フェノバルビタール・フェニトイン・プリミドン）、三環系抗うつ薬、SSRIの代謝を阻害すると考えられると述べるが、酵素名・強さの記載はない（pi§10.2）"
+    },
+    "monitoring": [
+      {
+        "test": "bp_pulse",
+        "when": "投与期間中、定期的に",
+        "why": "血圧・心拍数の上昇",
+        "src": "pi§8.4"
+      },
+      {
+        "test": "cbc",
+        "when": "長期投与時、定期的に行うことが望ましい",
+        "why": "血液障害（白血球減少・血小板減少など）",
+        "src": "pi§8.3"
+      },
+      {
+        "test": "height_weight",
+        "when": "長期投与中（小児は成長、成人は体重減少を観察）",
+        "why": "体重増加の抑制・成長遅延、成人の体重減少。思わしくなければ中断",
+        "src": "pi§8.2"
+      },
+      {
+        "test": "ecg",
+        "when": "心疾患の病歴や突然死・重い心疾患の家族歴などから心臓の異常が疑われる場合、開始前",
+        "why": "心血管系の評価",
+        "src": "pi§9.1.3"
+      },
+      {
+        "test": "drug_holiday_reassessment",
+        "when": "長期投与時、定期的に休薬期間を設ける",
+        "why": "有用性の再評価",
+        "src": "pi§8.3"
+      },
+      {
+        "test": "eye_exam",
+        "when": "調節障害・霧視などの視覚症状が出たとき",
+        "why": "視覚障害",
+        "src": "pi§8.5"
+      },
+      {
+        "test": "behavior_observation",
+        "when": "投与中",
+        "why": "攻撃性の出現・悪化、幻覚などの精神病症状・躁症状",
+        "src": "pi§8.7,§8.8"
+      }
+    ],
+    "warnings": [
+      "【警告】コンサータは、AD/HDの診療に精通し依存などのリスクを管理できる、管理システムに登録された医師のいる医療機関・登録薬局で、登録された患者にだけ使う。薬局は調剤前に医師・医療機関・患者の登録を確認する",
+      "【警告】開始時に、有効性・安全性と、目的外使用や他人への譲渡をしないことを文書で説明し、文書で同意を得る",
+      "【警告・リタリン】ナルコレプシーの診療に精通しリスクを管理できる医師・医療機関・薬局のもとでのみ使用。薬局は調剤前に医師・医療機関を確認する",
+      "依存性を含むリスクと正しい使い方を事前に説明する",
+      "長期投与で小児の体重増加抑制・成長遅延、成人でも体重減少の報告",
+      "精神病性障害や躁病の既往がなくても、通常量で幻覚などの精神病症状・躁症状が出ることがある",
+      "攻撃性の出現・悪化に注意",
+      "てんかん、高血圧・心不全・心筋梗塞の既往、脳血管障害、統合失調症・双極性障害、薬物依存やアルコール中毒の既往、心臓の構造的異常、高度の消化管狭窄（コンサータ）、開放隅角緑内障では慎重に"
+    ],
+    "adverse": {
+      "serious": [
+        "剥脱性皮膚炎",
+        "狭心症",
+        "悪性症候群",
+        "脳血管障害（血管炎・脳梗塞・脳出血・脳卒中）",
+        "肝不全・肝機能障害"
+      ],
+      "common": [
+        "食欲減退",
+        "不眠症",
+        "体重減少",
+        "動悸",
+        "悪心",
+        "頭痛",
+        "口渇",
+        "頻脈",
+        "チック",
+        "不安",
+        "浮動性めまい",
+        "振戦",
+        "腹痛",
+        "易刺激性",
+        "発熱"
+      ]
+    },
+    "special": {
+      "maxDays": 30,
+      "maxDaysSrc": "pi§25; pi-rit§25",
+      "registration": "ADHD適正流通管理システム（コンサータ：医師・医療機関・薬局・調剤責任者・患者の登録制、2019年12月から患者登録を含む現行方式）／リタリン流通管理委員会への登録（リタリン：医師・医療機関・薬局）",
+      "scheduled": "向精神薬（第一種）・劇薬・処方箋医薬品",
+      "driving": "運転など危険を伴う機械の操作をさせない（めまい・眠気・視覚障害）",
+      "pregnancy": "妊婦・妊娠の可能性のある女性には投与しないことが望ましい（ウサギで催奇形性の報告）",
+      "lactation": "授乳しないことが望ましい（ヒトで乳汁移行の報告）",
+      "notes": [
+        "投薬期間は1回30日分が限度（コンサータ：厚生労働省告示第75号 平成24年3月5日付、リタリン：告示第97号 平成20年3月19日付。添付文書§25の記載）",
+        "コンサータの流通管理：登録医師が患者と代諾者の同意を得て患者を管理システムに登録し、患者カード（ID）が発行される。処方時に過去の処方内容を確認して入力、薬局は患者カード・処方医・医療機関を管理システムと照合して交付する（mhlw-2019 別添）",
+        "コンサータは6歳未満で有効性・安全性未確立。リタリンは6歳未満にはやむを得ない場合を除き投与しない",
+        "コンサータの錠剤の外皮は便中にそのまま排泄される",
+        "リタリンの添付文書には、適応外のADHDへの投与で全身けいれんの報告があるとの記載がある（pi-rit§15.1.2）"
+      ]
+    },
+    "equiv": {
+      "cpz": null,
+      "dzp": null,
+      "imi": null,
+      "src": "",
+      "verified": "unverified"
+    },
+    "pharm": {},
+    "model": {},
+    "sources": [
+      {
+        "id": "pi",
+        "kind": "添付文書",
+        "title": "コンサータ錠18mg・27mg・36mg 電子添文（ヤンセンファーマ）",
+        "rev": "2026年6月改訂(第5版)",
+        "url": "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/800155_1179009G1022_1_21",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "pi-kegg",
+        "kind": "添付文書（KEGG MEDICUS ミラー、同一版）",
+        "title": "コンサータ 添付文書情報",
+        "rev": "2026年6月改訂(第5版)",
+        "url": "https://www.kegg.jp/medicus-bin/japic_med?japic_code=00062727",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "pi-rit",
+        "kind": "添付文書",
+        "title": "リタリン錠10mg 電子添文（ノバルティスファーマ）",
+        "rev": "2025年9月改訂(第3版)",
+        "url": "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/300242_1179009F1035_1_07",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "pi-rit-kegg",
+        "kind": "添付文書（KEGG MEDICUS ミラー、同一版）",
+        "title": "リタリン 添付文書情報",
+        "rev": "2025年9月改訂(第3版)",
+        "url": "https://www.kegg.jp/medicus-bin/japic_med?japic_code=00066878",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "if-rit",
+        "kind": "インタビューフォーム",
+        "title": "リタリン錠10mg 医薬品インタビューフォーム",
+        "rev": "2025年9月改訂(改訂第13版)",
+        "url": "https://www.info.pmda.go.jp/go/interview/1/300242_1179009F1035_1_RIT_1F.pdf",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "rmp",
+        "kind": "医薬品リスク管理計画書",
+        "title": "コンサータ錠 医薬品リスク管理計画書（RMP）",
+        "rev": "令和8年8月12日提出",
+        "url": "https://www.pmda.go.jp/RMP/www/800155/b52b9fa7-9061-4488-a6dc-94a5fe847a25/800155_1179009G1022_008RMP.pdf",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "rmp-mat",
+        "kind": "RMP資材一覧",
+        "title": "コンサータ錠 RMP資材（PDF以外の資材一覧：「コンサータ錠，ビバンセカプセル ADHD適正流通管理システムと処方までの流れ」ほか）",
+        "rev": "版数記載なし",
+        "url": "https://www.pmda.go.jp/RMP/www/800155/b52b9fa7-9061-4488-a6dc-94a5fe847a25/800155_1179009G1022_01_001RMPm.pdf",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "mhlw-2019",
+        "kind": "厚生労働省通知",
+        "title": "メチルフェニデート塩酸塩製剤（コンサータ錠18mg、同錠27mg及び同錠36mg）の使用にあたっての留意事項について（薬生総発0904第1号ほか）",
+        "rev": "令和元年9月4日",
+        "url": "https://www.pmda.go.jp/files/000231397.pdf",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "mhlw-2019-web",
+        "kind": "厚生労働省通知（法令等データベース、別添の流通管理概要を含む）",
+        "title": "同上（別添：流通管理の概要）",
+        "rev": "令和元年9月4日",
+        "url": "https://www.mhlw.go.jp/web/t_doc?dataId=00tc4489&dataType=1&pageNo=1",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "pmda-list",
+        "kind": "PMDA 医療用医薬品情報検索",
+        "title": "メチルフェニデート塩酸塩 製品一覧（一般名コード1179009）",
+        "rev": "コンサータPDF 2026年06月24日付／リタリンPDF 2025年09月01日付",
+        "url": "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/GeneralList/1179009",
+        "accessed": "2026-11-29"
+      }
+    ],
+    "unverified": [
+      "pk.F（0.314は即放錠リタリンのIFの値。主剤形であるコンサータ徐放錠の絶対的バイオアベイラビリティは添付文書に記載がなく、徐放錠にそのまま当てはまるかは未確認）"
+    ],
+    "nullReason": {
+      "dose.usualMin": "コンサータの18歳以上には維持用量の範囲の記載がなく、初回18mgと上限72mg/日だけが示されている（18歳未満は維持18〜45mg）",
+      "dose.usualMax": "同上（成人の通常用量範囲の記載なし。上限は max=72 を参照）",
+      "dose.byIndication[1].start": "リタリン錠は開始量の規定なし（通常成人1日20〜60mg）",
+      "dose.byIndication[1].max": "リタリン錠は明示の上限なし（適宜増減）",
+      "pk.vdL": "添付文書に記載なし。リタリンIFに小児AD/HD 4例で20.13±8.98 L/kg（外国人）の記載のみ",
+      "pk.ref[0].aucType": "表は1日目のAUCの区間を明記していない（注記があるのは4日目のAUC0-24のみ）",
+      "pk.ref[3].tmaxH": "リタリンIFは範囲（1〜2時間）のみ記載",
+      "pk.ref[3].cmax": "リタリンIFは範囲（1.7〜12.5ng/mL）のみ記載",
+      "equiv": "等価換算は別パスで調査"
+    },
+    "notes": "dose の主ブロックはコンサータの18歳以上（AD/HD）。PKの数値はコンサータ添付文書の国内健康成人試験。コンサータのインタビューフォームはPMDAの製品一覧にリンクがなく未参照。2026年6月改訂（第5版）の変更点はその他の副作用（眼障害の行）で、禁忌・用量・相互作用の変更は確認されなかった。"
+  },
+  {
+    "id": "atomoxetine",
+    "generic": {
+      "ja": "アトモキセチン塩酸塩",
+      "en": "atomoxetine hydrochloride"
+    },
+    "brands": [
+      "ストラテラ"
+    ],
+    "class": "adhd",
+    "subclass": "選択的ノルアドレナリン再取り込み阻害薬（非中枢刺激薬）",
+    "approvedJP": true,
+    "status": "ストラテラカプセル5・10・25mg：2009年6月19日発売、40mg：2012年8月24日発売、内用液0.4%：2013年11月29日発売（if 表紙）。ニトロソアミン類の検出を受けて2024年9月に先発品（カプセル・内用液）の新規製造が停止され、供給は主に後発品（錠・カプセル・内用液）が担っている（mhlw-supply、令和7年8月27日事務連絡）。先発品の添付文書・PMDA掲載は継続（pmda-list）。販売中止・経過措置の告示は未確認",
+    "indications": [
+      "注意欠陥／多動性障害（AD/HD）〔小児・成人。6歳未満は有効性・安全性未確立〕"
+    ],
+    "forms": [
+      {
+        "id": "cap",
+        "label": "カプセル",
+        "route": "po",
+        "release": "IR",
+        "strengths": [
+          5,
+          10,
+          25,
+          40
+        ],
+        "unit": "mg",
+        "note": "眼刺激性があるためカプセルを開けて服用しない"
+      },
+      {
+        "id": "liquid",
+        "label": "内用液0.4%",
+        "route": "po",
+        "release": "liquid",
+        "strengths": [
+          4
+        ],
+        "unit": "mg/mL",
+        "note": "1mL中アトモキセチンとして4mg。希釈しない。カプセルと生物学的に同等"
+      },
+      {
+        "id": "tab",
+        "label": "錠（後発品のみ）",
+        "route": "po",
+        "release": "IR",
+        "strengths": [
+          5,
+          10,
+          25,
+          40
+        ],
+        "unit": "mg",
+        "note": "先発品に錠剤はない。PMDA製品一覧に後発品の錠5・10・25・40mgあり（個々の添付文書は未参照）"
+      }
+    ],
+    "dose": {
+      "unit": "mg/day",
+      "start": 40,
+      "usualMin": 80,
+      "usualMax": 120,
+      "max": 120,
+      "freqPerDay": [
+        1,
+        2
+      ],
+      "timing": "",
+      "titration": "18歳以上：1日40mgから開始し80mgまで増量、その後80〜120mgで維持。80mgまでの増量は1週間以上、それ以降の増量は2週間以上あける。1日1回または2回に分ける。1日120mgを超えない。",
+      "byIndication": [
+        {
+          "indication": "AD/HD（18歳未満）",
+          "unit": "mg/kg/day",
+          "start": 0.5,
+          "usualMin": 1.2,
+          "usualMax": 1.8,
+          "max": 1.8,
+          "note": "1日0.5mg/kgから開始し0.8mg/kg、1.2mg/kgへ（増量は各1週間以上あける）、1.2〜1.8mg/kgで維持。常に1日2回に分ける。上限は1.8mg/kg/日または120mg/日のいずれか少ない方"
+        }
+      ],
+      "byForm": [
+        {
+          "form": "liquid",
+          "start": 40,
+          "max": 120,
+          "unit": "mg/日",
+          "note": "用量はカプセルと同じ。4mg/mLなので成人40mg＝10mL、120mg＝30mL。小児0.5mg/kg＝0.125mL/kg"
+        }
+      ],
+      "elderly": "一般に生理機能が低下しているとの注意のみ（用量規定なし）",
+      "renal": "腎機能障害では血中濃度が上がるおそれ（用量規定なし）",
+      "hepatic": "中等度（Child-Pugh B）：開始量・維持量とも通常の50%に減量。重度（Child-Pugh C）：通常の25%に減量",
+      "cypNote": "CYP2D6阻害作用のある薬を併用中、またはCYP2D6活性欠損（PM）と分かっている患者では血中濃度が上がり副作用が出やすい。忍容性に問題がない場合にだけ増量するなど慎重に。CYP2D6阻害薬併用時は経過を見ながら時間をかけて増量",
+      "src": "pi§6,§7,§9; pi-liq§6",
+      "verified": "verified"
+    },
+    "pk": {
+      "ref": [
+        {
+          "form": "cap",
+          "analyte": "parent",
+          "doseMg": 10,
+          "state": "single",
+          "pop": "CYP2D6 EM健康成人（n=22）",
+          "tmaxH": 1.25,
+          "cmax": 110.53,
+          "cmaxUnit": "ng/mL",
+          "thalfH": 3.46,
+          "auc": 0.574,
+          "aucUnit": "μg·hr/mL",
+          "aucType": "0-inf",
+          "fed": null,
+          "src": "pi§16.1.2",
+          "note": "Tmaxは中央値（範囲0.50〜2.00）、T1/2は算術平均（範囲1.85〜6.61）、CL/F 22.93 L/hr"
+        },
+        {
+          "form": "cap",
+          "analyte": "parent",
+          "doseMg": 40,
+          "state": "single",
+          "pop": "CYP2D6 EM健康成人（n=21）",
+          "tmaxH": 1,
+          "cmax": 478.36,
+          "cmaxUnit": "ng/mL",
+          "thalfH": 4.12,
+          "auc": 2.51,
+          "aucUnit": "μg·hr/mL",
+          "aucType": "0-inf",
+          "fed": null,
+          "src": "pi§16.1.2",
+          "note": "Tmax中央値（範囲0.50〜4.00）、T1/2範囲2.09〜7.06、CL/F 21.18 L/hr"
+        },
+        {
+          "form": "cap",
+          "analyte": "parent",
+          "doseMg": 90,
+          "state": "single",
+          "pop": "CYP2D6 EM健康成人（n=20）",
+          "tmaxH": 1.75,
+          "cmax": 920.03,
+          "cmaxUnit": "ng/mL",
+          "thalfH": 4.01,
+          "auc": 5.3,
+          "aucUnit": "μg·hr/mL",
+          "aucType": "0-inf",
+          "fed": null,
+          "src": "pi§16.1.2",
+          "note": "Tmax中央値（範囲0.50〜6.00）、CL/F 20.50 L/hr"
+        },
+        {
+          "form": "cap",
+          "analyte": "parent",
+          "doseMg": 120,
+          "state": "single",
+          "pop": "CYP2D6 EM健康成人（n=19）",
+          "tmaxH": 1,
+          "cmax": 1086.23,
+          "cmaxUnit": "ng/mL",
+          "thalfH": 4.27,
+          "auc": 6.43,
+          "aucUnit": "μg·hr/mL",
+          "aucType": "0-inf",
+          "fed": null,
+          "src": "pi§16.1.2",
+          "note": "Tmax中央値（範囲0.50〜4.00）、CL/F 21.43 L/hr"
+        },
+        {
+          "form": "cap",
+          "analyte": "parent",
+          "doseMg": 80,
+          "state": "steady",
+          "pop": "CYP2D6 EM健康成人（n=10、1回40mg 1日2回×7日）",
+          "tmaxH": 1,
+          "cmax": 604.52,
+          "cmaxUnit": "ng/mL",
+          "thalfH": null,
+          "auc": 2.47,
+          "aucUnit": "μg·hr/mL",
+          "aucType": "0-t（投与間隔12時間内）",
+          "fed": null,
+          "src": "pi§16.1.3",
+          "note": "doseMgは1日量（1回40mg）。初回投与時：Cmax 427.34、AUC0-12 1.95、Tmax 1.25。約24時間で定常状態と予測"
+        },
+        {
+          "form": "cap",
+          "analyte": "parent",
+          "doseMg": 120,
+          "state": "steady",
+          "pop": "CYP2D6 EM健康成人（n=9、1回60mg 1日2回×7日）",
+          "tmaxH": 1,
+          "cmax": 874.33,
+          "cmaxUnit": "ng/mL",
+          "thalfH": null,
+          "auc": 3.73,
+          "aucUnit": "μg·hr/mL",
+          "aucType": "0-t（投与間隔12時間内）",
+          "fed": null,
+          "src": "pi§16.1.3",
+          "note": "doseMgは1日量（1回60mg）。初回投与時（n=10）：Cmax 615.52、AUC0-12 3.14、Tmax 1.00"
+        },
+        {
+          "form": "cap",
+          "analyte": "parent",
+          "doseMg": 120,
+          "state": "single",
+          "pop": "日本人CYP2D6 EM（詳細分類EM、n=5）",
+          "tmaxH": null,
+          "cmax": 861,
+          "cmaxUnit": "ng/mL",
+          "thalfH": 3.87,
+          "auc": 4.95,
+          "aucUnit": "μg·hr/mL",
+          "aucType": "0-inf",
+          "fed": null,
+          "src": "pi§16.4.2",
+          "note": "同じ表のIM（n=14）：AUC 6.96、Cmax 1170、T1/2 4.41。IMのAUCはEMの約1.4倍"
+        },
+        {
+          "form": "liquid",
+          "analyte": "parent",
+          "doseMg": 50,
+          "state": "single",
+          "pop": "CYP2D6 EM健康成人（n=40、空腹時、内用液12.5mL）",
+          "tmaxH": 0.75,
+          "cmax": 477,
+          "cmaxUnit": "ng/mL",
+          "thalfH": 2.48,
+          "auc": 2650,
+          "aucUnit": "ng·h/mL",
+          "aucType": "0-t",
+          "fed": false,
+          "src": "pi-liq§16.1.2",
+          "note": "Tmax・T1/2は中央値。対照のカプセル（25mg×2）：Tmax 0.75、Cmax 515、T1/2 2.37、AUC0-t 2570。生物学的に同等"
+        }
+      ],
+      "proteinBinding": 0.98,
+      "F": 0.63,
+      "vdL": null,
+      "enzymes": [
+        {
+          "enzyme": "CYP2D6",
+          "role": "major"
+        }
+      ],
+      "renalUnchanged": 0.01,
+      "activeMetabolites": [
+        {
+          "id": "4-hydroxyatomoxetine",
+          "ja": "4-ヒドロキシアトモキセチン",
+          "thalfH": null,
+          "note": "ノルアドレナリン取り込み阻害は親化合物とほぼ同等だが、すぐグルクロン酸抱合されるため血漿中濃度は非常に低い。CYP2D6欠損でも他のCYPでゆっくり生成される"
+        }
+      ],
+      "food": "高脂肪食でCmaxが37%低下、Tmaxが約2時間遅延、AUCは変わらない（成人EM）。患児の母集団解析ではCmax低下は9%",
+      "nonlinear": "10〜120mgの単回投与でCmax・AUCは用量比例",
+      "special": "CYP2D6の遺伝子多型の影響が大きい：PMはEMに比べ定常状態の平均濃度が約10倍、Cmaxが約5倍、半減期はEM 3.6時間に対しPM 20.6時間（外国人）。バイオアベイラビリティはEM約63%・PM約94%（F=0.63はEMの値）。分布容積は静注後0.85L/kg（EM）・0.91L/kg（PM）。蛋白結合率約98%（主にアルブミン）。尿中に回収された放射能のうち未変化体は約1%（EM）・約2%（PM）で、renalUnchanged=0.01はEMのこの値。肝硬変ではAUCがChild-Pugh Bで約2倍、Cで約4倍、半減期も延長（11.0時間、16.0時間）。末期腎不全ではAUCが64%増（体重補正後24%増）。成人と患児で体重補正した動態はほぼ同じ",
+      "ddiQuant": [
+        {
+          "with": "paroxetine",
+          "effect": "パロキセチン20mg/日の定常状態で併用すると、アトモキセチンのCmaxが約3.5倍、AUCが約6.5倍（AUC0-12 0.77→5.01μg·hr/mL、Cmax 173→612ng/mL、T1/2 3.92→10.0時間）。PMの単剤投与時と同程度",
+          "src": "pi§16.7.5"
+        },
+        {
+          "with": "fluoxetine",
+          "effect": "EM被験者でPMに近い血漿中濃度になる（フルオキセチンは国内未承認）",
+          "src": "pi§16.7.5"
+        },
+        {
+          "with": "midazolam",
+          "effect": "アトモキセチン併用でミダゾラムのCmax・AUCが約16%増（被験者内変動の範囲）",
+          "src": "pi§16.7.7"
+        },
+        {
+          "with": "omeprazole",
+          "effect": "アトモキセチンのバイオアベイラビリティに変化なし（制酸剤も同様）",
+          "src": "pi§16.7.6"
+        },
+        {
+          "with": "methylphenidate",
+          "effect": "併用しても、メチルフェニデート単剤でみられる心拍数・血圧への影響は強まらなかった",
+          "src": "pi§16.7.2"
+        },
+        {
+          "with": "tag:alcohol",
+          "effect": "エタノールの中枢作用を強めも弱めもしなかった",
+          "src": "pi§16.7.8"
+        }
+      ],
+      "src": "pi§16",
+      "verified": "verified"
+    },
+    "contraindications": [
+      {
+        "text": "本剤成分への過敏症の既往",
+        "tags": [
+          "hypersensitivity"
+        ],
+        "src": "pi§2.1"
+      },
+      {
+        "text": "MAO阻害薬（セレギリン・ラサギリン・サフィナミド）を投与中、または中止後2週間以内",
+        "tags": [
+          "tag:MAOI",
+          "maoi_within_14d"
+        ],
+        "src": "pi§2.2"
+      },
+      {
+        "text": "重篤な心血管障害",
+        "tags": [
+          "severe_cardiovascular"
+        ],
+        "src": "pi§2.3"
+      },
+      {
+        "text": "褐色細胞腫またはパラガングリオーマ（既往を含む）",
+        "tags": [
+          "pheochromocytoma"
+        ],
+        "src": "pi§2.4"
+      },
+      {
+        "text": "閉塞隅角緑内障",
+        "tags": [
+          "glaucoma_angle_closure"
+        ],
+        "src": "pi§2.5"
+      }
+    ],
+    "interactions": {
+      "contraindicated": [
+        {
+          "with": "tag:MAOI",
+          "members": [
+            "selegiline",
+            "rasagiline",
+            "safinamide"
+          ],
+          "note": "セレギリン・ラサギリン・サフィナミド。両剤の作用が強まるおそれ。切り替えはどちらの向きも2週間以上あける",
+          "src": "pi§10.1"
+        }
+      ],
+      "caution": [
+        {
+          "with": "salbutamol",
+          "effect": "全身投与（静注など、吸入は除く）で心拍数・血圧が上昇",
+          "src": "pi§10.2,§16.7.4"
+        },
+        {
+          "with": "tag:beta_agonist",
+          "effect": "β刺激薬の心拍数・血圧上昇作用が強まるおそれ",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:CYP2D6_inhibitor",
+          "effect": "アトモキセチンの濃度上昇（例：パロキセチン）。時間をかけて増量する",
+          "src": "pi§10.2,§16.7.5"
+        },
+        {
+          "with": "tag:vasopressor",
+          "effect": "昇圧薬（ドパミンなど）の血圧上昇作用が強まるおそれ",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:TCA",
+          "effect": "ノルアドレナリンへの作用が相加・相乗的に強まるおそれ",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:SNRI",
+          "effect": "ノルアドレナリンへの作用が相加・相乗的に強まるおそれ",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "methylphenidate",
+          "effect": "ノルアドレナリンへの作用が相加・相乗的に強まるおそれ",
+          "src": "pi§10.2"
+        }
+      ]
+    },
+    "perpetrator": {
+      "inhibits": [],
+      "induces": [],
+      "note": "in vitroでCYP1A2・CYP3A・CYP2D6・CYP2C9を阻害せず、CYP1A2・CYP3Aを誘導しない（pi§16.4.1）。蛋白結合の高い薬（アスピリン、ジアゼパム、フェニトイン、ワルファリン）の結合にも影響しない（pi§16.7.1）"
+    },
+    "monitoring": [
+      {
+        "test": "bp_pulse",
+        "when": "開始前と、投与期間中は定期的に",
+        "why": "血圧上昇・心拍数増加",
+        "src": "pi§8.7"
+      },
+      {
+        "test": "ecg",
+        "when": "心疾患の病歴や突然死・重い心疾患の家族歴などから心臓の異常が疑われる場合、開始前",
+        "why": "心血管系の評価（QT延長を含む）",
+        "src": "pi§8.8"
+      },
+      {
+        "test": "suicidality_observation",
+        "when": "投与中（小児の試験では投与初期に自殺念慮が多かった）",
+        "why": "自殺念慮・関連行動",
+        "src": "pi§8.3,§15.1.1"
+      },
+      {
+        "test": "height_weight",
+        "when": "小児では投与中継続して",
+        "why": "投与初期の体重増加抑制・成長遅延",
+        "src": "pi§8.9"
+      },
+      {
+        "test": "behavior_observation",
+        "when": "投与中",
+        "why": "攻撃性・敵意、幻覚などの精神病症状・躁症状",
+        "src": "pi§8.4,§8.5"
+      },
+      {
+        "test": "drug_holiday_reassessment",
+        "when": "長期投与時、必要に応じて休薬期間を設け定期的に",
+        "why": "有用性の再評価",
+        "src": "pi§8.2"
+      }
+    ],
+    "warnings": [
+      "警告（枠囲み）の項はない",
+      "小児の臨床試験で自殺念慮や関連行動がみられており、注意深く観察する",
+      "攻撃性・敵意の出現や悪化に注意",
+      "精神病性障害や躁病の既往がなくても、通常量で幻覚などの精神病症状・躁症状が出ることがある",
+      "血圧・心拍数に影響するため、心血管障害がある場合は循環器の専門医に相談するなど慎重に可否を判断",
+      "けいれんの既往、心疾患（QT延長を含む）、先天性QT延長症候群やQT延長の家族歴、高血圧、脳血管障害、起立性低血圧の既往、精神病性障害・双極性障害、排尿困難、CYP2D6 PMでは慎重に",
+      "投与前に治療上の位置づけと副作用のリスクを説明する"
+    ],
+    "adverse": {
+      "serious": [
+        "肝機能障害・黄疸・肝不全",
+        "アナフィラキシー"
+      ],
+      "common": [
+        "悪心",
+        "食欲減退",
+        "傾眠",
+        "頭痛",
+        "腹痛",
+        "嘔吐",
+        "便秘",
+        "口渇",
+        "浮動性めまい",
+        "不眠症",
+        "動悸",
+        "体重減少"
+      ]
+    },
+    "special": {
+      "maxDays": null,
+      "registration": null,
+      "scheduled": "劇薬・処方箋医薬品",
+      "driving": "運転など危険を伴う機械の操作をさせない（眠気・めまい）",
+      "pregnancy": "治療上の有益性が危険性を上回る場合のみ（ラットで胎盤通過）",
+      "lactation": "有益性を考慮して授乳の継続・中止を検討（ラットで乳汁移行）",
+      "notes": [
+        "内用液・カプセル内容物には眼刺激性がある",
+        "添付文書に流通管理や登録制の定めはない"
+      ]
+    },
+    "equiv": {
+      "cpz": null,
+      "dzp": null,
+      "imi": null,
+      "src": "",
+      "verified": "unverified"
+    },
+    "pharm": {},
+    "model": {},
+    "sources": [
+      {
+        "id": "pi",
+        "kind": "添付文書",
+        "title": "ストラテラカプセル5mg・10mg・25mg・40mg 電子添文（日本イーライリリー）",
+        "rev": "2024年4月改訂(第2版)",
+        "url": "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/530471_1179050M1023_1_21",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "pi-kegg",
+        "kind": "添付文書（KEGG MEDICUS ミラー、同一版）",
+        "title": "ストラテラカプセル 添付文書情報",
+        "rev": "2024年4月改訂(第2版)",
+        "url": "https://www.kegg.jp/medicus-bin/japic_med?japic_code=00060723",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "pi-liq",
+        "kind": "添付文書",
+        "title": "ストラテラ内用液0.4% 電子添文（日本イーライリリー）",
+        "rev": "2024年4月改訂(第2版)",
+        "url": "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/530471_1179050S1022_1_10",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "pi-liq-kegg",
+        "kind": "添付文書（KEGG MEDICUS ミラー、同一版）",
+        "title": "ストラテラ内用液0.4% 添付文書情報",
+        "rev": "2024年4月改訂(第2版)",
+        "url": "https://www.kegg.jp/medicus-bin/japic_med?japic_code=00061997",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "if",
+        "kind": "インタビューフォーム",
+        "title": "ストラテラカプセル・内用液 医薬品インタビューフォーム",
+        "rev": "2024年4月改訂(第14版)",
+        "url": "https://www.info.pmda.go.jp/go/interview/1/530471_1179050M1023_1_14F_2F.pdf",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "mhlw-supply",
+        "kind": "厚生労働省事務連絡",
+        "title": "アトモキセチン製剤の安定供給について（協力依頼）",
+        "rev": "令和7年8月27日",
+        "url": "https://www.mhlw.go.jp/content/001549993.pdf",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "pmda-list",
+        "kind": "PMDA 医療用医薬品情報検索",
+        "title": "アトモキセチン塩酸塩 製品一覧（一般名コード1179050）",
+        "rev": "ストラテラPDF 2024年04月19日付",
+        "url": "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/GeneralList/1179050",
+        "accessed": "2026-11-29"
+      }
+    ],
+    "unverified": [],
+    "nullReason": {
+      "pk.vdL": "添付文書は体重あたり（静注後0.85L/kg：EM、0.91L/kg：PM）でのみ記載",
+      "pk.ref[4].thalfH": "反復投与の表にT1/2の列なし",
+      "pk.ref[5].thalfH": "反復投与の表にT1/2の列なし",
+      "pk.ref[6].tmaxH": "日本人EM/IMの表にTmaxの列なし",
+      "pk.activeMetabolites[0].thalfH": "添付文書に記載なし",
+      "special.maxDays": "添付文書に投薬期間制限の記載なし（制度パスで確認）",
+      "equiv": "等価換算は別パスで調査"
+    },
+    "notes": "PMDAの最新PDF（2024年04月19日付）とKEGGミラーは同じ第2版。PMDAのPDFはpopplerで文字抽出できなかったためpdfminerで版・禁忌を確認し、本文はKEGGミラーで読んだ。2025〜2026年の添付文書改訂はなし。先発品の供給状況（2024年9月以降の新規製造停止）はゲームの「先発品が手に入らない」設定の根拠になりうる。"
+  },
+  {
+    "id": "guanfacine",
+    "generic": {
+      "ja": "グアンファシン塩酸塩",
+      "en": "guanfacine hydrochloride"
+    },
+    "brands": [
+      "インチュニブ"
+    ],
+    "class": "adhd",
+    "subclass": "選択的α2Aアドレナリン受容体作動薬（徐放、非中枢刺激薬）",
+    "approvedJP": true,
+    "status": "2017年3月30日承認、2017年5月26日発売（インチュニブ錠1mg・3mg）。2019年6月18日に18歳以上のAD/HDへ効能・用法追加。2026年6月10日に再審査結果通知（if）。後発品の徐放錠（1mg・2mg・3mg）の添付文書が2026年8月作成でKEGGに掲載（kegg-ge）—発売時期は未確認。製造販売元は武田薬品工業",
+    "indications": [
+      "注意欠陥／多動性障害（AD/HD）〔小児・成人。6歳未満は有効性・安全性未確立〕"
+    ],
+    "forms": [
+      {
+        "id": "er",
+        "label": "徐放錠",
+        "route": "po",
+        "release": "ER",
+        "strengths": [
+          1,
+          3
+        ],
+        "unit": "mg",
+        "note": "割らない・砕かない・すりつぶさない・かまない。後発品には2mg規格もある（kegg-ge）"
+      }
+    ],
+    "dose": {
+      "unit": "mg/day",
+      "start": 2,
+      "usualMin": 4,
+      "usualMax": 6,
+      "max": 6,
+      "freqPerDay": [
+        1
+      ],
+      "timing": "",
+      "titration": "18歳以上：1日2mgから開始し、1週間以上あけて1mgずつ増量、維持量は1日4〜6mg。1日1回。中止するときは原則3日以上あけて1mgずつ、血圧と脈拍を測りながら漸減する（急な中止で血圧上昇・頻脈）。",
+      "byIndication": [
+        {
+          "indication": "AD/HD（18歳未満／体重別）",
+          "start": 1,
+          "usualMin": 1,
+          "usualMax": 6,
+          "max": 6,
+          "note": "体重50kg未満は1mg、50kg以上は2mgから開始し、1週間以上あけて1mgずつ体重別の維持量まで増量。1日1回。体重別の最高用量を超えない（weightBands 参照。start/usualMin/usualMax/max は全体重帯をまとめた範囲）",
+          "weightBands": [
+            {
+              "minKg": 17,
+              "maxKg": 25,
+              "start": 1,
+              "maintenance": 1,
+              "max": 2
+            },
+            {
+              "minKg": 25,
+              "maxKg": 34,
+              "start": 1,
+              "maintenance": 2,
+              "max": 3
+            },
+            {
+              "minKg": 34,
+              "maxKg": 38,
+              "start": 1,
+              "maintenance": 2,
+              "max": 4
+            },
+            {
+              "minKg": 38,
+              "maxKg": 42,
+              "start": 1,
+              "maintenance": 3,
+              "max": 4
+            },
+            {
+              "minKg": 42,
+              "maxKg": 50,
+              "start": 1,
+              "maintenance": 3,
+              "max": 5
+            },
+            {
+              "minKg": 50,
+              "maxKg": 63,
+              "start": 2,
+              "maintenance": 4,
+              "max": 6
+            },
+            {
+              "minKg": 63,
+              "maxKg": 75,
+              "start": 2,
+              "maintenance": 5,
+              "max": 6
+            },
+            {
+              "minKg": 75,
+              "maxKg": null,
+              "start": 2,
+              "maintenance": 6,
+              "max": 6
+            }
+          ]
+        }
+      ],
+      "byForm": [],
+      "elderly": "高齢者の項の記載なし",
+      "renal": "重度の腎機能障害：1日1mgから開始（血中濃度が上がる可能性）",
+      "hepatic": "重度の肝機能障害：1日1mgから開始（血中濃度が上がる可能性）",
+      "cypNote": "CYP3A4/5阻害薬を併用中は1日1mgから開始し、減量するなど注意。CYP3A4/5誘導薬では濃度が下がり効果が弱まるおそれ",
+      "src": "pi§6,§7,§9",
+      "verified": "verified"
+    },
+    "pk": {
+      "ref": [
+        {
+          "form": "er",
+          "analyte": "parent",
+          "doseMg": 1,
+          "state": "single",
+          "pop": "日本人健康成人男性（n=12、空腹時）",
+          "tmaxH": 5,
+          "cmax": 0.915,
+          "cmaxUnit": "ng/mL",
+          "thalfH": 18.4,
+          "auc": 25.9,
+          "aucUnit": "ng·hr/mL",
+          "aucType": "0-inf",
+          "fed": false,
+          "src": "if Ⅶ-1(2); pi§16.5",
+          "note": "平均±SD：Cmax 0.915±0.182、AUC0-inf 25.90±6.377（n=10）、t1/2 18.4±7.52（n=11）。Tmaxは中央値（3.0〜8.0）。t1/2 18.4時間は添付文書にも記載"
+        },
+        {
+          "form": "er",
+          "analyte": "parent",
+          "doseMg": 2,
+          "state": "steady",
+          "pop": "健康成人男性（n=8、空腹時、漸増反復の各用量5日目）",
+          "tmaxH": 5,
+          "cmax": 2.7,
+          "cmaxUnit": "ng/mL",
+          "thalfH": null,
+          "auc": 46.08,
+          "aucUnit": "ng·hr/mL",
+          "aucType": "0-tau",
+          "fed": false,
+          "src": "pi§16.1.1",
+          "note": "平均（SD）：Cmax 2.70（0.552）、AUC0-τ 46.08（10.47）。Tmaxは中央値（5-8）"
+        },
+        {
+          "form": "er",
+          "analyte": "parent",
+          "doseMg": 4,
+          "state": "steady",
+          "pop": "健康成人男性（n=8、空腹時、漸増反復の各用量5日目）",
+          "tmaxH": 6.5,
+          "cmax": 7.71,
+          "cmaxUnit": "ng/mL",
+          "thalfH": null,
+          "auc": 139.4,
+          "aucUnit": "ng·hr/mL",
+          "aucType": "0-tau",
+          "fed": false,
+          "src": "pi§16.1.1",
+          "note": "平均（SD）：Cmax 7.71（3.30）、AUC0-τ 139.4（58.16）。Tmaxは中央値（5-12）"
+        },
+        {
+          "form": "er",
+          "analyte": "parent",
+          "doseMg": 6,
+          "state": "steady",
+          "pop": "健康成人男性（n=8、空腹時、漸増反復の各用量5日目）",
+          "tmaxH": 8,
+          "cmax": 11.7,
+          "cmaxUnit": "ng/mL",
+          "thalfH": null,
+          "auc": 213,
+          "aucUnit": "ng·hr/mL",
+          "aucType": "0-tau",
+          "fed": false,
+          "src": "pi§16.1.1",
+          "note": "平均（SD）：Cmax 11.7（2.44）、AUC0-τ 213.0（45.79）。Tmaxは中央値（5-8）"
+        }
+      ],
+      "proteinBinding": 0.7,
+      "F": null,
+      "vdL": null,
+      "enzymes": [
+        {
+          "enzyme": "CYP3A4",
+          "role": "major"
+        },
+        {
+          "enzyme": "CYP3A5",
+          "role": "major"
+        }
+      ],
+      "renalUnchanged": 0.409,
+      "activeMetabolites": [],
+      "food": "高脂肪食後は空腹時に比べCmaxが約1.2〜1.4倍、AUCが約1.2〜1.3倍（3mg単回、健康成人）",
+      "nonlinear": "2〜6mgでCmax・AUCはほぼ用量比例。反復開始後約5日で定常状態",
+      "special": "投与後5〜8時間（中央値）でCmax。消失は肝と腎の両方。尿中排泄率（グアンファシンとして）は1mg単回で投与量の40.9%、4mg反復で36.0%（renalUnchanged=0.409は単回の値）。主代謝は芳香環の水酸化とその後のグルクロン酸・硫酸抱合で、酸化はCYP3A4/5。OCT2の基質。重度の腎機能障害（GFR 10〜30、10未満）では腎クリアランスが約85%、約92%低下するが全身クリアランスの低下は約14%、約29%（静注、外国人）。小児の母集団解析では体重がクリアランスと分布容積の共変量（V/F=609×(体重/35.6)^0.900 L、if）。即放製剤4mg単回でQTcFがプラセボ比最大平均4.55msec延長（QT評価試験、外国人）",
+      "ddiQuant": [
+        {
+          "with": "ketoconazole",
+          "effect": "ケトコナゾール400mg/日併用でグアンファシン（4mg単回）のCmax約1.75倍、AUC約2.79〜3.13倍（外国人）",
+          "src": "pi§16.7.1"
+        },
+        {
+          "with": "rifampicin",
+          "effect": "リファンピシン600mg/日併用でグアンファシン（4mg単回）のCmax約54%減、AUC約63〜69%減（外国人）",
+          "src": "pi§16.7.2"
+        },
+        {
+          "with": "methylphenidate",
+          "effect": "グアンファシン4mgとメチルフェニデート36mgの単回併用で、双方のCmax・AUCに影響なし（外国人）",
+          "src": "pi§16.7.3"
+        },
+        {
+          "with": "lisdexamfetamine",
+          "effect": "リスデキサンフェタミン50mg併用でグアンファシン（徐放4mg）のCmax約19%増、AUCは影響なし（外国人）",
+          "src": "pi-ldx§16.7.1"
+        }
+      ],
+      "src": "pi§16; if Ⅶ",
+      "verified": "verified"
+    },
+    "contraindications": [
+      {
+        "text": "本剤成分への過敏症の既往",
+        "tags": [
+          "hypersensitivity"
+        ],
+        "src": "pi§2.1"
+      },
+      {
+        "text": "妊婦または妊娠している可能性のある女性",
+        "tags": [
+          "pregnancy"
+        ],
+        "src": "pi§2.2"
+      },
+      {
+        "text": "房室ブロック（第二度・第三度）",
+        "tags": [
+          "av_block_2_3"
+        ],
+        "src": "pi§2.3"
+      }
+    ],
+    "interactions": {
+      "contraindicated": [],
+      "caution": [
+        {
+          "with": "tag:CYP3A4_inhibitor",
+          "effect": "グアンファシンの濃度上昇・作用増強（イトラコナゾール、リトナビル、クラリスロマイシンなど）。減量を考慮",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:CYP3A4_inducer",
+          "effect": "グアンファシンの濃度低下・作用減弱（リファンピシン、カルバマゼピン、フェノバルビタール、フェニトインなど）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:CNS_depressant",
+          "effect": "鎮静作用が互いに強まる（鎮静薬、催眠薬、抗精神病薬、フェノチアジン系、バルビツール酸系、ベンゾジアゼピン系など）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:alcohol",
+          "effect": "鎮静作用が互いに強まる",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "valproate",
+          "effect": "バルプロ酸の血中濃度が上がったとの報告（機序不明）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:antihypertensive",
+          "effect": "降圧・徐脈作用が互いに強まり、失神を起こすことがある（β遮断薬、Ca拮抗薬、ACE阻害薬、ARB、降圧利尿薬など）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:bradycardic",
+          "effect": "徐脈・降圧作用が互いに強まり、失神を起こすことがある（ジギタリス製剤など）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:QT_prolonging",
+          "effect": "QT延長のおそれ（QT延長を起こす薬を使用中の患者は慎重投与の対象）",
+          "src": "pi§9.1.3"
+        }
+      ]
+    },
+    "perpetrator": {
+      "inhibits": [
+        {
+          "enzyme": "MATE1",
+          "strength": "in vitro（IC50 0.168μmol/L）、臨床的な強さの記載なし",
+          "src": "pi§16.5"
+        }
+      ],
+      "induces": [],
+      "note": "バルプロ酸濃度の上昇報告があるが機序不明（pi§10.2）"
+    },
+    "monitoring": [
+      {
+        "test": "bp_pulse",
+        "when": "開始前、用量を変えた1〜2週間後、至適用量が決まった後も4週に1回を目安に",
+        "why": "高度の血圧低下・徐脈、失神",
+        "src": "pi§8.3"
+      },
+      {
+        "test": "ecg",
+        "when": "開始前に異常の有無を確認。心血管疾患（既往を含む）や開始前の心電図異常があれば定期的に。徐脈・失神・ふらつき・動悸などが出たとき",
+        "why": "高度の徐脈、房室ブロック、QT延長",
+        "src": "pi§8.4"
+      },
+      {
+        "test": "weight",
+        "when": "定期的に",
+        "why": "体重増加",
+        "src": "pi§8.9"
+      },
+      {
+        "test": "dehydration_observation",
+        "when": "投与中",
+        "why": "脱水（血圧低下・失神を助長）",
+        "src": "pi§8.3"
+      },
+      {
+        "test": "suicidality_observation",
+        "when": "投与中",
+        "why": "自殺念慮・自殺行為",
+        "src": "pi§8.6"
+      },
+      {
+        "test": "bp_pulse_on_taper",
+        "when": "中止・減量時（3日以上あけて1mgずつ）",
+        "why": "急な中止による血圧上昇・頻脈",
+        "src": "pi§7.2"
+      },
+      {
+        "test": "reassessment",
+        "when": "長期投与時、定期的に",
+        "why": "有用性の再評価（漫然と続けない）",
+        "src": "pi§8.2"
+      }
+    ],
+    "warnings": [
+      "警告（枠囲み）の項はない",
+      "高度の血圧低下・脈拍数減少で失神に至ることがある。開始時と用量調節時は特に慎重に観察",
+      "急に中止すると血圧上昇・頻脈が出ることがあるため、漸減する",
+      "眠気・鎮静が多い。開始時・用量調節時に傾眠や血圧低下で中止に至った例がある",
+      "自殺念慮・自殺行為、攻撃性・敵意に注意",
+      "体重増加を来すことがある",
+      "低血圧・起立性低血圧・徐脈・心血管疾患、高血圧（中止時の血圧上昇）、不整脈・先天性QT延長症候群、虚血性心疾患、脳血管障害、抑うつ状態（鎮静で悪化のおそれ）では慎重に"
+    ],
+    "adverse": {
+      "serious": [
+        "低血圧",
+        "徐脈",
+        "失神",
+        "房室ブロック"
+      ],
+      "common": [
+        "傾眠",
+        "頭痛",
+        "不眠",
+        "めまい",
+        "口渇",
+        "便秘",
+        "倦怠感",
+        "起立性低血圧",
+        "体重増加",
+        "遺尿"
+      ]
+    },
+    "special": {
+      "maxDays": null,
+      "registration": null,
+      "scheduled": "劇薬・処方箋医薬品",
+      "driving": "運転など危険を伴う機械の操作をさせない（眠気・鎮静）",
+      "pregnancy": "禁忌（妊婦・妊娠の可能性のある女性には投与しない。マウスの大量投与で催奇形作用の報告）",
+      "lactation": "有益性を考慮して授乳の継続・中止を検討（ラットで乳汁移行）",
+      "notes": [
+        "併用禁忌（§10.1）の項はない",
+        "インタビューフォームに「投与期間に関する制限は定められていない」との記載（if Ⅹ-12）",
+        "低血圧・徐脈・めまい・口渇は18歳未満より18歳以上で特に高頻度（pi§11）"
+      ]
+    },
+    "equiv": {
+      "cpz": null,
+      "dzp": null,
+      "imi": null,
+      "src": "",
+      "verified": "unverified"
+    },
+    "pharm": {},
+    "model": {},
+    "sources": [
+      {
+        "id": "pi",
+        "kind": "添付文書",
+        "title": "インチュニブ錠1mg・3mg 電子添文（武田薬品工業）",
+        "rev": "2026年6月改訂(第6版、再審査結果)",
+        "url": "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/400256_1179057G1021_2_04",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "pi-kegg",
+        "kind": "添付文書（KEGG MEDICUS ミラー、同一版）",
+        "title": "インチュニブ 添付文書情報",
+        "rev": "2026年6月改訂(第6版（再審査結果）)",
+        "url": "https://www.kegg.jp/medicus-bin/japic_med?japic_code=00066854",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "if",
+        "kind": "インタビューフォーム",
+        "title": "インチュニブ錠1mg・3mg 医薬品インタビューフォーム",
+        "rev": "2026年6月改訂(第8版)",
+        "url": "https://www.info.pmda.go.jp/go/interview/2/400256_1179057G1021_2_003_1F.pdf",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "pi-ldx",
+        "kind": "添付文書",
+        "title": "ビバンセカプセル20mg・30mg 電子添文（武田薬品工業）",
+        "rev": "2026年10月改訂(第6版)",
+        "url": "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/400256_1179059M1024_2_04",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "kegg-ge",
+        "kind": "添付文書（KEGG MEDICUS、後発品）",
+        "title": "グアンファシン徐放錠1mg・2mg・3mg「サワイ」 添付文書情報",
+        "rev": "2026年8月作成(第1版)",
+        "url": "https://www.kegg.jp/medicus-bin/japic_med?japic_code=00072149",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "pmda-list",
+        "kind": "PMDA 医療用医薬品情報検索",
+        "title": "グアンファシン塩酸塩 製品一覧（一般名コード1179057）",
+        "rev": "インチュニブPDF 2026年06月15日付",
+        "url": "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/GeneralList/1179057",
+        "accessed": "2026-11-29"
+      }
+    ],
+    "unverified": [],
+    "nullReason": {
+      "pk.F": "徐放錠の絶対的バイオアベイラビリティは添付文書に記載なし（IFに、液剤の経口と静注の比較で約102〜106%との海外報告あり—徐放錠の値ではない）",
+      "pk.vdL": "添付文書に記載なし（IFに小児母集団解析の式 V/F=609×(体重/35.6)^0.900 L のみ）",
+      "pk.ref[1].thalfH": "反復投与の表にT1/2の列なし（単回1mgで18.4時間）",
+      "pk.ref[2].thalfH": "同上",
+      "pk.ref[3].thalfH": "同上",
+      "special.maxDays": "添付文書に投薬期間制限の記載なし（IFは「制限は定められていない」）",
+      "equiv": "等価換算は別パスで調査"
+    },
+    "notes": "2026年6月改訂（第6版）は再審査結果の反映と有効期間の変更で、禁忌・用量・相互作用の変更は確認されなかった。2025年11月改訂（第5版）の変更箇所はPDF上で特定できなかった。妊婦禁忌は現行版でも維持されている。"
+  },
+  {
+    "id": "lisdexamfetamine",
+    "generic": {
+      "ja": "リスデキサンフェタミンメシル酸塩",
+      "en": "lisdexamfetamine mesilate"
+    },
+    "brands": [
+      "ビバンセ"
+    ],
+    "class": "adhd",
+    "subclass": "中枢神経刺激薬（プロドラッグ→d-アンフェタミン）",
+    "approvedJP": true,
+    "status": "2019年3月26日承認、2019年12月3日発売（ビバンセカプセル20mg・30mg）。2026年6月に「乱用・依存性の評価が行われるまでは他のAD/HD治療薬が効果不十分な場合にのみ使用」という承認条件が解除された（if Ⅰ-5）。添付文書も同月の第5版で§5・§21・§25に改訂印（pi）。製造販売元は武田薬品工業。PMDA掲載あり（pmda-list）",
+    "indications": [
+      "小児期における注意欠陥／多動性障害（AD/HD）〔6歳未満と18歳以上は有効性・安全性未確立。18歳未満で開始した患者の18歳以降の継続は慎重に〕"
+    ],
+    "forms": [
+      {
+        "id": "cap",
+        "label": "カプセル",
+        "route": "po",
+        "release": "IR",
+        "strengths": [
+          20,
+          30
+        ],
+        "unit": "mg",
+        "note": "プロドラッグ（血中でd-アンフェタミンに変わる）。吸湿するため分包しない。不要になった薬は医療機関・薬局へ返却するよう指導"
+      }
+    ],
+    "dose": {
+      "unit": "mg/day",
+      "start": 30,
+      "usualMin": 30,
+      "usualMax": 30,
+      "max": 70,
+      "freqPerDay": [
+        1
+      ],
+      "timing": "朝（不眠を避けるため午後の服用は避ける）",
+      "titration": "小児（承認された唯一の対象）：通常30mgを1日1回朝。症状により増減するが1日70mgを超えない。増量は1週間以上あけ、1回の増量幅は1日量で20mgまで。必要最小限の量に調節する。",
+      "byIndication": [
+        {
+          "indication": "小児期AD/HD（6歳以上18歳未満で開始）",
+          "start": 30,
+          "usualMin": 30,
+          "usualMax": 30,
+          "max": 70,
+          "note": "成人の効能・用量はない。18歳未満で開始した患者が18歳以降も続ける場合は、有益性と危険性を考えて慎重に、定期的に有効性・安全性を評価し漫然と続けない"
+        }
+      ],
+      "byForm": [],
+      "elderly": "記載なし（小児期の適応のみ）",
+      "renal": "高度の腎機能障害（GFR 30mL/min/1.73m2未満）：1日50mgを超えない。透析患者またはGFR 15mL/min/1.73m2未満：さらに低用量を考慮し、増量時は十分に観察",
+      "hepatic": "記載なし",
+      "cypNote": "用量調節の記載なし（活性体d-アンフェタミンの4位水酸化にCYP2D6が一部関与）",
+      "src": "pi§4,§5,§6,§7",
+      "verified": "verified"
+    },
+    "pk": {
+      "ref": [
+        {
+          "form": "cap",
+          "analyte": "parent（リスデキサンフェタミン）",
+          "doseMg": 20,
+          "state": "steady",
+          "pop": "健康成人（n=11、空腹時、漸増反復の各用量5日目）",
+          "tmaxH": 1,
+          "cmax": 8.82,
+          "cmaxUnit": "ng/mL",
+          "thalfH": null,
+          "auc": 10.5,
+          "aucUnit": "ng·hr/mL",
+          "aucType": "0-tau",
+          "fed": false,
+          "src": "pi§16.1.1",
+          "note": "平均±SD：Cmax 8.82±2.44、AUC0-τ 10.50±2.69。Tmax中央値（1-1.5）。20mgは通常量（30mg）より低い用量"
+        },
+        {
+          "form": "cap",
+          "analyte": "parent（リスデキサンフェタミン）",
+          "doseMg": 50,
+          "state": "steady",
+          "pop": "健康成人（n=11、空腹時、各用量5日目）",
+          "tmaxH": 1,
+          "cmax": 33.58,
+          "cmaxUnit": "ng/mL",
+          "thalfH": null,
+          "auc": 41.32,
+          "aucUnit": "ng·hr/mL",
+          "aucType": "0-tau",
+          "fed": false,
+          "src": "pi§16.1.1",
+          "note": "平均±SD：Cmax 33.58±10.19、AUC0-τ 41.32±10.52。Tmax中央値（1-2）"
+        },
+        {
+          "form": "cap",
+          "analyte": "parent（リスデキサンフェタミン）",
+          "doseMg": 70,
+          "state": "steady",
+          "pop": "健康成人（n=10、空腹時、各用量5日目）",
+          "tmaxH": 1.5,
+          "cmax": 47.27,
+          "cmaxUnit": "ng/mL",
+          "thalfH": null,
+          "auc": 65.89,
+          "aucUnit": "ng·hr/mL",
+          "aucType": "0-tau",
+          "fed": false,
+          "src": "pi§16.1.1",
+          "note": "平均±SD：Cmax 47.27±19.94、AUC0-τ 65.89±23.09。Tmax中央値（1-3）"
+        },
+        {
+          "form": "cap",
+          "analyte": "d-amphetamine（活性体）",
+          "doseMg": 20,
+          "state": "steady",
+          "pop": "健康成人（n=11、空腹時、各用量5日目）",
+          "tmaxH": 3,
+          "cmax": 25.8,
+          "cmaxUnit": "ng/mL",
+          "thalfH": null,
+          "auc": 335.84,
+          "aucUnit": "ng·hr/mL",
+          "aucType": "0-tau",
+          "fed": false,
+          "src": "pi§16.1.1",
+          "note": "平均±SD：Cmax 25.80±5.29、AUC0-τ 335.84±89.73。Tmax中央値（1.5-5）"
+        },
+        {
+          "form": "cap",
+          "analyte": "d-amphetamine（活性体）",
+          "doseMg": 50,
+          "state": "steady",
+          "pop": "健康成人（n=11、空腹時、各用量5日目）",
+          "tmaxH": 4,
+          "cmax": 66.12,
+          "cmaxUnit": "ng/mL",
+          "thalfH": null,
+          "auc": 889.48,
+          "aucUnit": "ng·hr/mL",
+          "aucType": "0-tau",
+          "fed": false,
+          "src": "pi§16.1.1",
+          "note": "平均±SD：Cmax 66.12±13.24、AUC0-τ 889.48±191.83。Tmax中央値（3-5）"
+        },
+        {
+          "form": "cap",
+          "analyte": "d-amphetamine（活性体）",
+          "doseMg": 70,
+          "state": "steady",
+          "pop": "健康成人（n=10、空腹時、各用量5日目）",
+          "tmaxH": 5,
+          "cmax": 92.07,
+          "cmaxUnit": "ng/mL",
+          "thalfH": null,
+          "auc": 1280.56,
+          "aucUnit": "ng·hr/mL",
+          "aucType": "0-tau",
+          "fed": false,
+          "src": "pi§16.1.1",
+          "note": "平均±SD：Cmax 92.07±16.51、AUC0-τ 1280.56±290.06。Tmax中央値（3-8）"
+        },
+        {
+          "form": "cap",
+          "analyte": "parent（リスデキサンフェタミン）",
+          "doseMg": 20,
+          "state": "single",
+          "pop": "健康成人（n=12）",
+          "tmaxH": null,
+          "cmax": null,
+          "cmaxUnit": null,
+          "thalfH": 0.44,
+          "auc": null,
+          "aucUnit": null,
+          "aucType": null,
+          "fed": null,
+          "src": "pi§16.5.1",
+          "note": "T1/2の算術平均（SD）0.44時間（0.01）のみ記載"
+        },
+        {
+          "form": "cap",
+          "analyte": "d-amphetamine（活性体）",
+          "doseMg": 20,
+          "state": "single",
+          "pop": "健康成人（n=12）",
+          "tmaxH": null,
+          "cmax": null,
+          "cmaxUnit": null,
+          "thalfH": 9.65,
+          "auc": null,
+          "aucUnit": null,
+          "aucType": null,
+          "fed": null,
+          "src": "pi§16.5.1",
+          "note": "T1/2の算術平均（SD）9.65時間（1.48）のみ記載"
+        },
+        {
+          "form": "cap",
+          "analyte": "d-amphetamine（活性体）",
+          "doseMg": 30,
+          "state": "single",
+          "pop": "腎機能正常者（n=8、外国人）",
+          "tmaxH": 3.5,
+          "cmax": 32.2,
+          "cmaxUnit": "ng/mL",
+          "thalfH": 12.1,
+          "auc": 597.9,
+          "aucUnit": "ng·hr/mL",
+          "aucType": "0-inf",
+          "fed": null,
+          "src": "pi§16.6.1",
+          "note": "平均±SD：Cmax 32.2±5.3、AUC0-inf 597.9±44.5、T1/2 12.1±2.5。Tmax中央値（3-4）"
+        },
+        {
+          "form": "cap",
+          "analyte": "d-amphetamine（活性体）",
+          "doseMg": 30,
+          "state": "single",
+          "pop": "高度腎機能障害（15≦eGFR＜30、n=8、外国人）",
+          "tmaxH": 4,
+          "cmax": 28.4,
+          "cmaxUnit": "ng/mL",
+          "thalfH": 19.8,
+          "auc": 856.9,
+          "aucUnit": "ng·hr/mL",
+          "aucType": "0-inf",
+          "fed": null,
+          "src": "pi§16.6.1",
+          "note": "平均±SD：Cmax 28.4±5.9、AUC0-inf 856.9±161.5、T1/2 19.8±1.9。軽度（60≦eGFR＜90）：AUC 637.7、T1/2 12.8。中等度（30≦eGFR＜60）：AUC 702.7、T1/2 16.8。血液透析（透析後）：AUC 1126.3、T1/2 38.2"
+        }
+      ],
+      "proteinBinding": 0.16,
+      "F": null,
+      "vdL": null,
+      "enzymes": [
+        {
+          "enzyme": "blood_hydrolysis",
+          "role": "major",
+          "note": "プロドラッグが主に血中でd-アンフェタミンに加水分解される"
+        },
+        {
+          "enzyme": "CYP2D6",
+          "role": "minor",
+          "note": "d-アンフェタミンの4位水酸化に関与（主経路は脱アミノ化→馬尿酸・安息香酸）"
+        }
+      ],
+      "renalUnchanged": 0.022,
+      "activeMetabolites": [
+        {
+          "id": "d-amphetamine",
+          "ja": "d-アンフェタミン",
+          "thalfH": 9.65,
+          "note": "薬効の本体。投与後3〜5時間でCmax。投与量の41.5%がd-アンフェタミンとして尿中に排泄（48時間まで）。蛋白結合率約16%。尿のpHで腎排泄が変わる",
+          "renalFraction": 0.415
+        }
+      ],
+      "food": "高脂肪食後はd-アンフェタミンのTmaxが約1時間遅れるが、Cmax・AUCは変わらない（70mg単回、外国人）",
+      "nonlinear": "20〜70mgでd-アンフェタミンのCmax・AUCは用量比例。反復開始後5日以内に定常状態",
+      "special": "消化管から速やかに吸収され、吸収にペプチドトランスポーターPEPT1の関与が示唆されている。14C標識体70mg投与で120時間までに放射能の96.4%が尿中へ（48時間までの内訳：未変化のリスデキサンフェタミン2.2%、d-アンフェタミン41.5%、馬尿酸24.8%）。renalUnchanged=0.022はプロドラッグ自体の値で、活性体の腎排泄は activeMetabolites[0].renalFraction を参照。proteinBinding=0.16は活性体d-アンフェタミンの値。腎機能が落ちると活性体の消失が遅れAUCが増える。透析ではほとんど除去されない。小児の母集団解析では体重と民族がクリアランスの共変量",
+      "ddiQuant": [
+        {
+          "with": "guanfacine",
+          "effect": "グアンファシン徐放錠4mgとの単回併用で、グアンファシンのCmax約19%増・AUC影響なし。リスデキサンフェタミンとd-アンフェタミンの動態は影響なし（外国人）",
+          "src": "pi§16.7.1"
+        },
+        {
+          "with": "venlafaxine",
+          "effect": "ベンラファキシン徐放カプセル225mgとの併用で、ベンラファキシンのCmax約10%増・AUC約13%増、活性代謝物O-デスメチル体はCmax約9%減・AUC約17%減。本剤側の動態は影響なし（外国人）",
+          "src": "pi§16.7.2"
+        }
+      ],
+      "src": "pi§16",
+      "verified": "verified"
+    },
+    "contraindications": [
+      {
+        "text": "本剤成分または交感神経刺激アミン（メタンフェタミン、メチルフェニデート、ノルアドレナリン、アドレナリン、ドパミンなど）への過敏症の既往",
+        "tags": [
+          "hypersensitivity",
+          "sympathomimetic_amine_hypersensitivity"
+        ],
+        "src": "pi§2.1"
+      },
+      {
+        "text": "重篤な心血管障害",
+        "tags": [
+          "severe_cardiovascular"
+        ],
+        "src": "pi§2.2"
+      },
+      {
+        "text": "甲状腺機能亢進",
+        "tags": [
+          "hyperthyroidism"
+        ],
+        "src": "pi§2.3"
+      },
+      {
+        "text": "過度の不安・緊張・興奮性がある",
+        "tags": [
+          "anxiety_agitation_severe"
+        ],
+        "src": "pi§2.4"
+      },
+      {
+        "text": "運動性チック、Tourette症候群（既往歴・家族歴を含む）",
+        "tags": [
+          "tic_tourette"
+        ],
+        "src": "pi§2.5"
+      },
+      {
+        "text": "薬物乱用の既往",
+        "tags": [
+          "drug_abuse_history",
+          "drug_dependence_history"
+        ],
+        "src": "pi§2.6"
+      },
+      {
+        "text": "閉塞隅角緑内障",
+        "tags": [
+          "glaucoma_angle_closure"
+        ],
+        "src": "pi§2.7"
+      },
+      {
+        "text": "褐色細胞腫またはパラガングリオーマ",
+        "tags": [
+          "pheochromocytoma"
+        ],
+        "src": "pi§2.8"
+      },
+      {
+        "text": "MAO阻害薬（セレギリン・ラサギリン・サフィナミド）を投与中、または中止後2週間以内",
+        "tags": [
+          "tag:MAOI",
+          "maoi_within_14d"
+        ],
+        "src": "pi§2.9"
+      }
+    ],
+    "interactions": {
+      "contraindicated": [
+        {
+          "with": "tag:MAOI",
+          "members": [
+            "selegiline",
+            "rasagiline",
+            "safinamide"
+          ],
+          "note": "セレギリン・ラサギリン・サフィナミド。高血圧クリーゼのおそれ。中止後2週間以内も不可",
+          "src": "pi§10.1"
+        }
+      ],
+      "caution": [
+        {
+          "with": "tag:urine_alkalinizer",
+          "effect": "本剤の作用増強（尿がアルカリ性になるとd-アンフェタミンの腎排泄が減り半減期が延びる。炭酸水素ナトリウムなど）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:urine_acidifier",
+          "effect": "本剤の作用減弱（尿が酸性になるとd-アンフェタミンの腎排泄が増え半減期が短くなる。アスコルビン酸など）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:serotonergic",
+          "effect": "まれにセロトニン症候群（SSRI、SNRI、三環系抗うつ薬など）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "methylphenidate",
+          "effect": "メチルフェニデート投与中の患者には本剤を避けることが望ましい（相加作用で本剤の作用増強のおそれ）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "ioflupane",
+          "effect": "イオフルパン（123I）の線条体集積が低下し、DAT画像の評価に干渉するおそれ",
+          "src": "pi§10.2"
+        }
+      ]
+    },
+    "perpetrator": {
+      "inhibits": [],
+      "induces": [],
+      "note": "CYP2D6基質ベンラファキシンのAUCを約13%増やす程度（pi§16.7.2）。酵素阻害・誘導の強さについての記載はない。薬理作用としてd-アンフェタミンはMAO-Aを阻害する（pi§18.1）"
+    },
+    "monitoring": [
+      {
+        "test": "bp_pulse",
+        "when": "開始前と、投与期間中は定期的に",
+        "why": "血圧上昇・脈拍数増加",
+        "src": "pi§8.5.1"
+      },
+      {
+        "test": "ecg",
+        "when": "心疾患の病歴や突然死・重い心疾患の家族歴などから心臓の異常が疑われる場合、開始前。投与中に労作時胸痛・原因不明の失神などが出たら直ちに評価",
+        "why": "心血管系の評価",
+        "src": "pi§8.5.3"
+      },
+      {
+        "test": "height_weight",
+        "when": "投与中継続して",
+        "why": "体重増加の抑制・成長遅延",
+        "src": "pi§8.11"
+      },
+      {
+        "test": "bipolar_screening",
+        "when": "うつ症状のある患者に開始を検討するとき",
+        "why": "双極性障害ではうつ状態から混合・躁状態へ移るおそれ（精神疾患歴、自殺・双極性障害・うつ病の家族歴を確認）",
+        "src": "pi§8.6"
+      },
+      {
+        "test": "suicidality_observation",
+        "when": "投与中",
+        "why": "自殺念慮・自殺行為",
+        "src": "pi§8.9"
+      },
+      {
+        "test": "behavior_observation",
+        "when": "投与中",
+        "why": "幻覚・妄想（出たら中止）、躁症状、攻撃性・敵意",
+        "src": "pi§8.7,§8.8,§8.10"
+      },
+      {
+        "test": "drug_holiday_reassessment",
+        "when": "長期投与時、定期的に休薬期間を設ける",
+        "why": "有用性の再評価",
+        "src": "pi§8.2"
+      },
+      {
+        "test": "eye_exam",
+        "when": "調節障害・霧視などの視覚症状が出たとき",
+        "why": "視覚障害",
+        "src": "pi§8.3"
+      }
+    ],
+    "warnings": [
+      "【警告】AD/HDの診療に精通し依存などのリスクを管理できる、管理システムに登録された医師のいる医療機関・登録薬局で、登録された患者にだけ使う。薬局は調剤前に医師・医療機関・患者の登録を確認する",
+      "【警告】開始時に、有効性・安全性と、目的外使用や他人への譲渡をしないことを文書で説明し、文書で同意を得る",
+      "治療目的以外に使わない。目的外使用を防ぐため1回の処方日数は最小限にとどめる",
+      "不適切な使用で精神的依存を生じることがある",
+      "精神病性障害の既往がなくても通常量で幻覚・妄想が出ることがあり、出たら中止する。躁症状にも注意",
+      "自殺念慮・自殺行為、攻撃性・敵意に注意",
+      "体重増加の抑制・成長遅延の報告",
+      "高血圧・不整脈、精神病性障害・双極性障害、けいれん・脳波異常の既往、脳血管障害では慎重に"
+    ],
+    "adverse": {
+      "serious": [
+        "ショック・アナフィラキシー",
+        "皮膚粘膜眼症候群（Stevens-Johnson症候群）",
+        "心筋症",
+        "依存性"
+      ],
+      "common": [
+        "食欲減退",
+        "不眠",
+        "体重減少",
+        "頭痛",
+        "めまい",
+        "悪心",
+        "腹痛",
+        "下痢",
+        "嘔吐",
+        "頻脈"
+      ]
+    },
+    "special": {
+      "maxDays": 30,
+      "maxDaysSrc": "pi§25",
+      "registration": "ADHD適正流通管理システム（医師・医療機関・薬局・調剤責任者・患者の登録制。IFでの呼称は「ビバンセカプセル適正流通管理システム」）",
+      "scheduled": "覚醒剤原料・劇薬・処方箋医薬品",
+      "driving": "運転など危険を伴う機械の操作をさせない（めまい・眠気・視覚障害）",
+      "pregnancy": "治療上の有益性が危険性を上回る場合のみ（げっ歯類でアンフェタミン曝露による出生児の神経行動学的変化などの報告）",
+      "lactation": "授乳しないことが望ましい（ヒト母乳中に移行）",
+      "notes": [
+        "投薬量は1回30日分が限度（厚生労働省告示第234号 令和2年6月1日付。添付文書§25の記載）",
+        "効能は小児期のAD/HDに限られ、成人で新たに開始する適応はない（6歳未満・18歳以上は有効性・安全性未確立）",
+        "覚醒剤原料のため覚醒剤取締法に沿った管理（帳簿、廃棄・事故時の都道府県知事への届出など）が必要（if Ⅰ-5）",
+        "流通管理：e-ラーニングを受けた登録医師が患者と代諾者の同意を得て患者を管理システムに登録し、患者カード（ID）を交付。処方・調剤のたびに管理システムで照合・入力する（if ⅩⅢ-2）",
+        "2026年6月までは「他のAD/HD治療薬が効果不十分な場合にのみ使用」という承認条件があったが解除された（if Ⅰ-5）"
+      ]
+    },
+    "equiv": {
+      "cpz": null,
+      "dzp": null,
+      "imi": null,
+      "src": "",
+      "verified": "unverified"
+    },
+    "pharm": {},
+    "model": {},
+    "sources": [
+      {
+        "id": "pi",
+        "kind": "添付文書",
+        "title": "ビバンセカプセル20mg・30mg 電子添文（武田薬品工業）",
+        "rev": "2026年10月改訂(第6版)",
+        "url": "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/400256_1179059M1024_2_04",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "pi-kegg",
+        "kind": "添付文書（KEGG MEDICUS ミラー、同一版）",
+        "title": "ビバンセ 添付文書情報",
+        "rev": "2026年10月改訂(第6版)",
+        "url": "https://www.kegg.jp/medicus-bin/japic_med?japic_code=00068014",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "if",
+        "kind": "インタビューフォーム",
+        "title": "ビバンセカプセル20mg・30mg 医薬品インタビューフォーム",
+        "rev": "2026年10月改訂(第10版)",
+        "url": "https://www.info.pmda.go.jp/go/interview/2/400256_1179059M1024_2_004_1F.pdf",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "rmp-mat",
+        "kind": "RMP資材一覧（コンサータ錠）",
+        "title": "「コンサータ錠，ビバンセカプセル ADHD適正流通管理システムと処方までの流れ」ほか資材一覧（システム名称の確認）",
+        "rev": "版数記載なし",
+        "url": "https://www.pmda.go.jp/RMP/www/800155/b52b9fa7-9061-4488-a6dc-94a5fe847a25/800155_1179009G1022_01_001RMPm.pdf",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "pmda-list",
+        "kind": "PMDA 医療用医薬品情報検索",
+        "title": "リスデキサンフェタミンメシル酸塩 製品一覧（一般名コード1179059）",
+        "rev": "ビバンセPDF 2026年10月01日付",
+        "url": "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/GeneralList/1179059",
+        "accessed": "2026-11-29"
+      }
+    ],
+    "unverified": [],
+    "nullReason": {
+      "pk.F": "添付文書にヒトの絶対的バイオアベイラビリティの記載なし",
+      "pk.vdL": "添付文書に記載なし（IFに小児母集団解析の式のみ）",
+      "pk.ref[0-5].thalfH": "反復投与の表にT1/2の列なし（単回20mgでの値は pk.ref[6], pk.ref[7]）",
+      "pk.ref[6-7].tmaxH/cmax/auc": "単回20mgについて添付文書はT1/2のみ記載",
+      "equiv": "等価換算は別パスで調査"
+    },
+    "notes": "成人の効能がないため、dose の主ブロックには小児（承認された唯一の対象）の値を入れている：通常量30mg（usualMin=usualMax=30）、上限70mg。ゲームでは成人への新規処方は適応外として扱う必要がある。2026年6月改訂（第5版）の改訂印：§5 効能・効果に関連する注意、§21 承認条件、§25、その他の副作用（過敏症の行）。承認条件の解除（if Ⅰ-5）に伴う改訂とみられるが、改訂前の§5の文言はこの調査では読んでいない。2026年10月改訂（第6版）の改訂印：その他の副作用（その他の行）。"
+  }
+]

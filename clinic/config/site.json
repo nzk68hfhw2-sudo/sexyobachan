@@ -1,0 +1,15 @@
+{
+  "title": "診察室（仮）",
+  "titleAscii": "Shinsatsushitsu (clinic simulator)",
+  "version": "0.1.0",
+  "baseUrl": "https://CHANGE-ME.netlify.app/",
+  "probeUrl": "https://www.google.com/favicon.ico",
+  "pack": [
+    { "dir": "src/boot/demo/assets", "partBytes": 32768 },
+    { "dir": "assets-src" }
+  ],
+  "imageFallbackChunks": true,
+  "initialLoadBudgetBytes": 20000000,
+  "sourceLocation": "このゲームのソースコード全体は、開発リポジトリの clinic/ ディレクトリにあります（配布方法は公開時に追記）。",
+  "license": "（未定：公開時に記入。例「改造OK・再配布NG」）"
+}

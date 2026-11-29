@@ -1,0 +1,2246 @@
+[
+  {
+    "id": "propericiazine",
+    "generic": {
+      "ja": "プロペリシアジン",
+      "en": "propericiazine"
+    },
+    "brands": [
+      "ニューレプチル"
+    ],
+    "class": "antipsychotic",
+    "subclass": "定型(フェノチアジン系)",
+    "approvedJP": true,
+    "status": "販売中（ニューレプチル錠5mg・10mg・25mg／細粒10%／内服液1%、高田製薬）。PMDAに最新添付文書（2026年6月改訂）掲載、令和8年11月13日適用の薬価基準収載リストに経過措置の記載なし [pi, mhlw_nhi]",
+    "indications": [
+      "統合失調症"
+    ],
+    "forms": [
+      {
+        "id": "tab",
+        "label": "錠",
+        "route": "po",
+        "release": "IR",
+        "strengths": [
+          5,
+          10,
+          25
+        ],
+        "unit": "mg"
+      },
+      {
+        "id": "fg",
+        "label": "細粒10%",
+        "route": "po",
+        "release": "IR",
+        "strengths": [
+          100
+        ],
+        "unit": "mg/g"
+      },
+      {
+        "id": "liq",
+        "label": "内服液1%",
+        "route": "po",
+        "release": "liquid",
+        "strengths": [
+          10
+        ],
+        "unit": "mg/mL",
+        "note": "原液のままでは飲ませず、1回分を水・ジュース・汁物などに混ぜてコップ1杯程度に薄めて服用。開封後は冷蔵し8週間以内に使用。添加剤に亜硫酸塩を含む"
+      }
+    ],
+    "dose": {
+      "unit": "mg/day",
+      "start": null,
+      "usualMin": 10,
+      "usualMax": 60,
+      "max": null,
+      "freqPerDay": [
+        2,
+        3
+      ],
+      "timing": "",
+      "titration": "開始量や増量幅の決まりはなく、1日10〜60mgを数回に分けて服用し、年齢・症状に応じて増減する",
+      "byIndication": [
+        {
+          "indication": "統合失調症",
+          "start": null,
+          "usualMin": 10,
+          "usualMax": 60,
+          "max": null,
+          "note": "分割経口投与。上限の明記はなく「適宜増減」のみ"
+        }
+      ],
+      "byForm": [],
+      "elderly": "状態を見ながら慎重に使う（起立性低血圧、錐体外路症状、脱力感、運動失調、排泄障害が出やすい）。具体的な減量幅の規定はない",
+      "renal": "",
+      "hepatic": "肝障害を悪化させるおそれがあるとの注意のみ（用量の規定なし）",
+      "cypNote": "",
+      "src": "pi§6, pi§9.3, pi§9.8",
+      "verified": "verified"
+    },
+    "pk": {
+      "ref": [],
+      "proteinBinding": null,
+      "F": null,
+      "vdL": null,
+      "enzymes": [],
+      "renalUnchanged": null,
+      "activeMetabolites": [],
+      "food": "",
+      "nonlinear": "",
+      "special": "添付文書に薬物動態の項（§16）がなく、インタビューフォームでもヒトの Tmax・半減期・蛋白結合率・代謝酵素は「該当資料なし」。IFには、投与量と血中濃度に有意な相関がなく同一用量でも個人差が大きいこと、肝で代謝され尿と胆汁に排泄されること（海外データ）だけが書かれている。類薬クロルプロマジンの値が参考として併記されているが本剤の値ではないので採用していない",
+      "ddiQuant": [],
+      "src": "pi(§16なし), if Ⅶ",
+      "verified": "verified"
+    },
+    "contraindications": [
+      {
+        "text": "昏睡状態、循環虚脱状態",
+        "tags": [
+          "coma",
+          "circulatory_collapse"
+        ],
+        "src": "pi§2.1"
+      },
+      {
+        "text": "バルビツール酸誘導体・麻酔薬などの中枢神経抑制薬の強い影響下にある",
+        "tags": [
+          "cns_depressant_intoxication"
+        ],
+        "src": "pi§2.2"
+      },
+      {
+        "text": "アドレナリン投与中（アナフィラキシーの救急治療、歯科の浸潤麻酔・伝達麻酔に使う場合を除く）",
+        "tags": [
+          "drug:adrenaline"
+        ],
+        "src": "pi§2.3"
+      },
+      {
+        "text": "フェノチアジン系化合物とその類似化合物に過敏症がある",
+        "tags": [
+          "hypersensitivity",
+          "hypersensitivity_phenothiazine"
+        ],
+        "src": "pi§2.4"
+      }
+    ],
+    "interactions": {
+      "contraindicated": [
+        {
+          "with": "adrenaline",
+          "note": "α遮断によりアドレナリンのβ作用が優位になり、昇圧作用が逆転して血圧が下がることがある。アナフィラキシーの救急治療と歯科の浸潤・伝達麻酔での使用は除外",
+          "src": "pi§10.1"
+        }
+      ],
+      "caution": [
+        {
+          "with": "tag:CNS_depressant",
+          "effect": "中枢神経抑制が相互に増強（減量など慎重に）。バルビツール酸系の抗けいれん作用は増強されないので、抗けいれん薬としての量は減らさない",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:alcohol",
+          "effect": "中枢神経抑制が相互に増強",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:antihypertensive",
+          "effect": "降圧作用が相互に増強",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:anticholinergic",
+          "effect": "抗コリン作用が相互に増強（例：アトロピン、ブチルスコポラミン）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "lithium",
+          "effect": "心電図変化、重い錐体外路症状、持続性ジスキネジア、突発性の悪性症候群、非可逆性の脳障害の報告。症状が出たら中止（機序不明）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "domperidone",
+          "effect": "内分泌機能の調節異常・錐体外路症状が出やすくなる（D2遮断の重なり）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "metoclopramide",
+          "effect": "内分泌機能の調節異常・錐体外路症状が出やすくなる（D2遮断の重なり）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:dopamine_agonist",
+          "effect": "互いに作用が弱まる（例：レボドパ製剤、ブロモクリプチン）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:organophosphate_insecticide",
+          "effect": "有機リン殺虫剤の毒性が強まることがある（接触を避ける）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:adrenaline_dental_anesthetic",
+          "effect": "血圧低下を起こすことがある（リドカイン・アドレナリンなど）",
+          "src": "pi§10.2"
+        }
+      ]
+    },
+    "perpetrator": {
+      "inhibits": [],
+      "induces": []
+    },
+    "monitoring": [
+      {
+        "test": "bp",
+        "when": "治療初期（頻度の規定なし）",
+        "why": "起立性低血圧が出たら減量などで対応",
+        "src": "pi§8.3"
+      },
+      {
+        "test": "ecg",
+        "when": "頻度の規定なし",
+        "why": "QT延長・T波変化などに続く突然死の報告。QT部分に変化があれば中止（大量投与例に多い）",
+        "src": "pi§11.1.2"
+      },
+      {
+        "test": "cbc",
+        "when": "頻度の規定なし",
+        "why": "再生不良性貧血、無顆粒球症、白血球減少",
+        "src": "pi§11.1.3"
+      },
+      {
+        "test": "eye",
+        "when": "長期・大量投与時（頻度の規定なし）",
+        "why": "角膜・水晶体の混濁、網膜・角膜の色素沈着",
+        "src": "pi§11.1.7"
+      },
+      {
+        "test": "bowel",
+        "when": "投与中の観察",
+        "why": "腸管麻痺から麻痺性イレウスへ進むことがある。制吐作用で悪心・嘔吐が隠れる点に注意",
+        "src": "pi§8.2, pi§11.1.4"
+      }
+    ],
+    "warnings": [
+      "警告（枠囲み）の設定なし",
+      "制吐作用があるため、他剤の中毒・腸閉塞・脳腫瘍などによる嘔吐が目立たなくなることがある",
+      "治療初期に起立性低血圧が起こることがある",
+      "皮質下部の脳障害（脳炎、脳腫瘍、頭部外傷後遺症など）が疑われる場合は、やむを得ない場合以外使わない（高熱反応のおそれ）",
+      "てんかんなどのけいれん性疾患・その既往ではけいれん閾値を下げることがある",
+      "脱水・栄養不良などで体が弱っている人は悪性症候群を起こしやすい",
+      "高齢の認知症患者に抗精神病薬を使うと死亡率が上がるとの海外報告がある（効能外）",
+      "小児では錐体外路症状、特にジスキネジアが起こりやすい"
+    ],
+    "adverse": {
+      "serious": [
+        "悪性症候群",
+        "突然死（QT延長などの心電図異常）",
+        "再生不良性貧血",
+        "無顆粒球症",
+        "白血球減少",
+        "麻痺性イレウス",
+        "遅発性ジスキネジア",
+        "抗利尿ホルモン不適合分泌症候群(SIADH)",
+        "眼障害（角膜・水晶体混濁、色素沈着）",
+        "SLE様症状",
+        "肺塞栓症",
+        "深部静脈血栓症"
+      ],
+      "common": [
+        "パーキンソン症候群",
+        "ジスキネジア",
+        "ジストニア",
+        "アカシジア",
+        "血圧降下",
+        "頻脈",
+        "便秘",
+        "口渇",
+        "鼻閉",
+        "倦怠感",
+        "不眠",
+        "めまい",
+        "体重増加",
+        "乳汁分泌",
+        "月経異常",
+        "光線過敏症",
+        "尿閉"
+      ]
+    },
+    "special": {
+      "maxDays": null,
+      "registration": null,
+      "scheduled": "細粒10%と内服液1%は劇薬（錠は劇薬指定なし）。規制区分に向精神薬・習慣性医薬品の表示なし",
+      "driving": "眠気や注意力・集中力・反射運動能力の低下が起こりうるため、運転など危険を伴う機械の操作をさせないよう注意（運転は不可として指導）",
+      "pregnancy": "妊婦・妊娠の可能性がある女性には使わないことが望ましい（動物で胎児毒性の報告。妊娠後期の抗精神病薬で新生児に離脱症状・錐体外路症状の報告）。禁忌ではない",
+      "lactation": "添付文書に授乳婦の項がない（記載なし）",
+      "notes": [
+        "内服液は誤って多く飲まないよう必ず薄めて使う。添加剤に亜硫酸塩を含み、喘息患者では亜硫酸塩への過敏症が多いとの報告がある",
+        "高温環境、血液障害、重い喘息・肺気腫・呼吸器感染症、褐色細胞腫/パラガングリオーマ・動脈硬化・心疾患の疑い、血栓塞栓症の危険因子（不動・長期臥床・肥満・脱水）は慎重投与"
+      ]
+    },
+    "equiv": {
+      "cpz": null,
+      "dzp": null,
+      "imi": null,
+      "src": "",
+      "verified": "unverified"
+    },
+    "pharm": {},
+    "model": {},
+    "sources": [
+      {
+        "id": "pi",
+        "kind": "添付文書",
+        "title": "ニューレプチル錠5mg・10mg・25mg／細粒10%／内服液1% 添付文書（高田製薬）",
+        "rev": "2026年6月改訂(第4版)",
+        "url": "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/400186_1172005C1064_2_09",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "kegg",
+        "kind": "添付文書(KEGG MEDICUS ミラー)",
+        "title": "ニューレプチル（JAPIC 00053881）",
+        "rev": "2026年6月改訂(第4版)",
+        "url": "https://www.kegg.jp/medicus-bin/japic_med?japic_code=00053881",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "if",
+        "kind": "インタビューフォーム",
+        "title": "ニューレプチル 医薬品インタビューフォーム（高田製薬）",
+        "rev": "2018年9月改訂(第16版)",
+        "url": "https://www.info.pmda.go.jp/go/interview/2/400186_1172005C1064_2_016_1F.pdf",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "pmda_list",
+        "kind": "PMDA 医療用医薬品 情報検索",
+        "title": "一般名プロペリシアジン 製品一覧",
+        "rev": "添付文書PDF 2026年06月16日掲載",
+        "url": "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/GeneralList/1172005",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "mhlw_nhi",
+        "kind": "厚生労働省 薬価基準収載品目リスト",
+        "title": "薬価基準収載品目リスト及び後発医薬品に関する情報について（内用薬・注射薬 Excel）",
+        "rev": "令和8年11月13日適用",
+        "url": "https://www.mhlw.go.jp/topics/2026/04/tp20260401-01.html",
+        "accessed": "2026-11-29"
+      }
+    ],
+    "unverified": [
+      "dose.freqPerDay"
+    ],
+    "nullReason": {
+      "dose.start": "添付文書に開始用量の規定なし（通常量の下限は1日10mg）",
+      "dose.max": "添付文書に上限の明記なし（通常1日10〜60mg、適宜増減）。usualMax に通常量の上端60mgを入れた",
+      "dose.freqPerDay": "添付文書は「分割経口投与」とするのみで回数の規定なし。2〜3回はゲーム用の仮の解釈",
+      "dose.renal": "腎機能障害の項なし",
+      "pk.ref": "添付文書に§16なし。IFでもヒトの血中濃度パラメータは「該当資料なし」",
+      "pk.proteinBinding": "IFで該当資料なし（参考としてフェノチアジン系一般の値が載るのみ）",
+      "pk.F": "IFで該当資料なし",
+      "pk.vdL": "IFで該当資料なし",
+      "pk.enzymes": "IFで代謝酵素の分子種は該当資料なし（代謝部位は肝臓）",
+      "pk.renalUnchanged": "IFで排泄率は該当資料なし",
+      "pk.activeMetabolites": "IFで該当資料なし",
+      "pk.food": "IFで該当資料なし",
+      "special.lactation": "添付文書に9.6授乳婦の項がない",
+      "perpetrator": "添付文書に本剤による酵素阻害・誘導の記載なし",
+      "equiv": "等価換算は別パスで記入"
+    },
+    "notes": "添付文書§18.2に非臨床の受容体親和性（ラット: D2 Ki 1.4nmol/L、α1 4nmol/L、5-HT2 4nmol/L）の表がある。pharm は薬理パスで記入すること。2026年6月改訂は9.1.9（成分過敏症の既往）と15.1.3（内服液の亜硫酸塩）で、禁忌・用量・相互作用の変更ではない。"
+  },
+  {
+    "id": "sulpiride",
+    "generic": {
+      "ja": "スルピリド",
+      "en": "sulpiride"
+    },
+    "brands": [
+      "ドグマチール"
+    ],
+    "class": "antipsychotic",
+    "subclass": "定型(ベンザミド系)",
+    "approvedJP": true,
+    "status": "販売中（ドグマチール、日医工：カプセル50mg・錠50mg/100mg/200mg・細粒10%/50%）。筋注50mg・100mgは薬価基準で経過措置品目（令和9年3月31日まで）＝販売中止予定。後発品の錠・カプセルも収載あり [pi, mhlw_nhi]",
+    "indications": [
+      "統合失調症",
+      "うつ病・うつ状態",
+      "胃・十二指腸潰瘍"
+    ],
+    "forms": [
+      {
+        "id": "cap",
+        "label": "カプセル",
+        "route": "po",
+        "release": "IR",
+        "strengths": [
+          50
+        ],
+        "unit": "mg",
+        "note": "効能は胃・十二指腸潰瘍、統合失調症、うつ病・うつ状態の3つ"
+      },
+      {
+        "id": "tab",
+        "label": "錠",
+        "route": "po",
+        "release": "IR",
+        "strengths": [
+          50,
+          100,
+          200
+        ],
+        "unit": "mg",
+        "note": "50mg錠は3効能すべて。100mg錠・200mg錠の効能は統合失調症とうつ病・うつ状態のみ（潰瘍の効能なし）。100mg・200mg錠は劇薬"
+      },
+      {
+        "id": "fg10",
+        "label": "細粒10%",
+        "route": "po",
+        "release": "IR",
+        "strengths": [
+          100
+        ],
+        "unit": "mg/g",
+        "note": "3効能すべて。劇薬"
+      },
+      {
+        "id": "fg50",
+        "label": "細粒50%",
+        "route": "po",
+        "release": "IR",
+        "strengths": [
+          500
+        ],
+        "unit": "mg/g",
+        "note": "3効能すべて。劇薬"
+      },
+      {
+        "id": "im",
+        "label": "筋注",
+        "route": "im",
+        "release": "inj",
+        "strengths": [
+          50,
+          100
+        ],
+        "unit": "mg",
+        "note": "筋注50mgの効能は胃・十二指腸潰瘍と統合失調症、筋注100mgは統合失調症のみ。経口が難しい・緊急・経口で不十分なときに限って使い、可能になれば速やかに経口へ切り替える。薬価基準上は経過措置品目（令和9年3月31日まで）"
+      }
+    ],
+    "dose": {
+      "unit": "mg/day",
+      "start": null,
+      "usualMin": 300,
+      "usualMax": 600,
+      "max": 1200,
+      "freqPerDay": [
+        2,
+        3
+      ],
+      "timing": "",
+      "titration": "統合失調症では1日300〜600mgを数回に分けて服用し、年齢・症状で増減、1日1,200mgまで増量できる。開始量や増量幅の決まりはないが、急に増やすと心電図変化が出ることがあるので慎重に増やす",
+      "byIndication": [
+        {
+          "indication": "統合失調症",
+          "start": null,
+          "usualMin": 300,
+          "usualMax": 600,
+          "max": 1200,
+          "note": "分割経口投与。1日1,200mgまで増量可"
+        },
+        {
+          "indication": "うつ病・うつ状態",
+          "start": null,
+          "usualMin": 150,
+          "usualMax": 300,
+          "max": 600,
+          "note": "分割経口投与。1日600mgまで増量可"
+        },
+        {
+          "indication": "胃・十二指腸潰瘍",
+          "start": null,
+          "usualMin": 150,
+          "usualMax": 150,
+          "max": null,
+          "note": "1日150mgを3回に分けて服用。症状で増減（上限の明記なし）。カプセル50mg・錠50mg・細粒のみの効能"
+        }
+      ],
+      "byForm": [
+        {
+          "form": "im",
+          "start": null,
+          "max": 600,
+          "unit": "mg/day",
+          "note": "統合失調症：1回100〜200mgを筋肉内注射。年齢・症状で増減し1日600mgまで増量可（1日の回数の規定なし）"
+        },
+        {
+          "form": "im",
+          "start": 100,
+          "max": null,
+          "unit": "mg/day",
+          "note": "胃・十二指腸潰瘍：1回50mgを1日2回筋肉内注射（筋注50mg製剤）。症状で増減、上限の明記なし"
+        }
+      ],
+      "elderly": "主に腎臓から排泄され、高齢者では腎機能低下により高い血中濃度が続きやすい。錐体外路症状などに注意し、用量と投与間隔に気をつけて慎重に使う（具体的な減量幅の規定なし）",
+      "renal": "腎機能障害では高い血中濃度が続くおそれ（具体的な減量基準の規定なし）",
+      "hepatic": "",
+      "cypNote": "",
+      "src": "pi§6, pi50§6, pi_fg§6, pi_im100§6, pi_im50§6, pi§9.2, pi§9.8, pi§11.2注1",
+      "verified": "verified"
+    },
+    "pk": {
+      "ref": [
+        {
+          "form": "tab",
+          "analyte": "parent",
+          "doseMg": 50,
+          "state": "single",
+          "pop": "健康成人男子(n=12)",
+          "tmaxH": 2.42,
+          "cmax": 158,
+          "cmaxUnit": "ng/mL",
+          "thalfH": 6.1,
+          "auc": 829,
+          "aucUnit": "ng·h/mL",
+          "aucType": "0-8h",
+          "fed": null,
+          "src": "pi50§16.1.1, if Ⅶ-1(表)",
+          "note": "添付文書の記載は「約2時間後にピーク0.16μg/mL、半減期6.1時間」。Tmax・Cmax・AUC0-8の数値はIFの表（平均、±S.E.は 2.42±0.29h／158±20／829±83）。食事条件の記載なし"
+        },
+        {
+          "form": "tab",
+          "analyte": "parent",
+          "doseMg": 100,
+          "state": "single",
+          "pop": "健康成人男子(n=12)",
+          "tmaxH": 2.67,
+          "cmax": 286,
+          "cmaxUnit": "ng/mL",
+          "thalfH": 8.0,
+          "auc": 1656,
+          "aucUnit": "ng·h/mL",
+          "aucType": "0-8h",
+          "fed": null,
+          "src": "pi§16.1.1, if Ⅶ-1(表)",
+          "note": "添付文書の記載は「約2時間後にピーク0.29μg/mL、半減期8.0時間」。IFの表は 2.67±0.28h／286±42／1656±157（平均±S.E.）"
+        },
+        {
+          "form": "fg50",
+          "analyte": "parent",
+          "doseMg": 100,
+          "state": "single",
+          "pop": "健康成人男子(n=12)",
+          "tmaxH": 2.17,
+          "cmax": 348,
+          "cmaxUnit": "ng/mL",
+          "thalfH": 3.0,
+          "auc": 1770,
+          "aucUnit": "ng·h/mL",
+          "aucType": "0-8h",
+          "fed": null,
+          "src": "pi_fg§16.1.1, if Ⅶ-1(表)",
+          "note": "細粒50%を200mg（スルピリド100mg）。添付文書は「約2時間後にピーク0.35μg/mL、半減期3.0時間」。IFの表は 2.17±0.17h／348±52／1770±190（平均±S.E.）"
+        },
+        {
+          "form": "im",
+          "analyte": "parent",
+          "doseMg": null,
+          "state": "single",
+          "pop": "健康成人男子(n=9)・外国人",
+          "tmaxH": null,
+          "cmax": null,
+          "cmaxUnit": "",
+          "thalfH": 6.7,
+          "auc": null,
+          "aucUnit": "",
+          "aucType": "",
+          "fed": null,
+          "src": "pi_im100§16.1.1",
+          "note": "50mg・100mg・200mgを1回筋注。速やかに分布し血漿中半減期6.7時間（Tmax・Cmaxの数値記載なし）"
+        }
+      ],
+      "proteinBinding": 0.04,
+      "F": 0.27,
+      "vdL": null,
+      "enzymes": [],
+      "renalUnchanged": 0.93,
+      "activeMetabolites": [],
+      "food": "",
+      "nonlinear": "",
+      "special": "ほとんど代謝されず主に腎から未変化体で排泄される。筋注後48時間までの尿中排泄率は投与量の93%（主に未変化体、外国人）で、renalUnchanged にはこの値を入れた。経口では投与24時間までに投与量の26〜30%（細粒は約26%）が未変化体で尿中に出る＝経口吸収率が低いため（IF：経口バイオアベイラビリティ27±9%、外国人6例、100mg静注との比較）。血漿蛋白結合率はIFで3.6〜4.5%（限外濾過法、0.04は範囲の中央付近）。IFの見かけの分布容積 Vd/F 17.03±6.11L/kg・CL/F 36.4±10.4L/hr（外国人、200mg錠経口）は真の分布容積ではないので vdL は空欄。OCT1・OCT2の基質（IF）。高度腎機能障害では最高血中濃度が約1.7倍、半減期が約6倍との報告（IF解説）。血液透析での除去率は33.6±4%（50mg静注時の参考値、IF）。髄液への移行率は血清の8±4%（IF）。授乳婦に50mgを1日2回7日間投与したとき投与2時間後の乳汁中濃度0.97μg/mL",
+      "ddiQuant": [],
+      "src": "pi§16, pi50§16, pi_fg§16, pi_im100§16, if Ⅶ・Ⅷ",
+      "verified": "verified"
+    },
+    "contraindications": [
+      {
+        "text": "本剤の成分に過敏症の既往がある",
+        "tags": [
+          "hypersensitivity"
+        ],
+        "src": "pi§2.1"
+      },
+      {
+        "text": "プロラクチン分泌性の下垂体腫瘍（プロラクチノーマ）",
+        "tags": [
+          "prolactinoma"
+        ],
+        "src": "pi§2.2"
+      },
+      {
+        "text": "褐色細胞腫またはパラガングリオーマの疑い（急な昇圧発作のおそれ）",
+        "tags": [
+          "pheochromocytoma"
+        ],
+        "src": "pi§2.3"
+      }
+    ],
+    "interactions": {
+      "contraindicated": [],
+      "caution": [
+        {
+          "with": "tag:QT_prolonging",
+          "effect": "QT延長・心室性不整脈などの重い副作用のおそれ（例示はイミプラミン）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:digitalis",
+          "effect": "制吐作用で、ジギタリス飽和の目安になる悪心・嘔吐・食欲不振が隠れるおそれ（ジゴキシンなど）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:D2_antagonist",
+          "effect": "内分泌機能異常・錐体外路症状が出やすくなる（ベンザミド系：メトクロプラミド・チアプリドなど、フェノチアジン系、ブチロフェノン系）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:CNS_depressant",
+          "effect": "中枢神経抑制が相互に増強（バルビツール酸誘導体、麻酔薬など）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:botulinum_toxin",
+          "effect": "筋弛緩が過剰になり、嚥下障害などが出やすくなるおそれ（A型・B型ボツリヌス毒素）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:dopamine_agonist",
+          "effect": "互いに作用が弱まる（レボドパなど）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:MAOB_inhibitor",
+          "effect": "互いに作用が弱まる（添付文書の例示：セレギリン、サフィナミド、ゾニサミド）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "sucralfate",
+          "effect": "同時に飲むと吸着されて吸収が遅れる・減り、スルピリドの効果が弱まるおそれ。服用時間をずらすと影響が弱まるとの報告",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:alcohol",
+          "effect": "中枢神経抑制が相互に増強",
+          "src": "pi§10.2"
+        }
+      ]
+    },
+    "perpetrator": {
+      "inhibits": [],
+      "induces": []
+    },
+    "monitoring": [
+      {
+        "test": "prolactin",
+        "when": "頻度の規定なし（症状に応じて）",
+        "why": "プロラクチン上昇による内分泌機能異常（乳汁分泌、月経異常など）が起こりうるため、有効性と安全性をよく考えて使う",
+        "src": "pi§8.1"
+      },
+      {
+        "test": "eps",
+        "when": "投与中の観察",
+        "why": "錐体外路症状が出たら減量または抗パーキンソン薬の併用",
+        "src": "pi§8.1, pi§11.2注2"
+      },
+      {
+        "test": "ecg",
+        "when": "頻度の規定なし（急な増量時、QT延長リスクのある人）",
+        "why": "急に増量すると心電図変化が出ることがある。QT延長・心室頻拍の報告",
+        "src": "pi§9.1.2, pi§9.1.3, pi§11.1.3, pi§11.2注1"
+      },
+      {
+        "test": "renal",
+        "when": "頻度の規定なし（高齢者・腎機能障害）",
+        "why": "腎排泄型で、腎機能が落ちると高い血中濃度が続く",
+        "src": "pi§9.2, pi§9.8"
+      },
+      {
+        "test": "liver",
+        "when": "頻度の規定なし",
+        "why": "AST・ALT・γ-GTP・Al-P上昇を伴う肝機能障害、黄疸",
+        "src": "pi§11.1.5"
+      },
+      {
+        "test": "cbc",
+        "when": "頻度の規定なし",
+        "why": "無顆粒球症、白血球減少",
+        "src": "pi§11.1.4"
+      }
+    ],
+    "warnings": [
+      "警告（枠囲み）の設定なし",
+      "プロラクチン値の上昇による内分泌機能異常や錐体外路症状が起こりうるので、有効性と安全性をよく考えて使う",
+      "制吐作用があるため、他剤の中毒・腸閉塞・脳腫瘍などによる嘔吐が目立たなくなることがある",
+      "パーキンソン病・レビー小体型認知症では錐体外路症状が悪化するおそれ（慎重投与）",
+      "QT延長のある人、QT延長を起こしやすい人（著しい徐脈、低カリウム血症など）では慎重に",
+      "心・血管疾患、低血圧（疑いを含む）では症状を悪化させるおそれ",
+      "脱水・栄養不良などで体が弱っている人は悪性症候群を起こしやすい",
+      "高齢の認知症患者に抗精神病薬を使うと死亡率が上がるとの海外報告がある（効能外）"
+    ],
+    "adverse": {
+      "serious": [
+        "悪性症候群",
+        "痙攣",
+        "QT延長",
+        "心室頻拍（Torsade de Pointesを含む）",
+        "無顆粒球症",
+        "白血球減少",
+        "肝機能障害",
+        "黄疸",
+        "遅発性ジスキネジア",
+        "肺塞栓症",
+        "深部静脈血栓症"
+      ],
+      "common": [
+        "パーキンソン症候群",
+        "ジスキネジア",
+        "アカシジア",
+        "乳汁分泌",
+        "女性化乳房",
+        "月経異常",
+        "射精不能",
+        "睡眠障害",
+        "眠気",
+        "めまい",
+        "焦燥感",
+        "悪心・嘔吐",
+        "口渇",
+        "便秘",
+        "体重増加",
+        "血圧下降",
+        "発疹",
+        "浮腫",
+        "倦怠感"
+      ]
+    },
+    "special": {
+      "maxDays": null,
+      "registration": null,
+      "scheduled": "錠100mg・200mg、細粒10%・50%、筋注50mg・100mgは劇薬（カプセル50mg・錠50mgは劇薬指定なし）。規制区分に向精神薬・習慣性医薬品の表示なし",
+      "driving": "眠気・めまいなどが起こりうるため、運転など危険を伴う機械の操作をさせないよう注意（運転は不可として指導）",
+      "pregnancy": "妊婦・妊娠の可能性がある女性には、有益性が危険性を上回るときだけ使う（妊娠後期の抗精神病薬で新生児に離脱症状・錐体外路症状の報告）",
+      "lactation": "授乳しないことが望ましい（母乳中に移行する）",
+      "notes": [
+        "効能ごとに用量域が違う：潰瘍150mg/日、うつ病・うつ状態150〜300mg/日（上限600mg）、統合失調症300〜600mg/日（上限1,200mg）",
+        "小児を対象にした有効性・安全性の臨床試験は行われていない",
+        "注射は筋肉内のみ。同じ部位への反復注射を避ける"
+      ]
+    },
+    "equiv": {
+      "cpz": null,
+      "dzp": null,
+      "imi": null,
+      "src": "",
+      "verified": "unverified"
+    },
+    "pharm": {},
+    "model": {},
+    "sources": [
+      {
+        "id": "pi",
+        "kind": "添付文書",
+        "title": "ドグマチール錠100mg・200mg 添付文書（日医工）",
+        "rev": "2025年5月改訂(第6版)",
+        "url": "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/530169_1179016F1124_4_07",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "pi50",
+        "kind": "添付文書",
+        "title": "ドグマチールカプセル50mg・錠50mg 添付文書（日医工）",
+        "rev": "2025年5月改訂(第6版)",
+        "url": "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/530169_2329009F1110_3_07",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "pi_fg",
+        "kind": "添付文書",
+        "title": "ドグマチール細粒10%・50% 添付文書（日医工）",
+        "rev": "2025年5月改訂(第6版)",
+        "url": "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/530169_2329009C2055_4_06",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "pi_im100",
+        "kind": "添付文書",
+        "title": "ドグマチール筋注100mg 添付文書（日医工）",
+        "rev": "2025年5月改訂(第6版)",
+        "url": "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/530169_1179403A1050_3_07",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "pi_im50",
+        "kind": "添付文書",
+        "title": "ドグマチール筋注50mg 添付文書（日医工）",
+        "rev": "2025年5月改訂(第6版)",
+        "url": "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/530169_2329401A1100_3_07",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "kegg",
+        "kind": "添付文書(KEGG MEDICUS ミラー)",
+        "title": "ドグマチール（JAPIC 00044583, 00055067, 00049797, 00052661, 00052666）",
+        "rev": "2025年5月改訂(第6版)",
+        "url": "https://www.kegg.jp/medicus-bin/japic_med?japic_code=00044583",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "if",
+        "kind": "インタビューフォーム",
+        "title": "ドグマチール カプセル50mg・錠50mg/100mg/200mg・細粒10%/50% 医薬品インタビューフォーム（日医工）",
+        "rev": "2024年11月改訂(第19版)",
+        "url": "https://www.info.pmda.go.jp/go/interview/4/530169_1179016F1124_4_021_1F.pdf",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "pmda_list",
+        "kind": "PMDA 医療用医薬品 情報検索",
+        "title": "一般名スルピリド 製品一覧（1179016／2329009／1179403／2329401）",
+        "rev": "添付文書PDF 2025年05月20日掲載",
+        "url": "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/GeneralList/1179016",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "mhlw_nhi",
+        "kind": "厚生労働省 薬価基準収載品目リスト",
+        "title": "薬価基準収載品目リスト及び後発医薬品に関する情報について（内用薬・注射薬 Excel）",
+        "rev": "令和8年11月13日適用",
+        "url": "https://www.mhlw.go.jp/topics/2026/04/tp20260401-01.html",
+        "accessed": "2026-11-29"
+      }
+    ],
+    "unverified": [
+      "dose.freqPerDay"
+    ],
+    "nullReason": {
+      "dose.start": "添付文書に開始用量の規定なし（各効能とも通常量の範囲のみ）",
+      "dose.freqPerDay": "統合失調症・うつ病は「分割経口投与」とするのみで回数の規定なし（潰瘍は3回と明記）。2〜3回はゲーム用の仮の解釈",
+      "dose.hepatic": "肝機能障害患者の項は設定されていない",
+      "dose.byIndication[2].max": "胃・十二指腸潰瘍は上限の明記なし（1日150mg、適宜増減）",
+      "pk.vdL": "IFにあるのは経口投与時の見かけの値（Vd/F、L/kg）のみ",
+      "pk.enzymes": "IFで代謝酵素の分子種は該当資料なし（ほとんど代謝されない）",
+      "pk.activeMetabolites": "IFで代謝物の活性は該当資料なし",
+      "pk.food": "食事の影響のデータは添付文書・IFに記載なし",
+      "pk.ref[3]": "筋注はTmax・Cmaxの数値記載なし（半減期のみ、外国人データ）",
+      "perpetrator": "添付文書に本剤による酵素阻害・誘導の記載なし",
+      "equiv": "等価換算は別パスで記入"
+    },
+    "notes": "2025年5月改訂（第6版）で§10相互作用が改訂された（改訂印が付いた行：QT延長薬、ジギタリス剤、ボツリヌス毒素製剤、MAO阻害剤〔セレギリン・サフィナミド・ゾニサミド〕、スクラルファート）。併用禁忌の設定はない。添付文書§16の Cmax はμg/mL表記（0.16／0.29／0.35）、IFの表はng/mL表記。"
+  },
+  {
+    "id": "tiapride",
+    "generic": {
+      "ja": "チアプリド塩酸塩",
+      "en": "tiapride"
+    },
+    "brands": [
+      "グラマリール"
+    ],
+    "class": "antipsychotic",
+    "subclass": "ベンザミド系(D2遮断)",
+    "approvedJP": true,
+    "status": "販売中（グラマリール錠25mg・50mg／細粒10%、日医工。後発品あり）。令和8年11月13日適用の薬価基準収載リストに経過措置の記載なし [pi, mhlw_nhi]",
+    "indications": [
+      "脳梗塞後遺症に伴う攻撃的行為・精神興奮・徘徊・せん妄の改善",
+      "特発性ジスキネジア",
+      "パーキンソニズムに伴うジスキネジア"
+    ],
+    "forms": [
+      {
+        "id": "tab",
+        "label": "錠",
+        "route": "po",
+        "release": "IR",
+        "strengths": [
+          25,
+          50
+        ],
+        "unit": "mg",
+        "note": "含量はチアプリドとしての量"
+      },
+      {
+        "id": "fg",
+        "label": "細粒10%",
+        "route": "po",
+        "release": "IR",
+        "strengths": [
+          100
+        ],
+        "unit": "mg/g"
+      }
+    ],
+    "dose": {
+      "unit": "mg/day",
+      "start": null,
+      "usualMin": 75,
+      "usualMax": 150,
+      "max": null,
+      "freqPerDay": [
+        3
+      ],
+      "timing": "",
+      "titration": "通常1日75〜150mgを3回に分けて服用し、年齢・症状で増減する。パーキンソニズムに伴うジスキネジアでは1日1回25mgから始めるのが望ましい。高齢者は低用量（例：1回25mgを1日1〜2回）から始める",
+      "byIndication": [
+        {
+          "indication": "脳梗塞後遺症に伴う攻撃的行為・精神興奮・徘徊・せん妄の改善",
+          "start": null,
+          "usualMin": 75,
+          "usualMax": 150,
+          "max": null,
+          "note": "3回に分割。投与6週で効果がなければ中止する"
+        },
+        {
+          "indication": "特発性ジスキネジア",
+          "start": null,
+          "usualMin": 75,
+          "usualMax": 150,
+          "max": null,
+          "note": "3回に分割"
+        },
+        {
+          "indication": "パーキンソニズムに伴うジスキネジア",
+          "start": 25,
+          "usualMin": 75,
+          "usualMax": 150,
+          "max": null,
+          "note": "1日1回25mgから開始するのが望ましい"
+        }
+      ],
+      "byForm": [],
+      "elderly": "主に腎排泄で、高齢者は腎機能が落ちていることが多いので低用量（例：1回25mg、1日1〜2回）から始めるなど慎重に。錐体外路症状などに注意",
+      "renal": "腎機能障害では高い血中濃度が続くおそれ。Ccr 60mL/min以下では半減期が健康成人の2倍以上（具体的な減量基準の規定なし）",
+      "hepatic": "",
+      "cypNote": "",
+      "src": "pi§6, pi§7.1, pi§7.2, pi§9.2, pi§9.8",
+      "verified": "verified"
+    },
+    "pk": {
+      "ref": [
+        {
+          "form": "tab",
+          "analyte": "parent",
+          "doseMg": 100,
+          "state": "single",
+          "pop": "健康成人(n=6)",
+          "tmaxH": 2,
+          "cmax": 720,
+          "cmaxUnit": "ng/mL",
+          "thalfH": 3.91,
+          "auc": null,
+          "aucUnit": "",
+          "aucType": "",
+          "fed": null,
+          "src": "pi§16.1",
+          "note": "100mg単回は承認用法（1日75〜150mgを3回に分割）より多い1回量での試験。速やかにほぼ完全に吸収"
+        },
+        {
+          "form": "tab",
+          "analyte": "parent",
+          "doseMg": 100,
+          "state": "single",
+          "pop": "老年患者60〜79歳・平均67歳(n=6, 平均±S.E.)",
+          "tmaxH": 1.8,
+          "cmax": 0.876,
+          "cmaxUnit": "μg/mL",
+          "thalfH": 5.75,
+          "auc": 5.89,
+          "aucUnit": "μg·h/mL",
+          "aucType": "記載なし",
+          "fed": null,
+          "src": "pi§16.6.2",
+          "note": "1.8±0.2h／0.876±0.127μg/mL／5.75±0.59h／5.89±0.85μg/mL·h。半減期は健康成人の約1.5倍"
+        },
+        {
+          "form": "tab",
+          "analyte": "parent",
+          "doseMg": 100,
+          "state": "single",
+          "pop": "腎機能障害 軽度(Ccr61〜90, 平均69.6, n=4)",
+          "tmaxH": null,
+          "cmax": null,
+          "cmaxUnit": "",
+          "thalfH": 4.24,
+          "auc": null,
+          "aucUnit": "",
+          "aucType": "",
+          "fed": null,
+          "src": "pi§16.6.1"
+        },
+        {
+          "form": "tab",
+          "analyte": "parent",
+          "doseMg": 100,
+          "state": "single",
+          "pop": "腎機能障害 中等度(Ccr31〜60, 平均55.3, n=3)",
+          "tmaxH": null,
+          "cmax": null,
+          "cmaxUnit": "",
+          "thalfH": 7.54,
+          "auc": null,
+          "aucUnit": "",
+          "aucType": "",
+          "fed": null,
+          "src": "pi§16.6.1"
+        },
+        {
+          "form": "tab",
+          "analyte": "parent",
+          "doseMg": 100,
+          "state": "single",
+          "pop": "腎機能障害 やや高度(Ccr11〜30, Ccr16.0, n=1)",
+          "tmaxH": null,
+          "cmax": null,
+          "cmaxUnit": "",
+          "thalfH": 8.63,
+          "auc": null,
+          "aucUnit": "",
+          "aucType": "",
+          "fed": null,
+          "src": "pi§16.6.1"
+        },
+        {
+          "form": "tab",
+          "analyte": "parent",
+          "doseMg": 100,
+          "state": "single",
+          "pop": "腎機能障害 高度(Ccr0〜10, 平均2.9, n=5)",
+          "tmaxH": null,
+          "cmax": null,
+          "cmaxUnit": "",
+          "thalfH": 21.6,
+          "auc": null,
+          "aucUnit": "",
+          "aucType": "",
+          "fed": null,
+          "src": "pi§16.6.1"
+        }
+      ],
+      "proteinBinding": 0.1,
+      "F": 1.0,
+      "vdL": null,
+      "enzymes": [],
+      "renalUnchanged": 0.717,
+      "activeMetabolites": [],
+      "food": "",
+      "nonlinear": "",
+      "special": "ほとんど代謝されず腎から排泄される：100mg単回投与後24時間までに投与量の71.7%が未変化体、9.3%がN-脱エチル体として尿中に出る。腎機能（Ccr）の低下とともに半減期が延び、Ccr 60mL/min以下では健康成人の2倍以上。老年患者では半減期が約1.5倍だが吸収は良好で、1日3回の連続投与でも1週間以内に定常状態になり蓄積傾向はなかった。血漿蛋白結合率はIFで「10%以下」（0.1は上限値）。バイオアベイラビリティはIFで「AUCから求めた値108%」＝ほぼ完全吸収のため F は1.0とした。分布容積はIFに外国人データ（中央0.60L/kg＋末梢0.83L/kg、200mg単回）があるのみで vdL は空欄",
+      "ddiQuant": [],
+      "src": "pi§16, if Ⅶ",
+      "verified": "verified"
+    },
+    "contraindications": [
+      {
+        "text": "プロラクチン分泌性の下垂体腫瘍（プロラクチノーマ）",
+        "tags": [
+          "prolactinoma"
+        ],
+        "src": "pi§2"
+      }
+    ],
+    "interactions": {
+      "contraindicated": [],
+      "caution": [
+        {
+          "with": "tag:QT_prolonging",
+          "effect": "QT延長・心室性不整脈などの重い副作用のおそれ（例示はハロペリドール）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:D2_antagonist",
+          "effect": "内分泌機能異常・錐体外路症状が出やすくなる（ベンザミド系：メトクロプラミド・スルピリドなど、フェノチアジン系、ブチロフェノン系）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:dopamine_agonist",
+          "effect": "互いに作用が弱まる（レボドパなど）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:CNS_depressant",
+          "effect": "中枢神経抑制が相互に増強（バルビツール酸誘導体、麻酔薬など）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:alcohol",
+          "effect": "中枢神経抑制が相互に増強",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:botulinum_toxin",
+          "effect": "筋弛緩が過剰になるおそれ（閉瞼不全、頸部筋の脱力、呼吸困難、嚥下障害などのリスク上昇）",
+          "src": "pi§10.2"
+        }
+      ]
+    },
+    "perpetrator": {
+      "inhibits": [],
+      "induces": []
+    },
+    "monitoring": [
+      {
+        "test": "renal",
+        "when": "頻度の規定なし（高齢者・腎機能障害）",
+        "why": "腎排泄型で、腎機能が落ちると高い血中濃度が続く。低用量から開始",
+        "src": "pi§7.1, pi§9.2, pi§16.6.1"
+      },
+      {
+        "test": "efficacy_review",
+        "when": "投与6週",
+        "why": "脳梗塞後遺症に伴う症状では、6週使って効果がなければ中止する",
+        "src": "pi§7.2"
+      },
+      {
+        "test": "ecg",
+        "when": "頻度の規定なし（QT延長、著しい徐脈、低カリウム血症のある人）",
+        "why": "QT延長、心室頻拍（Torsade de Pointesを含む）",
+        "src": "pi§9.1.2, pi§9.1.3, pi§11.1.4"
+      },
+      {
+        "test": "potassium",
+        "when": "頻度の規定なし",
+        "why": "低カリウム血症ではQT延長を起こしやすい",
+        "src": "pi§9.1.3"
+      },
+      {
+        "test": "eps",
+        "when": "投与中の観察",
+        "why": "錐体外路症状が出たら減量または抗パーキンソン薬の併用",
+        "src": "pi§9.8, pi§11.2注"
+      }
+    ],
+    "warnings": [
+      "警告（枠囲み）の設定なし",
+      "制吐作用があるため、他剤の中毒・腸閉塞・脳腫瘍などによる嘔吐が目立たなくなることがある",
+      "脳梗塞後遺症に伴う症状への使用は、効果と副作用を見ながら期間を決め、6週で効果がなければ中止する",
+      "重い循環器障害では血圧低下が出やすい",
+      "QT延長のある人、著しい徐脈・低カリウム血症のある人では慎重に",
+      "褐色細胞腫・パラガングリオーマの疑い：類薬スルピリドで急な昇圧発作の報告（慎重投与）",
+      "脱水・栄養不良などで体が弱っている人は悪性症候群を起こしやすい"
+    ],
+    "adverse": {
+      "serious": [
+        "悪性症候群",
+        "昏睡",
+        "痙攣",
+        "QT延長",
+        "心室頻拍（Torsade de Pointesを含む）"
+      ],
+      "common": [
+        "パーキンソン症候群",
+        "ジスキネジア",
+        "アカシジア",
+        "言語障害",
+        "眠気",
+        "めまい・ふらつき",
+        "口渇",
+        "不眠",
+        "不安・焦燥",
+        "乳汁分泌",
+        "月経異常",
+        "悪心・嘔吐",
+        "便秘",
+        "血圧低下",
+        "頻脈",
+        "排尿障害",
+        "AST・ALT上昇",
+        "発疹"
+      ]
+    },
+    "special": {
+      "maxDays": null,
+      "registration": null,
+      "scheduled": "処方箋医薬品（劇薬指定なし）。規制区分に向精神薬・習慣性医薬品の表示なし",
+      "driving": "眠気、めまい・ふらつきなどが起こりうるため、運転など危険を伴う機械の操作をさせないよう注意（運転は不可として指導）",
+      "pregnancy": "妊婦・妊娠の可能性がある女性には、有益性が危険性を上回るときだけ使う",
+      "lactation": "授乳しないことが望ましい（ラットで乳汁中に移行）",
+      "notes": [
+        "統合失調症の効能はない（脳梗塞後遺症に伴う精神症状とジスキネジアが効能）",
+        "脳梗塞後遺症に伴う症状では、6週で効果がなければ中止（処方日数制限ではなく継続判断の目安）",
+        "小児を対象にした有効性・安全性の臨床試験は行われていない"
+      ]
+    },
+    "equiv": {
+      "cpz": null,
+      "dzp": null,
+      "imi": null,
+      "src": "",
+      "verified": "unverified"
+    },
+    "pharm": {},
+    "model": {},
+    "sources": [
+      {
+        "id": "pi",
+        "kind": "添付文書",
+        "title": "グラマリール錠25mg・50mg／細粒10% 添付文書（日医工）",
+        "rev": "2025年7月改訂(第4版)",
+        "url": "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/530169_1190004C1025_4_07",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "kegg",
+        "kind": "添付文書(KEGG MEDICUS ミラー)",
+        "title": "グラマリール（JAPIC 00004386）",
+        "rev": "2025年7月改訂(第4版)",
+        "url": "https://www.kegg.jp/medicus-bin/japic_med?japic_code=00004386",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "if",
+        "kind": "インタビューフォーム",
+        "title": "グラマリール 医薬品インタビューフォーム（日医工）",
+        "rev": "2025年7月改訂(第20版)",
+        "url": "https://www.info.pmda.go.jp/go/interview/4/530169_1190004C1025_4_022_1F.pdf",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "pmda_list",
+        "kind": "PMDA 医療用医薬品 情報検索",
+        "title": "一般名チアプリド塩酸塩 製品一覧",
+        "rev": "添付文書PDF 2025年07月16日掲載",
+        "url": "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/GeneralList/1190004",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "mhlw_nhi",
+        "kind": "厚生労働省 薬価基準収載品目リスト",
+        "title": "薬価基準収載品目リスト及び後発医薬品に関する情報について（内用薬・注射薬 Excel）",
+        "rev": "令和8年11月13日適用",
+        "url": "https://www.mhlw.go.jp/topics/2026/04/tp20260401-01.html",
+        "accessed": "2026-11-29"
+      }
+    ],
+    "unverified": [],
+    "nullReason": {
+      "dose.start": "効能共通の開始用量の規定なし（パーキンソニズムに伴うジスキネジアは1日1回25mgから、高齢者は例として1回25mgを1日1〜2回から）",
+      "dose.max": "添付文書に上限の明記なし（通常1日75〜150mg、適宜増減）。usualMax に通常量の上端150mgを入れた",
+      "dose.hepatic": "肝機能障害患者の項なし",
+      "pk.vdL": "IFにあるのは外国人のコンパートメント別分布容積（L/kg）のみ",
+      "pk.enzymes": "ほとんど代謝されない（代謝酵素の記載なし）",
+      "pk.activeMetabolites": "N-脱エチル体が尿中に9.3%出るが、活性についての記載なし",
+      "pk.food": "食事の影響のデータは添付文書・IFに記載なし",
+      "pk.ref[0].auc": "健康成人のAUCは添付文書に記載なし",
+      "perpetrator": "添付文書に本剤による酵素阻害・誘導の記載なし",
+      "equiv": "等価換算は別パスで記入"
+    },
+    "notes": "分類は便宜上 antipsychotic（ベンザミド系D2遮断薬）としたが、日本での効能に統合失調症はない。2025年7月改訂（第4版）は有効期間の変更、2024年12月改訂（第3版）で§10相互作用（ボツリヌス毒素製剤）が改訂された。併用禁忌の設定はない。添付文書§18.2に「ドパミン受容体にのみ親和性」との定性的記載がある。"
+  },
+  {
+    "id": "zotepine",
+    "generic": {
+      "ja": "ゾテピン",
+      "en": "zotepine"
+    },
+    "brands": [
+      "ロドピン"
+    ],
+    "class": "antipsychotic",
+    "subclass": "定型(チエピン系)",
+    "approvedJP": true,
+    "status": "販売中（ロドピン錠25mg・50mg・100mg／細粒10%・50%、LTLファーマ）。後発品ゾテピン「タカタ」は薬価基準で経過措置品目（令和9年3月31日まで） [pi, mhlw_nhi]",
+    "indications": [
+      "統合失調症"
+    ],
+    "forms": [
+      {
+        "id": "tab",
+        "label": "錠",
+        "route": "po",
+        "release": "IR",
+        "strengths": [
+          25,
+          50,
+          100
+        ],
+        "unit": "mg"
+      },
+      {
+        "id": "fg10",
+        "label": "細粒10%",
+        "route": "po",
+        "release": "IR",
+        "strengths": [
+          100
+        ],
+        "unit": "mg/g"
+      },
+      {
+        "id": "fg50",
+        "label": "細粒50%",
+        "route": "po",
+        "release": "IR",
+        "strengths": [
+          500
+        ],
+        "unit": "mg/g"
+      }
+    ],
+    "dose": {
+      "unit": "mg/day",
+      "start": null,
+      "usualMin": 75,
+      "usualMax": 150,
+      "max": 450,
+      "freqPerDay": [
+        2,
+        3
+      ],
+      "timing": "",
+      "titration": "通常1日75〜150mgを数回に分けて服用し、年齢・症状で増減、1日450mgまで増量できる。開始量や増量幅の決まりはない",
+      "byIndication": [
+        {
+          "indication": "統合失調症",
+          "start": null,
+          "usualMin": 75,
+          "usualMax": 150,
+          "max": 450,
+          "note": "分割経口投与。1日450mgまで増量可"
+        }
+      ],
+      "byForm": [],
+      "elderly": "状態を見ながら慎重に使う（錐体外路症状などの副作用が出やすい）。具体的な減量幅の規定はない",
+      "renal": "",
+      "hepatic": "肝機能障害を悪化させるおそれがあるとの注意のみ（用量の規定なし）",
+      "cypNote": "主にCYP3A4で代謝されるが、添付文書の相互作用の項にCYP阻害薬・誘導薬との併用注意や用量調整の規定はない",
+      "src": "pi§6, pi§9.3, pi§9.8, pi§16.4",
+      "verified": "verified"
+    },
+    "pk": {
+      "ref": [
+        {
+          "form": "tab",
+          "analyte": "parent",
+          "doseMg": 100,
+          "state": "single",
+          "pop": "統合失調症患者(n=5)",
+          "tmaxH": null,
+          "cmax": 0.129,
+          "cmaxUnit": "μg/mL",
+          "thalfH": 8,
+          "auc": null,
+          "aucUnit": "",
+          "aucType": "",
+          "fed": null,
+          "src": "pi§16.1.1",
+          "note": "ピークは投与1〜4時間後、Cmaxは0.03〜0.24μg/mL（平均0.129）。24時間後に最高値の約1/10。半減期は「約8時間」"
+        },
+        {
+          "form": "tab",
+          "analyte": "parent",
+          "doseMg": 25,
+          "state": "single",
+          "pop": "健康成人・外国人(24例。AUC・t1/2はn=14)",
+          "tmaxH": 2.1,
+          "cmax": 7.8,
+          "cmaxUnit": "ng/mL",
+          "thalfH": 14.1,
+          "auc": 123.0,
+          "aucUnit": "ng·h/mL",
+          "aucType": "0-inf",
+          "fed": null,
+          "src": "if Ⅶ-1",
+          "note": "平均±SD: Cmax 7.8±8.7／Tmax 2.1±1.3／AUC 123.0±90.3／t1/2 14.1±4.8"
+        },
+        {
+          "form": "tab",
+          "analyte": "parent",
+          "doseMg": 50,
+          "state": "single",
+          "pop": "健康成人・外国人(24例。AUC・t1/2はn=19)",
+          "tmaxH": 2.2,
+          "cmax": 13.2,
+          "cmaxUnit": "ng/mL",
+          "thalfH": 12.8,
+          "auc": 159.0,
+          "aucUnit": "ng·h/mL",
+          "aucType": "0-inf",
+          "fed": null,
+          "src": "if Ⅶ-1",
+          "note": "平均±SD: Cmax 13.2±14.2／Tmax 2.2±1.5／AUC 159.0±139.2／t1/2 12.8±1.7"
+        },
+        {
+          "form": "tab",
+          "analyte": "parent",
+          "doseMg": 100,
+          "state": "single",
+          "pop": "健康成人・外国人(24例)",
+          "tmaxH": 2.0,
+          "cmax": 30.9,
+          "cmaxUnit": "ng/mL",
+          "thalfH": 13.0,
+          "auc": 316.3,
+          "aucUnit": "ng·h/mL",
+          "aucType": "0-inf",
+          "fed": null,
+          "src": "if Ⅶ-1",
+          "note": "平均±SD: Cmax 30.9±27.6／Tmax 2.0±1.1／AUC 316.3±278.1／t1/2 13.0±2.1"
+        },
+        {
+          "form": "tab",
+          "analyte": "norzotepine",
+          "doseMg": 25,
+          "state": "single",
+          "pop": "健康成人・外国人(24例の試験。AUC・t1/2はn=6)",
+          "tmaxH": 5.2,
+          "cmax": 0.9,
+          "cmaxUnit": "ng/mL",
+          "thalfH": 16.9,
+          "auc": 36.5,
+          "aucUnit": "ng·h/mL",
+          "aucType": "0-inf",
+          "fed": null,
+          "src": "if Ⅶ-6",
+          "note": "活性代謝物ノルゾテピン。ゾテピン25mg投与時"
+        },
+        {
+          "form": "tab",
+          "analyte": "norzotepine",
+          "doseMg": 50,
+          "state": "single",
+          "pop": "健康成人・外国人(24例の試験。AUC・t1/2はn=14)",
+          "tmaxH": 2.9,
+          "cmax": 2.1,
+          "cmaxUnit": "ng/mL",
+          "thalfH": 16.4,
+          "auc": 48.3,
+          "aucUnit": "ng·h/mL",
+          "aucType": "0-inf",
+          "fed": null,
+          "src": "if Ⅶ-6",
+          "note": "活性代謝物ノルゾテピン。ゾテピン50mg投与時"
+        },
+        {
+          "form": "tab",
+          "analyte": "norzotepine",
+          "doseMg": 100,
+          "state": "single",
+          "pop": "健康成人・外国人(24例の試験。AUC・t1/2はn=23)",
+          "tmaxH": 2.4,
+          "cmax": 5.0,
+          "cmaxUnit": "ng/mL",
+          "thalfH": 18.7,
+          "auc": 93.4,
+          "aucUnit": "ng·h/mL",
+          "aucType": "0-inf",
+          "fed": null,
+          "src": "if Ⅶ-6",
+          "note": "活性代謝物ノルゾテピン。ゾテピン100mg投与時"
+        }
+      ],
+      "proteinBinding": 0.97,
+      "F": null,
+      "vdL": null,
+      "enzymes": [
+        {
+          "enzyme": "CYP3A4",
+          "role": "major"
+        },
+        {
+          "enzyme": "CYP1A2",
+          "role": "minor"
+        },
+        {
+          "enzyme": "CYP2B6",
+          "role": "minor"
+        },
+        {
+          "enzyme": "CYP2C9",
+          "role": "minor"
+        },
+        {
+          "enzyme": "CYP2D6",
+          "role": "minor"
+        },
+        {
+          "enzyme": "CYP2C19",
+          "role": "minor"
+        },
+        {
+          "enzyme": "CYP3A5",
+          "role": "minor"
+        }
+      ],
+      "renalUnchanged": 0.0005,
+      "activeMetabolites": [
+        {
+          "id": "norzotepine",
+          "ja": "ノルゾテピン",
+          "thalfH": 16.4,
+          "note": "主要代謝物でゾテピンと同様の薬理活性（IF）。半減期は外国人健康成人で16.4〜18.7時間（25mg投与時16.9、50mg 16.4、100mg 18.7）。IFの in vitro IC50：抗D2 ゾテピン17.1nM／ノルゾテピン115.6nM、抗5-HT2 24.7nM／28.5nM"
+        }
+      ],
+      "food": "",
+      "nonlinear": "反復投与では投与量が多くても血清中濃度が高いとは限らず、個人差が大きい。1週間以内に定常状態に達すると考えられる",
+      "special": "半減期は資料で異なる：添付文書（日本人の患者5例、100mg）は約8時間、IFの外国人健康成人は約13〜14時間。蛋白結合率は in vitro でのヒト血清アルブミンとの結合率 約97%。尿中への未変化体排泄は24時間で投与量の0.03〜0.07%（renalUnchanged の0.0005は範囲の中央）で、大部分は代謝物として主に糞中へ。IFではバイオアベイラビリティは「低いと推定」、見かけのクリアランス4.6±4.2L/h/kg・分布容積109±59.0L/kg（健康成人男性14例、25mg単回経口）。高齢者（平均70歳）では若年者より最高血中濃度とAUCが増える（外国人、数値記載なし）。母乳中に移行（1日100mg服用の1例で血中12.8〜29.2ng/mLに対し母乳中60.1〜66.1ng/mL、IF）",
+      "ddiQuant": [],
+      "src": "pi§16, if Ⅶ",
+      "verified": "verified"
+    },
+    "contraindications": [
+      {
+        "text": "昏睡状態、循環虚脱状態",
+        "tags": [
+          "coma",
+          "circulatory_collapse"
+        ],
+        "src": "pi§2.1"
+      },
+      {
+        "text": "バルビツール酸誘導体・麻酔薬などの中枢神経抑制薬の強い影響下にある",
+        "tags": [
+          "cns_depressant_intoxication"
+        ],
+        "src": "pi§2.2"
+      },
+      {
+        "text": "アドレナリン投与中（アナフィラキシーの救急治療、歯科の浸潤麻酔・伝達麻酔に使う場合を除く）",
+        "tags": [
+          "drug:adrenaline"
+        ],
+        "src": "pi§2.3"
+      },
+      {
+        "text": "本剤の成分、フェノチアジン系化合物とその類似化合物に過敏症の既往がある",
+        "tags": [
+          "hypersensitivity",
+          "hypersensitivity_phenothiazine"
+        ],
+        "src": "pi§2.4"
+      }
+    ],
+    "interactions": {
+      "contraindicated": [
+        {
+          "with": "adrenaline",
+          "note": "α遮断によりアドレナリンのβ刺激作用が優位になり、重い血圧低下を起こすおそれ。アナフィラキシーの救急治療と歯科の浸潤・伝達麻酔での使用は除外",
+          "src": "pi§10.1"
+        }
+      ],
+      "caution": [
+        {
+          "with": "tag:CNS_depressant",
+          "effect": "中枢神経抑制が相互に増強（バルビツール酸誘導体、麻酔薬など）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:antihypertensive",
+          "effect": "降圧作用が相互に増強",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:anticholinergic",
+          "effect": "抗コリン作用が相互に増強（抗コリン性抗パーキンソン薬、三環系抗うつ薬など）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "metoclopramide",
+          "effect": "内分泌機能異常・錐体外路症状が出やすくなる（D2遮断の重なり）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "domperidone",
+          "effect": "内分泌機能異常・錐体外路症状が出やすくなる（D2遮断の重なり）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:dopamine_agonist",
+          "effect": "互いに作用が弱まる（レボドパなど）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:alcohol",
+          "effect": "中枢神経抑制が相互に増強",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:organophosphate_insecticide",
+          "effect": "有機リン殺虫剤の毒性が強まるおそれ（接触を避ける）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:adrenaline_dental_anesthetic",
+          "effect": "重い血圧低下を起こすおそれ（リドカイン・アドレナリンなど）",
+          "src": "pi§10.2"
+        }
+      ]
+    },
+    "perpetrator": {
+      "inhibits": [],
+      "induces": []
+    },
+    "monitoring": [
+      {
+        "test": "ecg",
+        "when": "頻度の規定なし",
+        "why": "心電図異常（重大な副作用、0.1〜5%未満）。原因不明の突然死の報告",
+        "src": "pi§11.1.2, pi§15.1.1"
+      },
+      {
+        "test": "seizure",
+        "when": "投与中の観察",
+        "why": "痙攣発作（0.1〜5%未満）、脳波異常（5%以上）。てんかん・その既往、ロボトミーや電撃療法の既往ではけいれん閾値が下がる",
+        "src": "pi§9.1.5, pi§11.1.4, pi§11.2"
+      },
+      {
+        "test": "cbc",
+        "when": "頻度の規定なし",
+        "why": "無顆粒球症、白血球減少",
+        "src": "pi§11.1.5"
+      },
+      {
+        "test": "bowel",
+        "when": "投与中の観察",
+        "why": "腸管麻痺から麻痺性イレウスへ進むことがある。制吐作用で悪心・嘔吐が隠れる点に注意",
+        "src": "pi§8.2, pi§11.1.3"
+      },
+      {
+        "test": "uric_acid",
+        "when": "規定なし（検査値の解釈上の注意）",
+        "why": "血清尿酸の低下が5%以上にみられる",
+        "src": "pi§11.2"
+      },
+      {
+        "test": "sodium",
+        "when": "頻度の規定なし",
+        "why": "SIADH（低ナトリウム血症、けいれん、意識障害）",
+        "src": "pi§11.1.8"
+      }
+    ],
+    "warnings": [
+      "警告（枠囲み）の設定なし",
+      "制吐作用があるため、他剤の中毒・腸閉塞・脳腫瘍などによる嘔吐が目立たなくなることがある",
+      "皮質下部の脳障害（脳炎、脳腫瘍、頭部外傷後遺症など）が疑われる場合は、やむを得ない場合以外使わない（高熱反応のおそれ）",
+      "てんかんなどのけいれん性疾患・その既往、ロボトミーや電撃療法を受けたことがある人ではけいれん閾値を下げることがある",
+      "脱水・栄養不良などで体が弱っている人は悪性症候群を起こしやすい",
+      "治療中に原因不明の突然死の報告がある",
+      "高齢の認知症患者に抗精神病薬を使うと死亡率が上がるとの海外報告がある（効能外）"
+    ],
+    "adverse": {
+      "serious": [
+        "悪性症候群",
+        "心電図異常",
+        "麻痺性イレウス",
+        "痙攣発作",
+        "無顆粒球症",
+        "白血球減少",
+        "肺塞栓症",
+        "深部静脈血栓症",
+        "遅発性ジスキネジア",
+        "抗利尿ホルモン不適合分泌症候群(SIADH)"
+      ],
+      "common": [
+        "パーキンソン症候群",
+        "眠気",
+        "脳波異常",
+        "血清尿酸低下",
+        "ジスキネジア",
+        "アカシジア",
+        "血圧降下",
+        "頻脈",
+        "便秘",
+        "口渇",
+        "不眠",
+        "不安・焦燥",
+        "脱力・倦怠感",
+        "めまい",
+        "排尿困難",
+        "肝障害",
+        "発疹"
+      ]
+    },
+    "special": {
+      "maxDays": null,
+      "registration": null,
+      "scheduled": "劇薬（全剤形）。規制区分に向精神薬・習慣性医薬品の表示なし",
+      "driving": "眠気や注意力・集中力・反射運動能力の低下が起こりうるため、運転など危険を伴う機械の操作をさせないよう注意（運転は不可として指導）",
+      "pregnancy": "妊婦・妊娠の可能性がある女性には使わないことが望ましい（動物で新生仔死亡率の増加。妊娠後期の抗精神病薬で新生児薬物離脱症候群・錐体外路症状の報告）。禁忌ではない",
+      "lactation": "投与中は授乳しないことが望ましい（母乳中に移行する）",
+      "notes": [
+        "高温環境、血液障害、重い喘息・肺気腫・呼吸器感染症、褐色細胞腫/パラガングリオーマ・動脈硬化・心疾患の疑い、血栓塞栓症の危険因子（不動・長期臥床・肥満・脱水）は慎重投与",
+        "小児を対象にした有効性・安全性の臨床試験は行われていない"
+      ]
+    },
+    "equiv": {
+      "cpz": null,
+      "dzp": null,
+      "imi": null,
+      "src": "",
+      "verified": "unverified"
+    },
+    "pharm": {},
+    "model": {},
+    "sources": [
+      {
+        "id": "pi",
+        "kind": "添付文書",
+        "title": "ロドピン錠25mg・50mg・100mg／細粒10%・50% 添付文書（LTLファーマ）",
+        "rev": "2026年10月改訂(第6版)",
+        "url": "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/171911_1179024C1033_4_09",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "kegg",
+        "kind": "添付文書(KEGG MEDICUS ミラー)",
+        "title": "ロドピン（JAPIC 00004407）",
+        "rev": "2026年10月改訂(第6版)",
+        "url": "https://www.kegg.jp/medicus-bin/japic_med?japic_code=00004407",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "if",
+        "kind": "インタビューフォーム",
+        "title": "ロドピン 医薬品インタビューフォーム（LTLファーマ）",
+        "rev": "2026年10月改訂(第20版)",
+        "url": "https://www.info.pmda.go.jp/go/interview/4/171911_1179024C1033_4_007_1F.pdf",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "pmda_list",
+        "kind": "PMDA 医療用医薬品 情報検索",
+        "title": "一般名ゾテピン 製品一覧",
+        "rev": "添付文書PDF 2026年10月20日掲載",
+        "url": "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/GeneralList/1179024",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "mhlw_nhi",
+        "kind": "厚生労働省 薬価基準収載品目リスト",
+        "title": "薬価基準収載品目リスト及び後発医薬品に関する情報について（内用薬・注射薬 Excel）",
+        "rev": "令和8年11月13日適用",
+        "url": "https://www.mhlw.go.jp/topics/2026/04/tp20260401-01.html",
+        "accessed": "2026-11-29"
+      }
+    ],
+    "unverified": [
+      "dose.freqPerDay"
+    ],
+    "nullReason": {
+      "dose.start": "添付文書に開始用量の規定なし（通常量の下限は1日75mg）",
+      "dose.freqPerDay": "添付文書は「分割経口投与」とするのみで回数の規定なし。2〜3回はゲーム用の仮の解釈",
+      "dose.renal": "腎機能障害の項なし",
+      "pk.F": "IFは「低いと推定される」とするのみで数値なし",
+      "pk.vdL": "IFにあるのは経口投与時の見かけの値（L/kg）のみ",
+      "pk.food": "食事の影響のデータは添付文書・IFに記載なし",
+      "pk.ref[0].tmaxH": "添付文書は「1〜4時間後」と範囲で記載",
+      "perpetrator": "添付文書に本剤による酵素阻害・誘導の記載なし",
+      "equiv": "等価換算は別パスで記入"
+    },
+    "notes": "2026年10月改訂（第6版）の変更箇所は、PDFの文字抽出では本文中に改訂印が見つからず特定できなかった（禁忌・用法用量・相互作用はKEGG掲載の第6版と一致することを確認）。添付文書の半減期（約8時間、患者5例）とIFの外国人データ（約13〜14時間）に差があるので、エンジンでどちらを使うかは model 側で明記すること。IFに in vitro の活性比（IC50）がある。"
+  },
+  {
+    "id": "bromperidol",
+    "generic": {
+      "ja": "ブロムペリドール",
+      "en": "bromperidol"
+    },
+    "brands": [],
+    "class": "antipsychotic",
+    "subclass": "定型(ブチロフェノン系)",
+    "approvedJP": true,
+    "status": "後発品のみ販売中（ブロムペリドール錠1mg・3mg・6mg／細粒1%「アメル」〔共和薬品工業〕、「サワイ」〔沢井製薬〕）。先発品インプロメンはPMDAの製品一覧にも薬価基準収載リスト（令和3年2月時点で既に収載なし、令和8年11月13日適用版にもなし）にも無く販売終了 [pi, pmda_list, mhlw_nhi]",
+    "indications": [
+      "統合失調症"
+    ],
+    "forms": [
+      {
+        "id": "tab",
+        "label": "錠",
+        "route": "po",
+        "release": "IR",
+        "strengths": [
+          1,
+          3,
+          6
+        ],
+        "unit": "mg"
+      },
+      {
+        "id": "fg",
+        "label": "細粒1%",
+        "route": "po",
+        "release": "IR",
+        "strengths": [
+          10
+        ],
+        "unit": "mg/g"
+      }
+    ],
+    "dose": {
+      "unit": "mg/day",
+      "start": null,
+      "usualMin": 3,
+      "usualMax": 18,
+      "max": 36,
+      "freqPerDay": [
+        1,
+        2,
+        3
+      ],
+      "timing": "",
+      "titration": "通常1日3〜18mgを服用し、年齢・症状で増減、1日36mgまで増量できる。開始量・増量幅・1日の回数の決まりはない。高齢者は少量から始める",
+      "byIndication": [
+        {
+          "indication": "統合失調症",
+          "start": null,
+          "usualMin": 3,
+          "usualMax": 18,
+          "max": 36,
+          "note": "1日36mgまで増量可。分割回数の記載なし"
+        }
+      ],
+      "byForm": [],
+      "elderly": "少量から始めるなど、状態を見ながら慎重に（錐体外路症状などが出やすい）",
+      "renal": "",
+      "hepatic": "肝機能障害では血中濃度が上がるおそれ（具体的な減量基準の規定なし）",
+      "cypNote": "主にCYP3A4で代謝。イトラコナゾールで血中濃度が上がり、カルバマゼピン・フェノバルビタール・フェニトインで下がる（用量調整の数値規定なし）",
+      "src": "pi§6, pi§9.3, pi§9.8, pi§10",
+      "verified": "verified"
+    },
+    "pk": {
+      "ref": [
+        {
+          "form": "tab",
+          "analyte": "parent",
+          "doseMg": 3,
+          "state": "single",
+          "pop": "健康成人男性(n=5)",
+          "tmaxH": null,
+          "cmax": null,
+          "cmaxUnit": "ng/mL",
+          "thalfH": null,
+          "auc": null,
+          "aucUnit": "",
+          "aucType": "",
+          "fed": null,
+          "src": "pi§16.1.1",
+          "note": "範囲での記載：Tmax 4〜6時間、Cmax 0.36〜0.91ng/mL、半減期20.2〜31.0時間"
+        },
+        {
+          "form": "tab",
+          "analyte": "parent",
+          "doseMg": 3,
+          "state": "single",
+          "pop": "健康成人男子(n=16, 平均±S.E.)・錠1mg「アメル」3錠",
+          "tmaxH": 5.0,
+          "cmax": 0.53,
+          "cmaxUnit": "ng/mL",
+          "thalfH": 24.1,
+          "auc": 11.78,
+          "aucUnit": "ng·h/mL",
+          "aucType": "0-72h",
+          "fed": false,
+          "src": "pi§16.1.2",
+          "note": "生物学的同等性試験（絶食）。5.0±0.5h／0.53±0.07／24.1±1.9h／11.78±1.47"
+        },
+        {
+          "form": "tab",
+          "analyte": "parent",
+          "doseMg": 3,
+          "state": "single",
+          "pop": "健康成人男子(n=16, 平均±S.E.)・標準製剤インプロメン錠1mg 3錠",
+          "tmaxH": 4.9,
+          "cmax": 0.58,
+          "cmaxUnit": "ng/mL",
+          "thalfH": 23.6,
+          "auc": 11.89,
+          "aucUnit": "ng·h/mL",
+          "aucType": "0-72h",
+          "fed": false,
+          "src": "pi§16.1.2",
+          "note": "生物学的同等性試験（絶食）の標準製剤。4.9±0.4h／0.58±0.14／23.6±1.9h／11.89±2.03"
+        },
+        {
+          "form": "tab",
+          "analyte": "parent",
+          "doseMg": 6,
+          "state": "single",
+          "pop": "健康成人男子(平均±S.D.)・錠3mg「サワイ」2錠",
+          "tmaxH": 5.3,
+          "cmax": 2.38,
+          "cmaxUnit": "ng/mL",
+          "thalfH": 38.7,
+          "auc": 54.69,
+          "aucUnit": "ng·h/mL",
+          "aucType": "0-96h",
+          "fed": false,
+          "src": "pi_sawai§16.1.2",
+          "note": "生物学的同等性試験（空腹時）。2.38±0.76／5.3±0.8h／38.7±21.5h／54.69±19.58。例数は添付文書に記載なし"
+        },
+        {
+          "form": "tab",
+          "analyte": "parent",
+          "doseMg": 6,
+          "state": "single",
+          "pop": "健康成人男子(平均±S.D.)・錠6mg「サワイ」1錠",
+          "tmaxH": 4.7,
+          "cmax": 2.42,
+          "cmaxUnit": "ng/mL",
+          "thalfH": 30.5,
+          "auc": 58.47,
+          "aucUnit": "ng·h/mL",
+          "aucType": "0-96h",
+          "fed": false,
+          "src": "pi_sawai§16.1.2",
+          "note": "生物学的同等性試験（空腹時）。2.42±0.71／4.7±0.5h／30.5±16.4h／58.47±17.59。例数は添付文書に記載なし"
+        }
+      ],
+      "proteinBinding": 0.97,
+      "F": null,
+      "vdL": null,
+      "enzymes": [
+        {
+          "enzyme": "CYP3A4",
+          "role": "major"
+        },
+        {
+          "enzyme": "UGT",
+          "role": "major"
+        }
+      ],
+      "renalUnchanged": null,
+      "activeMetabolites": [],
+      "food": "",
+      "nonlinear": "",
+      "special": "グルクロン酸抱合と、主にCYP3A4による酸化的N-脱アルキル化などで代謝される（UGTとCYP3A4の寄与の割合は記載なし。role はどちらも便宜上 major）。3mg経口投与後72時間までに投与量の約18%がグルクロン酸抱合体として尿中に出て、その大半は24時間以内。蛋白結合率は約97%（in vitro、血清10〜50ng/mL）。肝機能障害では血中濃度が上がるおそれ。3mgと6mgの試験は別の試験・別の測定法なので、Cmax・AUCを用量比例の根拠にしないこと",
+      "ddiQuant": [],
+      "src": "pi§16, pi_sawai§16, if Ⅶ",
+      "verified": "verified"
+    },
+    "contraindications": [
+      {
+        "text": "昏睡状態",
+        "tags": [
+          "coma"
+        ],
+        "src": "pi§2.1"
+      },
+      {
+        "text": "バルビツール酸誘導体などの中枢神経抑制薬の強い影響下にある",
+        "tags": [
+          "cns_depressant_intoxication"
+        ],
+        "src": "pi§2.2"
+      },
+      {
+        "text": "重症の心不全",
+        "tags": [
+          "heart_failure"
+        ],
+        "src": "pi§2.3"
+      },
+      {
+        "text": "パーキンソン病、レビー小体型認知症",
+        "tags": [
+          "parkinson_disease",
+          "dlb"
+        ],
+        "src": "pi§2.4"
+      },
+      {
+        "text": "本剤の成分またはブチロフェノン系化合物に過敏症がある",
+        "tags": [
+          "hypersensitivity",
+          "hypersensitivity_butyrophenone"
+        ],
+        "src": "pi§2.5"
+      },
+      {
+        "text": "アドレナリン投与中（アナフィラキシーの救急治療、歯科の浸潤麻酔・伝達麻酔に使う場合を除く）",
+        "tags": [
+          "drug:adrenaline"
+        ],
+        "src": "pi§2.6"
+      },
+      {
+        "text": "妊婦または妊娠している可能性のある女性",
+        "tags": [
+          "pregnancy"
+        ],
+        "src": "pi§2.7"
+      }
+    ],
+    "interactions": {
+      "contraindicated": [
+        {
+          "with": "adrenaline",
+          "note": "α遮断によりアドレナリンのβ刺激作用が優位になり、重い血圧低下を起こすことがある。アナフィラキシーの救急治療と歯科の浸潤・伝達麻酔での使用は除外",
+          "src": "pi§10.1"
+        }
+      ],
+      "caution": [
+        {
+          "with": "tag:CNS_depressant",
+          "effect": "中枢神経抑制が増強（減量など注意。バルビツール酸誘導体など）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:alcohol",
+          "effect": "相互に作用が増強",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "lithium",
+          "effect": "類薬ハロペリドールとの併用で、心電図変化、重い錐体外路症状、持続性ジスキネジア、突発性の悪性症候群、非可逆性の脳障害の報告。症状が出たら中止",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:anticholinergic",
+          "effect": "腸管麻痺などの抗コリン性副作用が強く出ることがある。精神症状が悪化したとの報告もある（抗コリン性抗パーキンソン薬、フェノチアジン系、三環系抗うつ薬など）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "metoclopramide",
+          "effect": "内分泌機能異常・錐体外路症状が出ることがある（D2遮断の重なり）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "domperidone",
+          "effect": "内分泌機能異常・錐体外路症状が出ることがある（D2遮断の重なり）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tandospirone",
+          "effect": "錐体外路症状を強めるおそれ（タンドスピロンに弱いD2遮断作用）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:dopamine_agonist",
+          "effect": "ドパミン作動薬の作用が弱まることがある（レボドパ製剤、ブロモクリプチンなど）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:CYP3A4_inducer",
+          "effect": "ブロムペリドールの血中濃度が下がり作用が弱まることがある（添付文書の例示：カルバマゼピン、フェノバルビタール、フェニトイン）",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "itraconazole",
+          "effect": "CYP3A4阻害によりブロムペリドールの血中濃度が上がることがある",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:QT_prolonging",
+          "effect": "QT延長作用が相加的に強まるおそれ",
+          "src": "pi§10.2"
+        },
+        {
+          "with": "tag:adrenaline_dental_anesthetic",
+          "effect": "重い血圧低下を起こすことがある（リドカイン・アドレナリンなど）",
+          "src": "pi§10.2"
+        }
+      ]
+    },
+    "perpetrator": {
+      "inhibits": [],
+      "induces": []
+    },
+    "monitoring": [
+      {
+        "test": "ecg",
+        "when": "頻度の規定なし（QT延長を起こしやすい人、QT延長薬の併用時）",
+        "why": "QT延長などの心電図変化、心室頻拍（Torsade de Pointesを含む）",
+        "src": "pi§9.1.2, pi§10.2, pi§11.1.8"
+      },
+      {
+        "test": "potassium",
+        "when": "頻度の規定なし",
+        "why": "低カリウム血症ではQT延長が起こるおそれ",
+        "src": "pi§9.1.2"
+      },
+      {
+        "test": "ck",
+        "when": "筋肉痛・脱力感があるとき",
+        "why": "横紋筋融解症（CK上昇、血中・尿中ミオグロビン上昇）。悪性症候群でもCK上昇",
+        "src": "pi§11.1.1, pi§11.1.5"
+      },
+      {
+        "test": "cbc",
+        "when": "頻度の規定なし",
+        "why": "無顆粒球症、白血球減少",
+        "src": "pi§11.1.6"
+      },
+      {
+        "test": "bowel",
+        "when": "投与中の観察",
+        "why": "腸管麻痺から麻痺性イレウスへ進むことがある。制吐作用で悪心・嘔吐が隠れる点に注意",
+        "src": "pi§8.2, pi§11.1.4"
+      },
+      {
+        "test": "sodium",
+        "when": "頻度の規定なし",
+        "why": "SIADH（低ナトリウム血症、けいれん、意識障害）",
+        "src": "pi§11.1.3"
+      }
+    ],
+    "warnings": [
+      "警告（枠囲み）の設定なし",
+      "制吐作用があるため、他剤の中毒・腸閉塞・脳腫瘍などによる嘔吐が目立たなくなることがある",
+      "心・血管疾患、低血圧（疑いを含む）では一過性の血圧低下が起こることがある",
+      "QT延長を起こしやすい人（低カリウム血症など）ではQT延長のおそれ",
+      "てんかんなどのけいれん性疾患・その既往ではけいれん閾値を下げることがある",
+      "甲状腺機能亢進状態では錐体外路症状が起こりやすい",
+      "脱水・栄養不良などで体が弱っている人は悪性症候群を起こしやすい。高温環境では高熱反応のおそれ",
+      "遅発性ジスキネジアは抗パーキンソン薬で軽くならないことがあり、出たら継続の必要性を他剤への変更も含めて慎重に判断する",
+      "治療中に原因不明の突然死の報告がある",
+      "高齢の認知症患者に抗精神病薬を使うと死亡率が上がるとの海外報告がある（効能外）"
+    ],
+    "adverse": {
+      "serious": [
+        "悪性症候群",
+        "遅発性ジスキネジア",
+        "抗利尿ホルモン不適合分泌症候群(SIADH)",
+        "麻痺性イレウス",
+        "横紋筋融解症",
+        "無顆粒球症",
+        "白血球減少",
+        "肺塞栓症",
+        "深部静脈血栓症",
+        "心室頻拍（Torsade de Pointesを含む）"
+      ],
+      "common": [
+        "パーキンソン症候群",
+        "アカシジア",
+        "ジスキネジア",
+        "ジストニア",
+        "睡眠障害",
+        "焦燥感",
+        "眠気",
+        "めまい・ふらつき",
+        "抑うつ",
+        "口渇",
+        "便秘",
+        "悪心・嘔吐",
+        "食欲不振",
+        "月経異常",
+        "体重増加",
+        "血圧低下",
+        "頻脈",
+        "排尿障害",
+        "霧視",
+        "発疹"
+      ]
+    },
+    "special": {
+      "maxDays": null,
+      "registration": null,
+      "scheduled": "劇薬（全剤形）。規制区分に向精神薬・習慣性医薬品の表示なし",
+      "driving": "眠気や注意力・集中力・反射運動能力の低下が起こりうるため、運転など危険を伴う機械の操作をさせないよう注意（運転は不可として指導）",
+      "pregnancy": "禁忌：妊婦・妊娠の可能性がある女性には使わない（動物で胎児毒性、類薬ハロペリドールで催奇形性を疑う症例・動物での催奇形性の報告）。2024年10月改訂の現行版でも禁忌のまま",
+      "lactation": "授乳しないことが望ましい（動物で乳汁中に移行、類薬ハロペリドールでヒト母乳中への移行の報告）",
+      "notes": [
+        "小児では錐体外路症状、特にジスキネジアが起こりやすいとの報告",
+        "血栓塞栓症の危険因子（不動・長期臥床・肥満・脱水）がある人は慎重投与"
+      ]
+    },
+    "equiv": {
+      "cpz": null,
+      "dzp": null,
+      "imi": null,
+      "src": "",
+      "verified": "unverified"
+    },
+    "pharm": {},
+    "model": {},
+    "sources": [
+      {
+        "id": "pi",
+        "kind": "添付文書(後発品)",
+        "title": "ブロムペリドール錠1mg・3mg・6mg／細粒1%「アメル」 添付文書（共和薬品工業）",
+        "rev": "2024年10月改訂(第3版)",
+        "url": "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/672173_1179028C1090_2_04",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "pi_sawai",
+        "kind": "添付文書(後発品)",
+        "title": "ブロムペリドール錠1mg・3mg・6mg／細粒1%「サワイ」 添付文書（沢井製薬）",
+        "rev": "2024年10月改訂(第2版)",
+        "url": "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/ResultDataSetPDF/300119_1179028C1104_1_09",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "kegg",
+        "kind": "添付文書(KEGG MEDICUS ミラー)",
+        "title": "ブロムペリドール「アメル」（JAPIC 00061253）／「サワイ」（JAPIC 00061638）",
+        "rev": "2024年10月改訂(第3版／第2版)",
+        "url": "https://www.kegg.jp/medicus-bin/japic_med?japic_code=00061253",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "if",
+        "kind": "インタビューフォーム",
+        "title": "ブロムペリドール錠・細粒「アメル」 医薬品インタビューフォーム（共和薬品工業）",
+        "rev": "2026年4月改訂(第11版)",
+        "url": "https://www.info.pmda.go.jp/go/interview/2/672173_1179028C1090_2_008_1F.pdf",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "pmda_list",
+        "kind": "PMDA 医療用医薬品 情報検索",
+        "title": "一般名ブロムペリドール 製品一覧（先発品インプロメンの掲載なし）",
+        "rev": "添付文書PDF 2024年10月15日／2024年10月31日掲載",
+        "url": "https://www.pmda.go.jp/PmdaSearch/iyakuDetail/GeneralList/1179028",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "mhlw_nhi",
+        "kind": "厚生労働省 薬価基準収載品目リスト",
+        "title": "薬価基準収載品目リスト及び後発医薬品に関する情報について（内用薬・注射薬 Excel）",
+        "rev": "令和8年11月13日適用",
+        "url": "https://www.mhlw.go.jp/topics/2026/04/tp20260401-01.html",
+        "accessed": "2026-11-29"
+      },
+      {
+        "id": "mhlw_nhi_2021",
+        "kind": "厚生労働省 薬価基準収載品目リスト",
+        "title": "薬価基準収載品目リスト（内用薬 Excel、令和3年2月18日版）",
+        "rev": "令和3年3月31日まで適用の年度版",
+        "url": "https://www.mhlw.go.jp/topics/2020/04/tp20200401-01.html",
+        "accessed": "2026-11-29"
+      }
+    ],
+    "unverified": [
+      "dose.freqPerDay"
+    ],
+    "nullReason": {
+      "brands": "先発品インプロメンは販売終了。現在は一般名を冠した後発品のみ",
+      "dose.start": "添付文書に開始用量の規定なし（通常量の下限は1日3mg。高齢者は少量から）",
+      "dose.freqPerDay": "添付文書・IFに1日の服用回数の記載なし。1〜3回は仮置き",
+      "dose.renal": "腎機能障害の項なし",
+      "pk.F": "IFで該当資料なし",
+      "pk.vdL": "IFで該当資料なし",
+      "pk.renalUnchanged": "未変化体の尿中排泄率の記載なし（グルクロン酸抱合体として約18%）",
+      "pk.activeMetabolites": "IFで代謝物の活性は該当資料なし",
+      "pk.food": "食事の影響のデータは添付文書・IFに記載なし（同等性試験は絶食・空腹時）",
+      "pk.ref[0]": "添付文書は範囲で記載（Tmax 4〜6時間、Cmax 0.36〜0.91ng/mL、半減期20.2〜31.0時間）のため代表値は入れていない",
+      "perpetrator": "添付文書に本剤による酵素阻害・誘導の記載なし",
+      "equiv": "等価換算は別パスで記入"
+    },
+    "notes": "先発品（インプロメン）の添付文書はPMDAに無いため、現行の後発品2社の添付文書を使った（禁忌〜副作用の項は2社で同文であることを確認）。2025〜2026年の添付文書改訂はなし（最新は2024年10月）。炭酸リチウムと違い、妊婦は禁忌のまま。"
+  }
+]

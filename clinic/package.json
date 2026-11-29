@@ -1,0 +1,18 @@
+{
+  "name": "shinsatsushitsu",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "診察室（仮） — 精神科医シミュレーター",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "watch": "node tools/build.mjs --watch",
+    "serve": "node tools/serve.mjs",
+    "test": "node --test tests/",
+    "validate": "node tools/validate-data.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0"
+  }
+}
