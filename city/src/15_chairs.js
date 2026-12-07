@@ -17,7 +17,7 @@ function initChairs() {
 function flingChair(c, vx, vy, vz) {
   if (c.st === 1) return;
   c.st = 1; c.vx = vx; c.vy = vy; c.vz = vz; c.wx = rr2(-9, 9); c.wz = rr2(-9, 9);
-  addChaos(80); if (Math.random() < 0.6) say(c, pickNow(['座ったまま飛んでます', 'イスごといった', '着席率100%を維持', '空でも座る']), 2.4);
+  world.chairHit++; addChaos(80); if (Math.random() < 0.6) say(c, pickNow(['座ったまま飛んでます', 'イスごといった', '着席率100%を維持', '空でも座る']), 2.4);
   boing();
 }
 function chairStep(c, tx, tz, sp, stopD, dt) {

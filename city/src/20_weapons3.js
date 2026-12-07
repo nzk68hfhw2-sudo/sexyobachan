@@ -15,6 +15,7 @@ function sproutAt(q) {
   // a standing building just keeps going up
   if (growRect(rectAt(q.x, Math.max(0.5, q.y - 0.5), q.z, 1.2), 1.6)) n++;
   spark(q, 5, 0x6aff9a, 0.5);
+  world.sprout += n;
   if (n) { addChaos(90 * n, pickNow(SPROUT_LINES)); whoosh(); } else toast('生やすものがない（更地は更地）');
 }
 function launchCar(mz, dir) {
@@ -28,7 +29,7 @@ function launchCar(mz, dir) {
   const c = best; c.mode = 2; c.shell = true; c.burnt = false;
   c.x = mz.x + dir.x * 3.2; c.y = Math.max(0.6, mz.y - 0.6 + dir.y * 3.2); c.z = mz.z + dir.z * 3.2;
   c.vx = dir.x * 62; c.vy = dir.y * 62 + 5; c.vz = dir.z * 62; c.yaw = Math.atan2(dir.x, dir.z); c.rx = c.rz = 0; c.wx = 9; c.wz = 0; c.wy = 0;
-  addChaos(20); shake = Math.max(shake, 0.25);
+  world.carShot++; addChaos(20); shake = Math.max(shake, 0.25);
 }
 {
   const add = [

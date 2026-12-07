@@ -90,6 +90,12 @@ button{font:inherit;cursor:pointer}
 #bigmap{position:fixed;inset:0;z-index:45;background:rgba(10,8,20,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
 #bigmap canvas{max-width:min(92vw,80vh);max-height:min(92vw,80vh);width:100%;aspect-ratio:1;border-radius:14px;cursor:crosshair;touch-action:none}
 #bigmap .t{font-size:15px;opacity:.9;text-align:center}
+#achPanel{position:fixed;inset:0;z-index:46;background:rgba(10,8,20,.96);display:flex;flex-direction:column;align-items:center;gap:12px;padding:max(18px,env(safe-area-inset-top)) 16px 16px}
+#achPanel .t{font-size:16px;font-weight:800;text-align:center}
+#achList{flex:1;min-height:0;overflow-y:auto;width:min(920px,100%);display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;align-content:start;-webkit-overflow-scrolling:touch}
+.ach{border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:9px 12px;background:rgba(255,255,255,.04);opacity:.55}
+.ach b{display:block;font-size:14px;margin-bottom:3px}.ach span{font-size:12px;opacity:.85}
+.ach.got{opacity:1;border-color:#ffd84a;background:rgba(255,216,74,.12)}.ach.got b{color:#ffd84a}
 #sound{position:fixed;z-index:60;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);pointer-events:auto}
 #err{position:fixed;inset:auto 16px 16px 16px;z-index:99;background:#3a0b12;border:1px solid #f55;padding:12px;border-radius:10px;font:13px/1.5 monospace;white-space:pre-wrap}
 </style>
@@ -140,8 +146,9 @@ button{font:inherit;cursor:pointer}
   <div id="btnRow">
     <button class="pill" id="btnMap">マップ / ワープ (M)</button>
     <button class="pill" id="btnBgm">BGM ON</button>
+    <button class="pill" id="btnAch">実績</button>
   </div>
-  <div id="help" class="glass">WASD / 矢印：移動（走る）　Shift：ダッシュ<br>Space：ジャンプ　右ドラッグ：カメラ　ホイール：ズーム<br>左クリック/F：撃つ　1〜0・R/T：銃切替　E：車・UFOに乗る/降りる（何もなければUFOを呼ぶ）　M：マップ</div>
+  <div id="help" class="glass">WASD / 矢印：移動（走る）　Shift：ダッシュ<br>Space：ジャンプ　右ドラッグ：カメラ　ホイール：ズーム<br>左クリック/F：撃つ　1〜0・R/T：銃切替　E：車・UFOに乗る/降りる（何もなければUFOを呼ぶ）　M：マップ　B：実績</div>
   <div id="toast"></div>
   <div id="joy" class="hide"><i></i></div>
   <div id="tbtns" class="hide"><button id="tCar">乗る</button><button id="tFire">FIRE</button><button id="tDash">DASH</button><button id="tJump">JUMP</button></div>
@@ -151,6 +158,12 @@ button{font:inherit;cursor:pointer}
   <div class="t">行きたい場所をタップするとワープします（★ = 未取得のスター）</div>
   <canvas id="bigCanvas" width="1024" height="1024"></canvas>
   <button class="pill" id="mapClose">閉じる</button>
+</div>
+
+<div id="achPanel" class="hide">
+  <div class="t" id="achHead">実績</div>
+  <div id="achList"></div>
+  <button class="pill" id="achClose">閉じる</button>
 </div>
 
 <button id="sound" class="pill hide">♪ タップで音楽を再生</button>

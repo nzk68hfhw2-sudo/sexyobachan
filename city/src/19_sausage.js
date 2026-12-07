@@ -31,7 +31,7 @@ let sgInit = false;
 function flingSausage(s, vx, vy, vz) {
   if (s.st === 1) return;
   s.st = 1; s.vx = vx; s.vy = vy; s.vz = vz; s.wx = rr2(-13, 13);
-  addChaos(60); if (Math.random() < 0.7) say(s, pickNow(SG_HIT), 2.4); boing();
+  world.sgHit++; addChaos(60); if (Math.random() < 0.7) say(s, pickNow(SG_HIT), 2.4); boing();
 }
 function hitSausages(q, v) {
   for (const s of sausages) {
@@ -138,7 +138,7 @@ function hitMoon(q, dmg) {
   const p = moon.m.position; if (Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) > moon.R + 0.5) return false;
   moon.hp -= Math.max(1, dmg); moon.flash = 0.1;
   if (moon.hp <= 0 && moon.ph === 1) {
-    moonLeave();
+    moonLeave(); world.moonRep++;
     const reward = Math.round(3000 * Math.pow(1.25, moon.n - 1));
     addChaos(reward); banner('月を追い返した', `月「いたい。帰る。覚えてろ」　+${reward.toLocaleString()}`); chime();
   }
@@ -163,7 +163,7 @@ function updateMoon(dt, t) {
     } else if (moon.ph === 2) { // sits there humming, squashing whatever is left
       p.y = moon.R * 0.72 + Math.sin(moon.t * 3) * 1.2;
       if (Math.random() < dt * 1.5) blast(moon.tx, 1, moon.tz, 52, 60, true);
-      if (moon.hp <= 0) { moonLeave(); addChaos(2000); banner('月が逃げた', '月「この街、こわい」'); chime(); }
+      if (moon.hp <= 0) { moonLeave(); world.moonRep++; addChaos(2000); banner('月が逃げた', '月「この街、こわい」'); chime(); }
       else if (moon.t > 6) { moonLeave(); toast('月「満足した。帰る」'); }
     } else {
       const k = Math.min(1, moon.t / 7), e = k * k * (3 - 2 * k); moonSky(_mv);

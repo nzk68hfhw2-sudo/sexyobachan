@@ -126,7 +126,7 @@ function updateNpcs(dt, t) {
         if (Math.random() < dt * 0.25 && dp < 30) say(n, pickNow(COP_LINES), 2.6);
         if (dp < 1.3 && !drive.car && Math.abs(player.pos.y - n.y) < 2) {
           player.vy = 15; player.onGround = false; player.vel.x = rr2(-8, 8); player.vel.z = rr2(-8, 8);
-          world.heat = Math.max(0, world.heat - 1.5); shake = 0.5; toast('逮捕されました → 釈放されました（0.2秒）');
+          world.heat = Math.max(0, world.heat - 1.5); shake = 0.5; toast('逮捕されました → 釈放されました（0.2秒）'); world.arrests++;
           flingNpc(n, rr2(-5, 5), 12, rr2(-5, 5));
         }
       }

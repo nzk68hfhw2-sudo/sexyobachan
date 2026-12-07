@@ -50,7 +50,7 @@ function collapse(r) {
   if (near < 260) { rumble(Math.min(1, 0.35 + H / 150) * Math.max(0.2, 1 - near / 260)); shake = Math.max(shake, Math.min(1.2, H / 90) * Math.max(0, 1 - near / 200)); }
   mapG.fillStyle = '#463a36'; mapG.fillRect((r.x0 + HALF) * mapK, (r.z0 + HALF) * mapK, (r.x1 - r.x0) * mapK, (r.z1 - r.z0) * mapK);
   if (r.tower) {
-    towerFall = { t: 0 }; addChaos(5000, 'タワー「このたびは、誠に、申し訳ございませんでした」');
+    towerFall = { t: 0 }; world.towerDown = true; addChaos(5000, 'タワー「このたびは、誠に、申し訳ございませんでした」');
     return;
   }
   collapsing.push({ r, t: 0, dur: Math.min(3.2, 0.9 + H / 60) });
