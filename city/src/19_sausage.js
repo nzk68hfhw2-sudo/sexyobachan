@@ -90,10 +90,10 @@ function updateSausages(dt, t) {
         }
       }
     }
-    _o.position.set(s.x, s.y + yo, s.z); _o.rotation.set(rx, s.yaw, rz, 'YXZ'); _o.scale.setScalar(S); _o.updateMatrix();
+    _o.position.set(s.x, s.y + yo, s.z); _o.rotation.set(rx, s.yaw, rz); _o.scale.setScalar(S); _o.updateMatrix();
     sgMesh.setMatrixAt(k, _o.matrix);
   }
-  _o.scale.setScalar(1); _o.rotation.set(0, 0, 0, 'XYZ');
+  _o.scale.setScalar(1);
   sgMesh.instanceMatrix.needsUpdate = true;
   if (sgChat <= 0 && state === 'play') { sgChat = 3 + Math.random() * 4; const s = sausages[Math.floor(Math.random() * SG_N)]; if (s.st === 0 && Math.hypot(px - s.x, pz - s.z) < 34) say(s, pickNow(SG_LINES), 3); }
 }

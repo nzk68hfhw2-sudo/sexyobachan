@@ -66,6 +66,7 @@ function updateCars(dt) {
       c.rx += c.wx * dt; c.rz += c.wz * dt; c.yaw += c.wy * dt;
       const hr = c.y > 0.5 ? rectAt(c.x, c.y, c.z, 0) : null;
       if (hr) { damage(hr, 22); c.vx *= -0.4; c.vz *= -0.4; c.x += c.vx * dt * 2; c.z += c.vz * dt * 2; }
+      if (c.shell && (hr || (c.y <= 0 && c.vy < 0))) { c.shell = false; _cp.set(c.x, Math.max(1, c.y), c.z); spark(_cp, 8, 0xff8a30, 0.5); spark(_cp, 4, 0xffe9a0, 0.3); blast(c.x, Math.max(1, c.y), c.z, 10, 75); }
       if (c.y <= 0 && c.vy < 0) {
         c.y = 0;
         if (c.vy < -7) { c.vy *= -0.35; c.vx *= 0.6; c.vz *= 0.6; c.wx *= 0.5; c.wz *= 0.5; if (Math.hypot(c.x - px, c.z - pz) < 60) { rumble(0.25); shake = Math.max(shake, 0.2); } }

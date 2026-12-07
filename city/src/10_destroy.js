@@ -82,14 +82,15 @@ function updateCollapse(dt) {
     if (px > r.x0 - 3 && px < r.x1 + 3 && pz > r.z0 - 3 && pz < r.z1 + 3) { q.t = 3; continue; }
     ruins.splice(i, 1);
     const H0 = (r.h - r.base) / (r.f || 1);
-    r.f = Math.random() < 0.5 ? 1 : 0.35 + Math.random() * 1.6; r.h = r.base + H0 * r.f;
+    r.f = q.boost ? 1.7 + Math.random() * 1.8 : Math.random() < 0.5 ? 1 : 0.35 + Math.random() * 1.6; r.h = r.base + H0 * r.f;
     growing.push({ r, t: 0 });
     if (Math.hypot((r.x0 + r.x1) / 2 - px, (r.z0 + r.z1) / 2 - pz) < 150) toast(pickNow(REGROW_LINES));
   }
   for (let i = growing.length - 1; i >= 0; i--) {
     const c = growing[i]; c.t += dt / 2.6;
     const u = Math.min(1, c.t), e = 1 - (1 - u) * (1 - u), r = c.r, a = r.acc, pa = a.mesh.geometry.attributes.position, arr = pa.array, o = a.orig;
-    const k = e * r.f * (1 + Math.sin(u * 9) * 0.12 * (1 - u)), sh = (1 - u) * 0.3;
+    if (c.f0 && r.dead) { growing.splice(i, 1); r.growing = false; continue; } // knocked down mid-sprout
+    const k = ((c.f0 || 0) + (r.f - (c.f0 || 0)) * e) * (1 + Math.sin(u * 9) * 0.12 * (1 - u)), sh = (1 - u) * 0.3;
     for (let v = r.v0; v < r.v1; v++) {
       const q = v * 3;
       arr[q + 1] = r.base + (o[q + 1] - r.base) * k;
@@ -97,9 +98,9 @@ function updateCollapse(dt) {
       arr[q + 2] = o[q + 2] + Math.cos(v * 78.233 + c.t * 50) * sh;
     }
     pa.needsUpdate = true;
-    tintRect(r, 0.28 + 0.72 * u);
+    if (!c.f0) tintRect(r, 0.28 + 0.72 * u);
     if (u >= 1) {
-      growing.splice(i, 1); r.dead = false; r.max = 10 + Math.cbrt((r.x1 - r.x0) * (r.z1 - r.z0) * (r.h - r.base)) * 2.2; r.hp = r.max; r.b.rects.push(r);
+      growing.splice(i, 1); r.dead = false; r.growing = false; if (c.f0) { const ix = r.b.rects.indexOf(r); if (ix >= 0) r.b.rects.splice(ix, 1); tintRect(r, 1); } r.max = 10 + Math.cbrt((r.x1 - r.x0) * (r.z1 - r.z0) * (r.h - r.base)) * 2.2; r.hp = r.max; r.b.rects.push(r);
       mapG.fillStyle = '#b9b0c4'; mapG.fillRect((r.x0 + HALF) * mapK, (r.z0 + HALF) * mapK, (r.x1 - r.x0) * mapK, (r.z1 - r.z0) * mapK);
     }
   }
