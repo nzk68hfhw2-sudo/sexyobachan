@@ -1,0 +1,23 @@
+{
+  "name": "mofuneko",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "ふわふわの猫をそだてるPWA（Cloudflare Workers + D1）",
+  "scripts": {
+    "dev": "wrangler dev --test-scheduled",
+    "deploy": "wrangler deploy",
+    "db:init:local": "wrangler d1 execute mofuneko --local --file=schema.sql",
+    "db:init": "wrangler d1 execute mofuneko --remote --file=schema.sql",
+    "vapid": "node tools/gen-vapid.mjs",
+    "icons": "node tools/make-icons.mjs",
+    "test": "node --test tools/test-*.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0"
+  },
+  "devDependencies": {
+    "http_ece": "^1.2.1",
+    "wrangler": "^4.171.1"
+  }
+}

@@ -1,0 +1,5 @@
+# ローカル開発用の秘密の値（このファイルを .dev.vars という名前でコピーして使います）
+# .dev.vars は .gitignore 済みなので GitHub にはあがりません。
+ANTHROPIC_API_KEY=sk-ant-...
+VAPID_PUBLIC_KEY=npm run vapid で出た Public Key
+VAPID_PRIVATE_KEY=npm run vapid で出た Private Key

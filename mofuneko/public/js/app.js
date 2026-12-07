@@ -271,6 +271,7 @@ function startWalk(w) {
   refreshHUD();
   Store.saveNow();
   Store.sync();
+  setTimeout(() => Push.suggest('walk'), 1400);
 }
 
 function rollFinds(w, when) {

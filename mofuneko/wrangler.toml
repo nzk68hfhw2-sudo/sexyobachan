@@ -1,0 +1,34 @@
+# Cloudflare Worker: serves the PWA (public/), the API (/api/*) and the notification cron.
+name = "mofuneko"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mofuneko"
+# ↓ `npx wrangler d1 create mofuneko` で表示された database_id に書きかえてください
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[triggers]
+# 5分ごとに通知を送るか判定します（無料枠内）
+crons = ["*/5 * * * *"]
+
+[vars]
+# ↓ `npm run vapid` で表示された公開鍵（Public Key）に書きかえてください
+VAPID_PUBLIC_KEY = ""
+# AIおしゃべりの1日の上限（1台あたり / ぜんぶの合計）
+CHAT_DAILY_LIMIT = "30"
+DIARY_DAILY_LIMIT = "3"
+AI_GLOBAL_DAILY_LIMIT = "1500"
+# 通知の1日の上限（1台あたり）
+NOTIF_DAILY_LIMIT = "4"
+
+# 秘密の値は wrangler.toml に書かず、次のコマンドで登録します:
+#   npx wrangler secret put ANTHROPIC_API_KEY
+#   npx wrangler secret put VAPID_PRIVATE_KEY
+# ローカル開発では .dev.vars ファイルに書きます（.gitignore 済み）
