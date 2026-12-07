@@ -71,7 +71,7 @@ button{font:inherit;cursor:pointer}
 #tickerTxt{display:inline-block;padding-left:100%;animation:tick 55s linear infinite}
 @keyframes tick{to{transform:translateX(-100%)}}
 #hud .tl{top:calc(max(14px,env(safe-area-inset-top)) + 22px)}#mini{top:calc(max(14px,env(safe-area-inset-top)) + 22px)}#btnRow{top:calc(max(14px,env(safe-area-inset-top)) + 182px)}
-#chaos{color:#ff8ad0;font-weight:900}#rank{color:#9ff8ff;font-weight:800}#hudEvent{color:#ffcf4a;font-weight:800}
+#wanted{color:#ff5a5a;font-weight:900;letter-spacing:.05em}#chaos{color:#ff8ad0;font-weight:900}#rank{color:#9ff8ff;font-weight:800}#hudEvent{color:#ffcf4a;font-weight:800}
 .small{font-size:11.5px;opacity:.8}
 #eventBanner{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%) scale(.6) rotate(-3deg);opacity:0;transition:all .35s cubic-bezier(.2,1.6,.4,1);text-align:center;pointer-events:none;width:92vw}
 #eventBanner.on{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-3deg)}
@@ -133,7 +133,7 @@ button{font:inherit;cursor:pointer}
   <div id="mission"></div>
   <div id="cross"></div>
   <div id="weapons"></div>
-  <div class="tl glass"><b id="hudName">PLAYER</b><br><span id="hudArea">セントラルプラザ</span> ・ <span id="hudSpeed">0</span> km/h<br><span id="stars">★ 0 / 0</span><br><span id="chaos">カオス度 0</span> ・ <span id="rank">まだ人間</span><br><span class="small" id="hudStat"></span><br><span class="small" id="hudBest"></span><br><span id="hudEvent"></span></div>
+  <div class="tl glass"><b id="hudName">PLAYER</b><br><span id="hudArea">セントラルプラザ</span> ・ <span id="hudSpeed">0</span> km/h<br><span id="stars">★ 0 / 0</span><br><span id="chaos">カオス度 0</span> ・ <span id="rank">まだ人間</span><br><span class="small" id="hudStat"></span><br><span class="small" id="hudBest"></span><br><span id="wanted"></span><br><span id="hudEvent"></span></div>
   <canvas id="mini" width="300" height="300"></canvas>
   <div id="btnRow">
     <button class="pill" id="btnMap">マップ / ワープ (M)</button>

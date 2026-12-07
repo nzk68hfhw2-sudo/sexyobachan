@@ -29,7 +29,7 @@ const RANKS = [[0, 'まだ人間'], [300, '挙動不審'], [1000, 'やや電波'
 let rankIdx = 0, best = 0;
 try { best = +localStorage.getItem('gc_best') || 0; } catch (e) { /* ignore */ }
 function addChaos(pts, msg) {
-  world.chaos += pts;
+  world.chaos += pts; world.heat = Math.min(6, (world.heat || 0) + pts / 450);
   if (msg) toast(msg);
   while (rankIdx + 1 < RANKS.length && world.chaos >= RANKS[rankIdx + 1][0]) { rankIdx++; banner(`称号：${RANKS[rankIdx][1]}`, 'おめでとうございます（？）'); chime(); }
 }
@@ -71,11 +71,11 @@ function startEvent(k) {
 }
 let hud2T = 0, tickT = 0;
 function updateChaos(dt, t) {
-  updateCollapse(dt); updateDebris(dt); updateNpcs(dt, t); updateBubbles(dt);
+  updateCollapse(dt); updateDebris(dt); updateNpcs(dt, t); updateChairs(dt, t); updateBubbles(dt);
   if (world.breath) { const s = 1 + Math.sin(t * 2.2) * 0.07; for (const m of cityMeshes) m.scale.y = s; }
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('eventBanner').classList.remove('on'); }
   if (state !== 'play') return;
-  updateMissions(dt); updateCrosshair();
+  updateMissions(dt); updateCrosshair(); updateHeat(dt);
   if (curEvent) { eventLeft -= dt; if (eventLeft <= 0) { if (curEvent.off) curEvent.off(); curEvent = null; eventT = 20 + Math.random() * 18; $('hudEvent').textContent = ''; } }
   else { eventT -= dt; if (eventT <= 0) startEvent(); }
   tickT -= dt; if (tickT <= 0) { tickT = 45; setTicker(); }

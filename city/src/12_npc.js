@@ -21,19 +21,20 @@ function spawnNpc(n, first) {
     if (!solidAt(n.x, 1, n.z, 0.6)) break;
   }
   n.y = groundY(n.x, n.z);
-  n.ty = NPC_W[Math.floor(Math.random() * NPC_W.length)];
+  n.ty = forceCop || Math.random() < Math.min(5, Math.floor(world.heat || 0)) * 0.11 ? 12 : NPC_W[Math.floor(Math.random() * NPC_W.length)];
   n.sc = n.ty === 4 ? 2.6 + Math.random() * 2.6 : n.ty === 5 ? 0.3 + Math.random() * 0.2 : 0.85 + Math.random() * 0.35;
-  n.sp = [1.4, 6.5, 0, 3.2, 1.8, 4.5, 0.8, 2.6, 0, 0, 1.6, 0.5][n.ty] * (0.8 + Math.random() * 0.5);
+  n.sp = [1.4, 6.5, 0, 3.2, 1.8, 4.5, 0.8, 2.6, 0, 0, 1.6, 0.5, 8.5][n.ty] * (0.8 + Math.random() * 0.5);
   n.yaw = Math.floor(Math.random() * 4) * Math.PI / 2; n.ph = Math.random() * 6; n.t = 1 + Math.random() * 5;
   n.st = 0; n.rx = 0; n.hs = Math.random() < 0.1 ? 6 + Math.random() * 10 : 0; n.hy = 0; n.hz = Math.random() < 0.08 ? 2.3 : 1;
   const i = n.i;
   _nc.setHSL(Math.random(), 0.55 + Math.random() * 0.4, 0.4 + Math.random() * 0.25); npcTorso.setColorAt(i, _nc);
   _nc.setHex(SKIN[Math.floor(Math.random() * SKIN.length)]); npcHead.setColorAt(i, _nc);
   const arm = _nc.clone(); _nc.setHSL(Math.random(), 0.3, 0.2 + Math.random() * 0.2);
+  if (n.ty === 12) { n.hs = 0; n.hz = 1; _nc.setHex(0x1a3fd0); npcTorso.setColorAt(i, _nc); _nc.setHex(0xff2a2a); npcHead.setColorAt(i, _nc); _nc.setHex(0x0c1a50); arm.setHex(0x1a3fd0); }
   npcLimb.setColorAt(i * 4, _nc); npcLimb.setColorAt(i * 4 + 1, _nc); npcLimb.setColorAt(i * 4 + 2, arm); npcLimb.setColorAt(i * 4 + 3, arm);
   npcColorDirty = true;
 }
-let npcColorDirty = false;
+let npcColorDirty = false, forceCop = false;
 for (let i = 0; i < NPC_N; i++) { const n = { i, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, wx: 0, b: 0 }; npcs.push(n); }
 let npcInit = false;
 function boing() {
@@ -59,6 +60,11 @@ function hitEntities(q, g, v) {
       if (c.hp <= 0) { c.hp = 4; const l = v.length() || 1; explodeCar(c, v.x / l * 9, v.z / l * 9); }
       return true;
     }
+  }
+  for (const c of chairs) {
+    if (c.st === 1) continue;
+    const s = chairScale;
+    if (Math.abs(q.x - c.x) < 0.5 * s && Math.abs(q.z - c.z) < 0.6 * s && q.y > c.y && q.y < c.y + 1.6 * s) { const l = v.length() || 1; flingChair(c, v.x / l * 9, 8 + Math.random() * 7, v.z / l * 9); return true; }
   }
   const S = world.npcScale;
   for (const n of npcs) {
@@ -102,7 +108,7 @@ function updateNpcs(dt, t) {
       if (n.t <= 0) { if (Math.random() < 0.6) { n.st = 0; n.rx = 0; n.t = 2; if (Math.random() < 0.4) say(n, pickNow(RISE_LINES), 2.2); } else spawnNpc(n, false); }
     } else {
       let ty = n.ty;
-      if (world.dance) ty = 8; else if (world.follow && ty !== 4) ty = 7;
+      if (ty === 12) { /* police stay on duty */ } else if (world.dance) ty = 8; else if (world.follow && ty !== 4) ty = 7;
       let sp = n.sp, mv = true;
       n.t -= dt;
       if (n.t <= 0) { n.t = 2 + Math.random() * 6; n.yaw = Math.random() < 0.7 ? Math.floor(Math.random() * 4) * Math.PI / 2 : Math.random() * 6.283; }
@@ -113,13 +119,22 @@ function updateNpcs(dt, t) {
       else if (ty === 9) { mv = false; n.yaw = Math.atan2(dxp, dzp); rx = 1.25 + Math.sin(t * 6 + i) * 0.12; la = lb = -1.5; aa = ab = -2.8; yo = -0.42; }
       else if (ty === 6) { rx = Math.PI / 2; yo = 1.6 + Math.sin(t * 1.3 + n.ph) * 1.1; aa = ab = Math.sin(t * 2 + i) * 0.4; }
       else if (ty === 11) { n.x += (Math.random() - 0.5) * 0.12; n.z += (Math.random() - 0.5) * 0.12; yo = Math.random() * 0.06; }
+      else if (ty === 12) {
+        n.yaw = Math.atan2(dxp, dzp); az = Math.PI / 2; n.t = 5;
+        if (Math.random() < dt * 0.25 && dp < 30) say(n, pickNow(COP_LINES), 2.6);
+        if (dp < 1.3 && !drive.car && Math.abs(player.pos.y - n.y) < 2) {
+          player.vy = 15; player.onGround = false; player.vel.x = rr2(-8, 8); player.vel.z = rr2(-8, 8);
+          world.heat = Math.max(0, world.heat - 1.5); shake = 0.5; toast('逮捕されました → 釈放されました（0.2秒）');
+          flingNpc(n, rr2(-5, 5), 12, rr2(-5, 5));
+        }
+      }
       else if (ty === 1) { aa = 3.1 + Math.sin(t * 18 + i) * 0.5; ab = 3.1 - Math.sin(t * 18 + i) * 0.5; }
       if (mv && sp > 0) {
         const dir = ty === 10 ? -1 : 1;
         const nx = n.x + Math.sin(n.yaw) * sp * dt * dir, nz = n.z + Math.cos(n.yaw) * sp * dt * dir;
         if (Math.abs(nx) > HALF - 3 || Math.abs(nz) > HALF - 3 || solidAt(nx, 1, nz, 0.4)) { n.yaw += Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2; if (solidAt(n.x, 1, n.z, 0)) flingNpc(n, rr2(-6, 6), 20, rr2(-6, 6)); }
         else { n.x = nx; n.z = nz; }
-        if (ty !== 3 && ty !== 6) { n.ph += dt * (3 + sp * 2.2); const sw = Math.min(1.1, 0.35 + sp * 0.12); la = Math.sin(n.ph) * sw; lb = -la; if (ty !== 1 && ty !== 7) { aa = -la * 0.8; ab = la * 0.8; } }
+        if (ty !== 3 && ty !== 6 && ty !== 12) { n.ph += dt * (3 + sp * 2.2); const sw = Math.min(1.1, 0.35 + sp * 0.12); la = Math.sin(n.ph) * sw; lb = -la; if (ty !== 1 && ty !== 7) { aa = -la * 0.8; ab = la * 0.8; } }
       }
       const gy = groundY(n.x, n.z); n.y += (gy - n.y) * Math.min(1, dt * 10);
       // sprinting player bowls residents over
