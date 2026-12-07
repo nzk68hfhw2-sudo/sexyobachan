@@ -69,4 +69,3 @@ function updateAch(dt) {
 $('btnAch').addEventListener('click', () => toggleAch());
 $('achClose').addEventListener('click', () => toggleAch(false));
 addEventListener('keydown', (e) => { if (e.code === 'KeyB' && state === 'play' && !e.repeat) toggleAch(); });
-achLabel();
