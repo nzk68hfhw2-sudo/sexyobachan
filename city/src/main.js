@@ -259,12 +259,14 @@ function addBuilding(b, x0, z0, x1, z1, h, type) {
   const c = tint(type);
   const roof = c.clone().multiplyScalar(0.55);
   const base = CURB;
+  let sb = 0, six = 0, siz = 0; // setback: the lower part's share of the height, and how far the upper part is inset
   if (h > 45 && (x1 - x0) > 14 && (z1 - z0) > 14 && rand() < 0.8) {
     // setback tower
     const h1 = h * rr(0.55, 0.75);
     acc.box(x0, base, z0, x1, base + h1, z1, c, roof);
     const ix = (x1 - x0) * rr(0.12, 0.22), iz = (z1 - z0) * rr(0.12, 0.22);
     acc.box(x0 + ix, base + h1, z0 + iz, x1 - ix, base + h, z1 - iz, c, roof);
+    sb = h1 / h; six = ix; siz = iz;
     if (h > 130) {
       const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
       acc.box(cx - 1.2, base + h, cz - 1.2, cx + 1.2, base + h + h * 0.12, cz + 1.2, roof, roof);
@@ -280,7 +282,7 @@ function addBuilding(b, x0, z0, x1, z1, h, type) {
     if (h < 45) acc.box(ux, base + h, uz, ux + w, base + h + rr(1.5, 3), uz + d, roof, roof);
   }
   const hp = 10 + Math.cbrt((x1 - x0) * (z1 - z0) * h) * 2.2;
-  b.rects.push({ x0, x1, z0, z1, h: base + h, base, acc, v0, v1: acc.p.length / 3, hp, max: hp, b });
+  b.rects.push({ x0, x1, z0, z1, h: base + h, base, acc, v0, v1: acc.p.length / 3, hp, max: hp, b, sb, ix: six, iz: siz });
 }
 
 for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
@@ -476,14 +478,16 @@ function forRectsNear(x, z, fn) {
 }
 function pushOut(p, rad) {
   forRectsNear(p.x, p.z, (r) => {
-    if (p.y > r.h) return;
-    const cx = Math.max(r.x0, Math.min(p.x, r.x1)), cz = Math.max(r.z0, Math.min(p.z, r.z1));
+    if (p.y > r.h - 0.3) return; // on or above the roof
+    let x0 = r.x0, x1 = r.x1, z0 = r.z0, z1 = r.z1;
+    if (r.sb && p.y > r.base + (r.h - r.base) * r.sb - 0.3) { x0 += r.ix; x1 -= r.ix; z0 += r.iz; z1 -= r.iz; } // above the setback only the upper part is solid
+    const cx = Math.max(x0, Math.min(p.x, x1)), cz = Math.max(z0, Math.min(p.z, z1));
     let dx = p.x - cx, dz = p.z - cz; const d2 = dx * dx + dz * dz;
     if (d2 > rad * rad) return;
     if (d2 > 1e-8) { const d = Math.sqrt(d2); p.x = cx + dx / d * rad; p.z = cz + dz / d * rad; }
     else { // inside: escape via nearest edge
-      const e = [p.x - r.x0, r.x1 - p.x, p.z - r.z0, r.z1 - p.z], m = Math.min(...e);
-      if (m === e[0]) p.x = r.x0 - rad; else if (m === e[1]) p.x = r.x1 + rad; else if (m === e[2]) p.z = r.z0 - rad; else p.z = r.z1 + rad;
+      const e = [p.x - x0, x1 - p.x, p.z - z0, z1 - p.z], m = Math.min(...e);
+      if (m === e[0]) p.x = x0 - rad; else if (m === e[1]) p.x = x1 + rad; else if (m === e[2]) p.z = z0 - rad; else p.z = z1 + rad;
     }
   });
 }
@@ -495,6 +499,20 @@ function solidAt(x, y, z, pad) {
   const rs = blocks[i][j].rects;
   for (let k = 0; k < rs.length && !hit; k++) { const r = rs[k]; if (y < r.h + pad && x > r.x0 - pad && x < r.x1 + pad && z > r.z0 - pad && z < r.z1 + pad) hit = true; }
   return hit;
+}
+// the highest roof (or setback ledge) under x,z that is not above y0 — where something falling from y0 lands. -1: none
+let roofHit = null;
+function roofUnder(x, z, y0) {
+  roofHit = null;
+  const i = Math.floor((x + HALF - ROAD) / CELL), j = Math.floor((z + HALF - ROAD) / CELL);
+  if (i < 0 || j < 0 || i >= N || j >= N) return -1;
+  const rs = blocks[i][j].rects; let best = -1;
+  for (let k = 0; k < rs.length; k++) {
+    const r = rs[k]; if (x <= r.x0 || x >= r.x1 || z <= r.z0 || z >= r.z1) continue;
+    const top = !r.sb || (x > r.x0 + r.ix && x < r.x1 - r.ix && z > r.z0 + r.iz && z < r.z1 - r.iz) ? r.h : r.base + (r.h - r.base) * r.sb;
+    if (top <= y0 + 0.05 && top > best) { best = top; roofHit = r; }
+  }
+  return best;
 }
 function groundY(x, z) {
   const q = blockAt(x, z);
@@ -1009,6 +1027,7 @@ function step() {
     const il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
     const dash = keys.ShiftLeft || keys.ShiftRight || dashTouch;
     const maxV = (dash ? 14 : 7) * world.speedMul * perk.spd * (sgRide ? 1.8 : 1) * world.slow * (1 + (giantS - 1) * 0.22);
+    if (ufo.ride || tank.ride || drive.car) player.roof = null;
     if (ufo.ride) { flyUfo(dt, ix, iz, dash); speedH = ufo.sp; } else if (tank.ride) { driveTank(dt, ix, iz, dash); speedH = Math.abs(tank.v); } else if (drive.car) { driveCar(dt, ix, iz, dash); speedH = Math.abs(drive.v); } else {
     const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
     const tx = (fx * iz + rx * ix) * maxV, tz = (fz * iz + rz * ix) * maxV;
@@ -1019,16 +1038,20 @@ function step() {
     jumpReq = false;
     player.vy -= world.grav * dt;
     kiaiStep(dt);
+    const py0 = player.pos.y;
     player.pos.x += player.vel.x * dt; player.pos.z += player.vel.z * dt; player.pos.y += player.vy * dt;
+    const roof = roofUnder(player.pos.x, player.pos.z, py0), roofR = roofHit; // roofs are solid from above
+    if (player.pos.y < roof) player.pos.y = roof;
     pushOut(player.pos, 0.42);
     playerVsCars();
     player.pos.x = Math.max(-HALF + 1, Math.min(HALF - 1, player.pos.x));
     player.pos.z = Math.max(-HALF + 1, Math.min(HALF - 1, player.pos.z));
-    const gy = groundY(player.pos.x, player.pos.z);
+    const gy = Math.max(groundY(player.pos.x, player.pos.z), roof);
     if (player.pos.y <= gy) { player.pos.y = gy; player.vy = 0; player.onGround = true; }
     else if (player.pos.y - gy > 0.3) player.onGround = false;
     else if (player.vy <= 0) { player.pos.y = gy; player.vy = 0; player.onGround = true; }
     airborne = !player.onGround;
+    player.roof = player.onGround && roof > 1 ? roofR : null;
     speedH = Math.hypot(player.vel.x, player.vel.z);
     if (speedH > 0.3) {
       const tgt = Math.atan2(player.vel.x, player.vel.z);
@@ -1037,7 +1060,7 @@ function step() {
     }
     } // on foot
   } else {
-    player.pos.y = CURB;
+    player.pos.y = CURB; player.roof = null;
   }
   player.group.position.copy(player.pos);
   player.group.rotation.y = player.facing;

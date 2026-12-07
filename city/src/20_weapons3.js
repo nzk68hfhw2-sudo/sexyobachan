@@ -6,6 +6,7 @@ function growRect(r, mul) {
   if (!r || r.tower || r.dead || r.growing || !r.acc) return false;
   const f0 = r.f || 1, H0 = (r.h - r.base) / f0, f1 = Math.min(f0 * mul, Math.max(f0, 300 / H0));
   if (f1 < f0 * 1.05) return false;
+  if (player.roof === r) { player.pos.y = r.base + (player.pos.y - r.base) * f1 / f0 + 0.05; world.roofLift++; } // whoever is standing on it goes up with it
   r.f = f1; r.h = r.base + H0 * f1; r.growing = true; growing.push({ r, t: 0, f0 }); return true;
 }
 function sproutAt(q) {
