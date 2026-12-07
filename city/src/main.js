@@ -255,6 +255,7 @@ function tint(type) {
 function addBuilding(b, x0, z0, x1, z1, h, type) {
   const ch = chunks[Math.floor(b.i / CH) * NCH + Math.floor(b.j / CH)];
   const acc = ch[type];
+  const v0 = acc.p.length / 3;
   const c = tint(type);
   const roof = c.clone().multiplyScalar(0.55);
   const base = CURB;
@@ -278,7 +279,8 @@ function addBuilding(b, x0, z0, x1, z1, h, type) {
     const ux = rr(x0 + 2, Math.max(x0 + 2, x1 - 2 - w)), uz = rr(z0 + 2, Math.max(z0 + 2, z1 - 2 - d));
     if (h < 45) acc.box(ux, base + h, uz, ux + w, base + h + rr(1.5, 3), uz + d, roof, roof);
   }
-  b.rects.push({ x0, x1, z0, z1, h: base + h });
+  const hp = 10 + Math.cbrt((x1 - x0) * (z1 - z0) * h) * 2.2;
+  b.rects.push({ x0, x1, z0, z1, h: base + h, base, acc, v0, v1: acc.p.length / 3, hp, max: hp, b });
 }
 
 for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
@@ -343,18 +345,21 @@ const towerGroup = new THREE.Group();
   beacon.position.y = y + 1; towerGroup.add(beacon); towerGroup.userData.beacon = beacon;
   // fountain ring
   const f = new THREE.Mesh(new THREE.TorusGeometry(15, 0.6, 8, 40), new THREE.MeshStandardMaterial({ color: 0xbfb4a0, roughness: 0.8 }));
-  f.rotation.x = Math.PI / 2; f.position.y = CURB + 0.5; towerGroup.add(f);
+  f.rotation.x = Math.PI / 2; f.position.y = CURB + 0.5; scene.add(f);
   const water = new THREE.Mesh(new THREE.CircleGeometry(15, 40), new THREE.MeshStandardMaterial({ color: 0x4f8fb8, roughness: 0.1, metalness: 0.3 }));
-  water.rotation.x = -Math.PI / 2; water.position.y = CURB + 0.35; towerGroup.add(water);
+  water.rotation.x = -Math.PI / 2; water.position.y = CURB + 0.35; scene.add(water);
   scene.add(towerGroup);
-  pb.rects.push({ x0: -11.5, x1: 11.5, z0: -11.5, z1: 11.5, h: 400 });
+  pb.rects.push({ x0: -11.5, x1: 11.5, z0: -11.5, z1: 11.5, h: 400, base: CURB, tower: true, hp: 1800, max: 1800, b: pb });
 }
 
 // build chunk meshes
+const cityMeshes = [];
 for (const ch of chunks) for (const t of FTYPES) {
   const a = ch[t]; if (!a.p.length) continue;
   const m = new THREE.Mesh(a.geometry(), MATS[t]);
   m.castShadow = true; m.receiveShadow = true; scene.add(m);
+  a.mesh = m; a.orig = m.geometry.attributes.position.array.slice(); a.ocol = m.geometry.attributes.color.array.slice();
+  cityMeshes.push(m);
 }
 {
   const gm = new THREE.Mesh(groundAcc.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
@@ -418,63 +423,6 @@ for (const ch of chunks) for (const t of FTYPES) {
   const o = new THREE.Object3D();
   lamps.forEach(([x, z], k) => { o.position.set(x, CURB, z); o.updateMatrix(); pm.setMatrixAt(k, o.matrix); hm.setMatrixAt(k, o.matrix); });
   scene.add(pm, hm);
-}
-
-// =====================================================================
-// TRAFFIC
-// =====================================================================
-const cars = [];
-let carBody, carLights;
-{
-  const paint = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let k = 0; k < n; k++) { a[k * 3] = c.r; a[k * 3 + 1] = c.g; a[k * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
-  const body = paint(new THREE.BoxGeometry(1.9, 0.75, 4.4).translate(0, 0.65, 0), col(0xffffff));
-  const cab = paint(new THREE.BoxGeometry(1.7, 0.62, 2.3).translate(0, 1.33, -0.25), col(0x2a3140));
-  const wheels = paint(new THREE.BoxGeometry(2.0, 0.55, 3.0).translate(0, 0.32, 0), col(0x15161a));
-  const bodyG = mergeGeometries([body, cab, wheels]);
-  const hl = paint(new THREE.BoxGeometry(1.5, 0.2, 0.06).translate(0, 0.75, 2.21), col(0xfff6d8));
-  const tl = paint(new THREE.BoxGeometry(1.5, 0.2, 0.06).translate(0, 0.75, -2.21), col(0xff2a2a));
-  const lightG = mergeGeometries([hl, tl]);
-  let k = 0;
-  const PALETTE = [0xd63a3a, 0xf2f2f2, 0x1d1f26, 0x2f6fd6, 0xf2c230, 0x8a8f99, 0x2f9d6a, 0xff8a3d, 0x6a3fd6, 0xc0c4cc];
-  for (let r = 0; r <= N; r++) for (const axis of [0, 1]) for (const dir of [1, -1]) {
-    const n = 3;
-    for (let q = 0; q < n; q++) {
-      const v = rr(9, 15);
-      cars.push({ r, axis, dir, s: -HALF + (q + rand()) * (SIZE / n), v, cur: v, lane: roadCenter(r) + dir * (axis === 0 ? 3.6 : -3.6), color: col(pick(PALETTE)) });
-      k++;
-    }
-  }
-  carBody = new THREE.InstancedMesh(bodyG, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.4 }), cars.length);
-  carLights = new THREE.InstancedMesh(lightG, new THREE.MeshBasicMaterial({ vertexColors: true }), cars.length);
-  cars.forEach((c, i) => carBody.setColorAt(i, c.color));
-  carBody.castShadow = true;
-  carBody.frustumCulled = false; carLights.frustumCulled = false;
-  scene.add(carBody, carLights);
-}
-const _o = new THREE.Object3D();
-function carPos(c, out) {
-  if (c.axis === 0) out.set(c.s, 0, c.lane); else out.set(c.lane, 0, c.s);
-  return out;
-}
-const _cp = new V3();
-function updateCars(dt) {
-  for (let i = 0; i < cars.length; i++) {
-    const c = cars[i];
-    // stop for the player if they are in front of the car
-    carPos(c, _cp);
-    const dx = player.pos.x - _cp.x, dz = player.pos.z - _cp.z;
-    const along = (c.axis === 0 ? dx : dz) * c.dir, lat = c.axis === 0 ? dz : dx;
-    let target = c.v;
-    if (Math.abs(lat) < 1.9 && along > 0 && along < 11 && player.pos.y < 3) target = along < 4.5 ? 0 : c.v * (along - 4.5) / 6.5;
-    c.cur += (target - c.cur) * Math.min(1, dt * (target < c.cur ? 6 : 1.5));
-    c.s += c.cur * c.dir * dt;
-    if (c.s > HALF) c.s -= SIZE; if (c.s < -HALF) c.s += SIZE;
-    carPos(c, _o.position);
-    _o.rotation.set(0, c.axis === 0 ? (c.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (c.dir > 0 ? 0 : Math.PI), 0);
-    _o.updateMatrix();
-    carBody.setMatrixAt(i, _o.matrix); carLights.setMatrixAt(i, _o.matrix);
-  }
-  carBody.instanceMatrix.needsUpdate = true; carLights.instanceMatrix.needsUpdate = true;
 }
 
 // =====================================================================
@@ -783,6 +731,7 @@ let camYaw = 0, camPitch = 0.28, camDist = 7, camDistCur = 7;
 window.addEventListener('keydown', (e) => {
   if (e.target && e.target.tagName === 'INPUT') return;
   keys[e.code] = true;
+  if (state === 'play' && e.code === 'KeyE' && !e.repeat) toggleCar();
   if (state === 'play') { const dg = e.code.match(/^(?:Digit|Numpad)(\d)$/); if (dg) equip((+dg[1] + 9) % 10); if (e.code === 'KeyF' || e.code === 'KeyG') { if (!e.repeat || GUNS[weapon.i].auto) weapon.firing = true; } if (e.code === 'KeyR') equip(weapon.i + 1); }
   if (state === 'play') {
     if (e.code === 'KeyM') toggleMap();
@@ -804,6 +753,7 @@ cvs.addEventListener('pointerdown', (e) => {
 cvs.addEventListener('pointermove', (e) => {
   if (e.pointerId !== look.id) return;
   const k = isTouch ? 0.006 : 0.005;
+  drive.lastLook = clock.elapsedTime;
   camYaw -= (e.clientX - look.x) * k; camPitch = Math.max(-0.25, Math.min(1.2, camPitch + (e.clientY - look.y) * k));
   look.x = e.clientX; look.y = e.clientY;
 });
@@ -934,6 +884,8 @@ GUNS.forEach((g) => {
   const mz = new THREE.Object3D(); mz.position.set(0, 0.06, g.muz); grp.add(mz);
   g.mesh = grp; g.muzzle = mz;
 });
+[2, 5, 1.2, 2.2, 1.6, 16, 1.4, 70, 2.6, 28].forEach((d, k) => { GUNS[k].dmg = d; });
+GUNS[7].splash = 11; GUNS[9].splash = 6;
 const weapon = { i: 0, cd: 0, kick: 0, firing: false, holder: new THREE.Group() };
 player.group.add(weapon.holder);
 weapon.holder.position.set(0.28, 1.02, 0.32);
@@ -1012,7 +964,13 @@ function updateWeapons(dt) {
     for (let k = 0; k < steps && !dead; k++) {
       p.m.position.addScaledVector(p.v, sdt);
       const q = p.m.position;
-      if (q.y < 0.15 || solidAt(q.x, q.y, q.z, 0)) { dead = true; if (p.g.rocket) { spark(q, 3.5, 0xff9a40, 0.45); spark(q, 2, 0xffe9a0, 0.3); whoosh(); } else spark(q, p.g.plasma ? 2.4 : 0.6, p.g.c, 0.25); }
+      const hr = q.y < 0.15 ? null : rectAt(q.x, q.y, q.z, 0);
+      if (q.y < 0.15 || hr || hitEntities(q, p.g, p.v)) {
+        dead = true;
+        if (hr) damage(hr, p.g.dmg);
+        if (p.g.splash) { spark(q, p.g.splash * 0.45, p.g.rocket ? 0xff9a40 : p.g.c, 0.45); spark(q, p.g.splash * 0.25, 0xffe9a0, 0.3); blast(q.x, q.y, q.z, p.g.splash, p.g.dmg); }
+        else spark(q, 0.6, p.g.c, 0.25);
+      }
     }
     if (dead) { p.life = 0; p.m.visible = false; }
   }
@@ -1042,11 +1000,12 @@ function step() {
     if (keys.KeyS || keys.ArrowDown) iz -= 1;
     if (keys.KeyA || keys.ArrowLeft) ix -= 1;
     if (keys.KeyD || keys.ArrowRight) ix += 1;
-    if (keys.KeyQ) camYaw += dt * 2; if (keys.KeyE) camYaw -= dt * 2;
+    if (keys.KeyQ) camYaw += dt * 2; if (keys.KeyC) camYaw -= dt * 2;
     if (joy.id !== null || joy.x || joy.y) { ix += joy.x; iz -= joy.y; }
     const il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
     const dash = keys.ShiftLeft || keys.ShiftRight || dashTouch;
-    const maxV = dash ? 14 : 7;
+    const maxV = (dash ? 14 : 7) * world.speedMul;
+    if (drive.car) { driveCar(dt, ix, iz, dash); speedH = Math.abs(drive.v); } else {
     const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
     const tx = (fx * iz + rx * ix) * maxV, tz = (fz * iz + rz * ix) * maxV;
     const acc = player.onGround ? 12 : 4;
@@ -1054,20 +1013,10 @@ function step() {
     player.vel.z += (tz - player.vel.z) * Math.min(1, dt * acc);
     if (jumpReq && player.onGround) { player.vy = dash ? 11 : 9; player.onGround = false; }
     jumpReq = false;
-    player.vy -= 26 * dt;
+    player.vy -= world.grav * dt;
     player.pos.x += player.vel.x * dt; player.pos.z += player.vel.z * dt; player.pos.y += player.vy * dt;
     pushOut(player.pos, 0.42);
-    // cars push
-    for (const c of cars) {
-      carPos(c, _cp);
-      const dx = player.pos.x - _cp.x, dz = player.pos.z - _cp.z;
-      if (Math.abs(dx) < 3 && Math.abs(dz) < 3 && player.pos.y < 1.6) {
-        const hx = c.axis === 0 ? 2.5 : 1.25, hz = c.axis === 0 ? 1.25 : 2.5;
-        if (Math.abs(dx) < hx && Math.abs(dz) < hz) {
-          if (hx - Math.abs(dx) < hz - Math.abs(dz)) player.pos.x = _cp.x + Math.sign(dx || 1) * hx; else player.pos.z = _cp.z + Math.sign(dz || 1) * hz;
-        }
-      }
-    }
+    playerVsCars();
     player.pos.x = Math.max(-HALF + 1, Math.min(HALF - 1, player.pos.x));
     player.pos.z = Math.max(-HALF + 1, Math.min(HALF - 1, player.pos.z));
     const gy = groundY(player.pos.x, player.pos.z);
@@ -1081,6 +1030,7 @@ function step() {
       let d = tgt - player.facing; d = Math.atan2(Math.sin(d), Math.cos(d));
       player.facing += d * Math.min(1, dt * 12);
     }
+    } // on foot
   } else {
     player.pos.y = CURB;
   }
@@ -1089,14 +1039,15 @@ function step() {
   animatePlayer(dt, speedH, airborne, t);
 
   // camera
-  const head = tmp.set(player.pos.x, player.pos.y + (player.seated ? 1.25 : 1.55), player.pos.z);
+  const head = tmp.set(player.pos.x, player.pos.y + (drive.car ? 0.9 : player.seated ? 1.25 : 1.55), player.pos.z);
   if (state === 'play') {
     const cp = Math.cos(camPitch);
     const dir = tmp2.set(Math.sin(camYaw) * cp, Math.sin(camPitch), Math.cos(camYaw) * cp);
     // pull camera in front of buildings
-    let maxD = camDist;
+    const camD = drive.car ? camDist * 1.7 : camDist;
+    let maxD = camD;
     for (let k = 1; k <= 24; k++) {
-      const d = (k / 24) * camDist;
+      const d = (k / 24) * camD;
       if (solidAt(head.x + dir.x * d, head.y + dir.y * d, head.z + dir.z * d, 0.35)) { maxD = Math.max(1.2, d - 0.6); break; }
     }
     camDistCur += (maxD - camDistCur) * Math.min(1, dt * (maxD < camDistCur ? 20 : 3));
@@ -1106,6 +1057,7 @@ function step() {
     camera.position.lerpVectors(camFrom, want, e);
     curLook.lerpVectors(lookFrom, head, e);
     camera.lookAt(curLook);
+    applyShake(dt);
   } else {
     // 3D login screen: slow orbit around the hero with the tower behind
     const a = Math.sin(t * 0.18) * 0.75;
@@ -1124,6 +1076,7 @@ function step() {
 
   updateCars(dt);
   updateWeapons(dt);
+  updateChaos(dt, t);
   updateStars(t);
   towerGroup.userData.beacon.visible = Math.sin(t * 4) > 0;
 
@@ -1144,5 +1097,3 @@ function onResize() {
   renderer.setSize(window.innerWidth, window.innerHeight);
 }
 window.addEventListener('resize', onResize);
-requestAnimationFrame(step);
-window.__gc = { weapon, GUNS, equip, player, camera, blocks, stars, get state() { return state; } };

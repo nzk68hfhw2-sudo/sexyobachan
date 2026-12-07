@@ -1,0 +1,169 @@
+// =====================================================================
+// CARS — traffic, drivable cars, flying wrecks
+// mode: 0 traffic, 1 driven by player, 2 flying, 3 wreck/parked (respawns)
+// =====================================================================
+const cars = [];
+let carBody, carLights;
+const _o = new THREE.Object3D();
+const _cp = new V3();
+const BURNT = new THREE.Color(0x1c1a19);
+{
+  const paint = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let k = 0; k < n; k++) { a[k * 3] = c.r; a[k * 3 + 1] = c.g; a[k * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+  const body = paint(new THREE.BoxGeometry(1.9, 0.75, 4.4).translate(0, 0.65, 0), col(0xffffff));
+  const cab = paint(new THREE.BoxGeometry(1.7, 0.62, 2.3).translate(0, 1.33, -0.25), col(0x2a3140));
+  const wheels = paint(new THREE.BoxGeometry(2.0, 0.55, 3.0).translate(0, 0.32, 0), col(0x15161a));
+  const bodyG = mergeGeometries([body, cab, wheels]);
+  const hl = paint(new THREE.BoxGeometry(1.5, 0.2, 0.06).translate(0, 0.75, 2.21), col(0xfff6d8));
+  const tl = paint(new THREE.BoxGeometry(1.5, 0.2, 0.06).translate(0, 0.75, -2.21), col(0xff2a2a));
+  const lightG = mergeGeometries([hl, tl]);
+  const PALETTE = [0xd63a3a, 0xf2f2f2, 0x1d1f26, 0x2f6fd6, 0xf2c230, 0x8a8f99, 0x2f9d6a, 0xff8a3d, 0x6a3fd6, 0xc0c4cc, 0xff70c0];
+  for (let r = 0; r <= N; r++) for (const axis of [0, 1]) for (const dir of [1, -1]) {
+    for (let q = 0; q < 3; q++) {
+      const v = rr(9, 15);
+      cars.push({ i: cars.length, r, axis, dir, s: -HALF + (q + rand()) * (SIZE / 3), v, cur: v, lane: roadCenter(r) + dir * (axis === 0 ? 3.6 : -3.6), color: col(pick(PALETTE)), wild: rand() < 0.3,
+        mode: 0, x: 0, y: 0, z: 0, yaw: 0, rx: 0, rz: 0, vx: 0, vy: 0, vz: 0, wx: 0, wz: 0, wy: 0, timer: 0 });
+    }
+  }
+  carBody = new THREE.InstancedMesh(bodyG, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.4 }), cars.length);
+  carLights = new THREE.InstancedMesh(lightG, new THREE.MeshBasicMaterial({ vertexColors: true }), cars.length);
+  cars.forEach((c, i) => carBody.setColorAt(i, c.color));
+  carBody.castShadow = true;
+  carBody.frustumCulled = false; carLights.frustumCulled = false;
+  scene.add(carBody, carLights);
+  _o.rotation.order = 'YXZ';
+}
+function explodeCar(c, ix, iz, soft) {
+  if (c.mode === 1) return;
+  if (c.mode !== 2) addChaos(soft ? 60 : 150);
+  c.mode = 2; c.vx = ix + rr2(-3, 3); c.vz = iz + rr2(-3, 3); c.vy = (soft ? 6 : 10) + Math.random() * 9;
+  c.wx = rr2(-7, 7); c.wz = rr2(-7, 7); c.wy = rr2(-4, 4);
+  if (!soft) { carBody.setColorAt(c.i, BURNT); carBody.instanceColor.needsUpdate = true; _cp.set(c.x, c.y + 1, c.z); spark(_cp, 4, 0xff8a30, 0.4); c.burnt = true; }
+}
+function respawnCar(c) {
+  c.mode = 0; c.cur = c.v; c.rx = c.rz = 0; c.y = 0;
+  // re-enter traffic somewhere away from the player
+  for (let k = 0; k < 6; k++) { c.s = rr2(-HALF, HALF); const px = c.axis === 0 ? c.s : c.lane, pz = c.axis === 0 ? c.lane : c.s; if (Math.hypot(px - player.pos.x, pz - player.pos.z) > 120) break; }
+  if (c.burnt) { c.burnt = false; carBody.setColorAt(c.i, c.color); carBody.instanceColor.needsUpdate = true; }
+}
+function updateCars(dt) {
+  const px = player.pos.x, pz = player.pos.z, onFoot = !drive.car;
+  for (let i = 0; i < cars.length; i++) {
+    const c = cars[i];
+    if (c.mode === 0) {
+      const cx = c.axis === 0 ? c.s : c.lane, cz = c.axis === 0 ? c.lane : c.s;
+      const dx = px - cx, dz = pz - cz;
+      const along = (c.axis === 0 ? dx : dz) * c.dir, lat = c.axis === 0 ? dz : dx;
+      let target = c.v;
+      // polite drivers stop for the player; wild ones do not
+      if (!c.wild && Math.abs(lat) < 1.9 && along > 0 && along < 11 && player.pos.y < 3) target = along < 4.5 ? 0 : c.v * (along - 4.5) / 6.5;
+      c.cur += (target - c.cur) * Math.min(1, dt * (target < c.cur ? 6 : 1.5));
+      c.s += c.cur * c.dir * dt;
+      if (c.s > HALF) c.s -= SIZE; if (c.s < -HALF) c.s += SIZE;
+      c.x = c.axis === 0 ? c.s : c.lane; c.z = c.axis === 0 ? c.lane : c.s; c.y = 0;
+      c.yaw = c.axis === 0 ? (c.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (c.dir > 0 ? 0 : Math.PI);
+    } else if (c.mode === 2) {
+      c.vy -= world.grav * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
+      c.rx += c.wx * dt; c.rz += c.wz * dt; c.yaw += c.wy * dt;
+      const hr = c.y > 0.5 ? rectAt(c.x, c.y, c.z, 0) : null;
+      if (hr) { damage(hr, 22); c.vx *= -0.4; c.vz *= -0.4; c.x += c.vx * dt * 2; c.z += c.vz * dt * 2; }
+      if (c.y <= 0 && c.vy < 0) {
+        c.y = 0;
+        if (c.vy < -7) { c.vy *= -0.35; c.vx *= 0.6; c.vz *= 0.6; c.wx *= 0.5; c.wz *= 0.5; if (Math.hypot(c.x - px, c.z - pz) < 60) { rumble(0.25); shake = Math.max(shake, 0.2); } }
+        else { c.mode = 3; c.timer = 9 + Math.random() * 8; c.rx = Math.round(c.rx / Math.PI) * Math.PI; c.rz = Math.round(c.rz / Math.PI) * Math.PI; }
+      }
+    } else if (c.mode === 3) {
+      c.timer -= dt; if (c.timer <= 0) respawnCar(c);
+    }
+    _o.position.set(c.x, c.y + (Math.abs(Math.sin(c.rx)) + Math.abs(Math.sin(c.rz))) * 0.6 + (Math.cos(c.rx) * Math.cos(c.rz) < 0 ? 1.6 : 0), c.z);
+    _o.rotation.set(c.rx, c.yaw, c.rz); _o.updateMatrix();
+    carBody.setMatrixAt(i, _o.matrix); carLights.setMatrixAt(i, _o.matrix);
+  }
+  carBody.instanceMatrix.needsUpdate = true; carLights.instanceMatrix.needsUpdate = true;
+}
+// on-foot player vs cars: parked cars block, moving wild cars send you flying
+function playerVsCars() {
+  if (player.pos.y > 1.8) return;
+  for (const c of cars) {
+    if (c.mode === 2) continue;
+    const dx = player.pos.x - c.x, dz = player.pos.z - c.z;
+    if (Math.abs(dx) > 3 || Math.abs(dz) > 3) continue;
+    const d = Math.hypot(dx, dz);
+    if (d < 1.9) {
+      if (c.mode === 0 && c.cur > 6) {
+        player.vy = 12; player.onGround = false; player.vel.x = Math.sin(c.yaw) * c.cur * 1.3; player.vel.z = Math.cos(c.yaw) * c.cur * 1.3;
+        addChaos(100, 'はねられた（軽傷）（無傷）（むしろ元気）'); shake = 0.6;
+      } else { player.pos.x = c.x + dx / (d || 1) * 1.9; player.pos.z = c.z + dz / (d || 1) * 1.9; }
+    }
+  }
+}
+
+// ---------- driving ----------
+const drive = { car: null, v: 0, vy: 0, lastLook: 0 };
+function nearestCar(maxD) {
+  let best = null, bd = maxD;
+  for (const c of cars) { if (c.mode === 2) continue; const d = Math.hypot(c.x - player.pos.x, c.z - player.pos.z); if (d < bd) { bd = d; best = c; } }
+  return best;
+}
+function toggleCar() {
+  if (drive.car) {
+    const c = drive.car; drive.car = null; c.mode = 3; c.timer = 30;
+    player.pos.set(c.x + Math.cos(c.yaw) * 2.4, 0, c.z - Math.sin(c.yaw) * 2.4); player.vel.set(0, 0, 0); player.vy = 4; player.onGround = false;
+    toast('降りた');
+  } else {
+    const c = nearestCar(6);
+    if (!c) { toast('近くに車がない（概念としてはある）'); return; }
+    if (c.burnt) { c.burnt = false; carBody.setColorAt(c.i, c.color); carBody.instanceColor.needsUpdate = true; }
+    c.mode = 1; c.rx = c.rz = 0; drive.car = c; drive.v = 0; drive.vy = 0;
+    whoosh(); toast('乗った（屋根に）');
+  }
+  $('tCar').classList.toggle('on', !!drive.car);
+}
+function driveCar(dt, ix, iz, dash) {
+  const c = drive.car;
+  const maxV = (dash ? 56 : 36) * world.speedMul;
+  if (iz > 0) drive.v += 22 * iz * dt * (dash ? 1.6 : 1);
+  else if (iz < 0) drive.v += 34 * iz * dt;
+  else drive.v -= drive.v * Math.min(1, dt * 0.7);
+  drive.v = Math.max(-16, Math.min(maxV, drive.v));
+  c.yaw -= ix * dt * 2.4 * Math.max(-1, Math.min(1, drive.v / 9));
+  const sx = Math.sin(c.yaw), sz = Math.cos(c.yaw);
+  c.x += sx * drive.v * dt; c.z += sz * drive.v * dt;
+  // hop
+  if (jumpReq && c.y <= 0.01) drive.vy = 11;
+  jumpReq = false;
+  drive.vy -= world.grav * dt; c.y += drive.vy * dt; if (c.y <= 0) { c.y = 0; drive.vy = 0; }
+  // buildings: ram them
+  _cp.set(c.x, c.y, c.z); const bx = c.x, bz = c.z;
+  pushOut(_cp, 1.7);
+  if (Math.abs(_cp.x - bx) + Math.abs(_cp.z - bz) > 0.001) {
+    const hr = rectAt(bx + sx * 2.2 * Math.sign(drive.v || 1), c.y + 0.5, bz + sz * 2.2 * Math.sign(drive.v || 1), 1.2);
+    const sp = Math.abs(drive.v);
+    if (sp > 7) { if (hr) damage(hr, sp * 1.3); shake = Math.max(shake, sp / 60); rumble(Math.min(0.5, sp / 80)); drive.v *= -0.3; }
+    c.x = _cp.x; c.z = _cp.z;
+  }
+  c.x = Math.max(-HALF + 2, Math.min(HALF - 2, c.x)); c.z = Math.max(-HALF + 2, Math.min(HALF - 2, c.z));
+  // other cars: launch them
+  const sp = Math.abs(drive.v);
+  for (const o of cars) {
+    if (o === c || o.mode === 2) continue;
+    const dx = o.x - c.x, dz = o.z - c.z;
+    if (Math.abs(dx) < 3.4 && Math.abs(dz) < 3.4 && Math.hypot(dx, dz) < 3.2 && Math.abs(o.y - c.y) < 2) {
+      if (sp > 5) { explodeCar(o, sx * drive.v * 0.9, sz * drive.v * 0.9, sp < 20); drive.v *= 0.8; shake = Math.max(shake, 0.3); }
+      else { const d = Math.hypot(dx, dz) || 1; c.x = o.x - dx / d * 3.2; c.z = o.z - dz / d * 3.2; }
+    }
+  }
+  // residents: bowling
+  if (sp > 3) for (const n of npcs) {
+    if (n.st !== 0) continue;
+    const dx = n.x - c.x, dz = n.z - c.z;
+    if (Math.abs(dx) < 3 && Math.abs(dz) < 3 && Math.hypot(dx, dz) < 1.6 + 0.5 * n.sc && n.y - c.y < 2.5) flingNpc(n, sx * drive.v * 0.7 + rr2(-4, 4), 6 + sp * 0.35, sz * drive.v * 0.7 + rr2(-4, 4));
+  }
+  // player rides on the roof
+  player.pos.set(c.x, c.y + 1.62, c.z); player.vel.set(0, 0, 0); player.vy = 0; player.onGround = true;
+  player.facing = c.yaw;
+  // camera swings behind the car unless the player is looking around
+  if (look.id === null && sp > 2 && clock.elapsedTime - drive.lastLook > 1.2) {
+    const want = c.yaw + Math.PI + (drive.v < 0 ? Math.PI : 0);
+    camYaw += Math.atan2(Math.sin(want - camYaw), Math.cos(want - camYaw)) * Math.min(1, dt * 3);
+  }
+}

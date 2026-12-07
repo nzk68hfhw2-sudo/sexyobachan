@@ -67,6 +67,20 @@ button{font:inherit;cursor:pointer}
 #weapons button i{display:block;font-style:normal;font-weight:900;color:#ffd75e;font-size:12px}
 #weapons button.on{background:#ffab3d;color:#2a1a08}#weapons button.on i{color:#2a1a08}
 @media (max-width:760px){#weapons{bottom:auto;top:max(170px,calc(env(safe-area-inset-top) + 160px));left:max(8px,env(safe-area-inset-left));transform:none;flex-direction:column;max-width:none;overflow:visible;gap:3px}#weapons button{min-height:30px;padding:2px 7px;font-size:10px}#weapons button i{display:inline;margin-right:4px}}
+#ticker{position:absolute;left:0;right:0;top:0;height:24px;overflow:hidden;background:rgba(0,0,0,.55);font-size:12.5px;line-height:24px;white-space:nowrap;color:#ffe9a8}
+#tickerTxt{display:inline-block;padding-left:100%;animation:tick 55s linear infinite}
+@keyframes tick{to{transform:translateX(-100%)}}
+#hud .tl{top:calc(max(14px,env(safe-area-inset-top)) + 22px)}#mini{top:calc(max(14px,env(safe-area-inset-top)) + 22px)}#btnRow{top:calc(max(14px,env(safe-area-inset-top)) + 182px)}
+#chaos{color:#ff8ad0;font-weight:900}#rank{color:#9ff8ff;font-weight:800}#hudEvent{color:#ffcf4a;font-weight:800}
+.small{font-size:11.5px;opacity:.8}
+#eventBanner{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%) scale(.6) rotate(-3deg);opacity:0;transition:all .35s cubic-bezier(.2,1.6,.4,1);text-align:center;pointer-events:none;width:92vw}
+#eventBanner.on{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-3deg)}
+#eventBanner b{display:block;font-size:clamp(24px,5.4vw,52px);font-weight:900;color:#fff;-webkit-text-stroke:2px #ff2a8a;paint-order:stroke fill;text-shadow:4px 4px 0 #2a0a40,0 0 30px rgba(255,60,160,.8)}
+#eventBanner span{display:inline-block;margin-top:6px;font-size:clamp(13px,2.4vw,20px);background:#ffe14a;color:#1a0a20;padding:3px 12px;font-weight:800;transform:rotate(2deg)}
+#bubbles{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.bub{position:absolute;left:0;top:0;display:none;max-width:210px;background:#fff;color:#16101f;font-size:12.5px;font-weight:700;line-height:1.35;padding:5px 9px;border-radius:12px;border:2px solid #16101f;white-space:normal;text-align:center;will-change:transform}
+.bub::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-top-color:#16101f;border-bottom:0}
+#tbtns{flex-wrap:wrap;justify-content:flex-end;max-width:190px}#tbtns button{width:68px;height:68px}
 /* big map */
 #bigmap{position:fixed;inset:0;z-index:45;background:rgba(10,8,20,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
 #bigmap canvas{max-width:min(92vw,80vh);max-height:min(92vw,80vh);width:100%;aspect-ratio:1;border-radius:14px;cursor:crosshair;touch-action:none}
@@ -108,18 +122,21 @@ button{font:inherit;cursor:pointer}
   <button id="startBtn">ゲームスタート</button>
 </div>
 
+<div id="bubbles"></div>
 <div id="hud" class="hide">
+  <div id="ticker"><span id="tickerTxt"></span></div>
+  <div id="eventBanner"></div>
   <div id="weapons"></div>
-  <div class="tl glass"><b id="hudName">PLAYER</b><br><span id="hudArea">セントラルプラザ</span> ・ <span id="hudSpeed">0</span> km/h<br><span id="stars">★ 0 / 0</span></div>
+  <div class="tl glass"><b id="hudName">PLAYER</b><br><span id="hudArea">セントラルプラザ</span> ・ <span id="hudSpeed">0</span> km/h<br><span id="stars">★ 0 / 0</span><br><span id="chaos">カオス度 0</span> ・ <span id="rank">まだ人間</span><br><span class="small" id="hudStat"></span><br><span class="small" id="hudBest"></span><br><span id="hudEvent"></span></div>
   <canvas id="mini" width="300" height="300"></canvas>
   <div id="btnRow">
     <button class="pill" id="btnMap">マップ / ワープ (M)</button>
     <button class="pill" id="btnBgm">BGM ON</button>
   </div>
-  <div id="help" class="glass">WASD / 矢印：移動（走る）　Shift：ダッシュ<br>Space：ジャンプ　右ドラッグ：カメラ　ホイール：ズーム<br>左クリック/F：撃つ　1〜0：銃を切替（10種）　M：マップ</div>
+  <div id="help" class="glass">WASD / 矢印：移動（走る）　Shift：ダッシュ<br>Space：ジャンプ　右ドラッグ：カメラ　ホイール：ズーム<br>左クリック/F：撃つ　1〜0：銃切替　E：車に乗る/降りる　M：マップ</div>
   <div id="toast"></div>
   <div id="joy" class="hide"><i></i></div>
-  <div id="tbtns" class="hide"><button id="tFire">FIRE</button><button id="tDash">DASH</button><button id="tJump">JUMP</button></div>
+  <div id="tbtns" class="hide"><button id="tCar">乗る</button><button id="tFire">FIRE</button><button id="tDash">DASH</button><button id="tJump">JUMP</button></div>
 </div>
 
 <div id="bigmap" class="hide">

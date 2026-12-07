@@ -1,3 +1,4 @@
 deliver/*.zip
 node_modules/
 city/node_modules
+city/.build
