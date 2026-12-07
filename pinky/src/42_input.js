@@ -153,7 +153,7 @@ function updateNailNav() {
 function faceView() {
   if (!GAME.rig) return;
   var hp = GAME.rig.head.getWorldPosition(V3());
-  camSet({ tgt: hp.clone().add(V3(0, -0.03, 0)), dir: [0, 0.06, 1], dist: 0.62, fov: 30, speed: 3, mode: 'face' });
+  camSet({ tgt: hp.clone().add(V3(0, -0.05, 0)), dir: [0, 0.08, 1], dist: 1.05, fov: 30, speed: 3, mode: 'face' });
   FX.focus = [0.5, 0.45, 0.3, 0.3];
   INPUT.focus = -1; updateNailNav();
   if (typeof onViewChanged === 'function') onViewChanged('face');

@@ -4590,7 +4590,7 @@ function updateNailNav() {
 function faceView() {
   if (!GAME.rig) return;
   var hp = GAME.rig.head.getWorldPosition(V3());
-  camSet({ tgt: hp.clone().add(V3(0, -0.03, 0)), dir: [0, 0.06, 1], dist: 0.62, fov: 30, speed: 3, mode: 'face' });
+  camSet({ tgt: hp.clone().add(V3(0, -0.05, 0)), dir: [0, 0.08, 1], dist: 1.05, fov: 30, speed: 3, mode: 'face' });
   FX.focus = [0.5, 0.45, 0.3, 0.3];
   INPUT.focus = -1; updateNailNav();
   if (typeof onViewChanged === 'function') onViewChanged('face');
@@ -6023,7 +6023,8 @@ async function lateVisitor(tok) {
 function die(img) {
   if (BIZ.dying || !BIZ.active) return; BIZ.dying = true;
   var tok = ++BIZ.tok; cancelTimers('biz');
-  INPUT.locked = true; if (PAINT.stroke) strokeCancel(); clearSubs(); clearNotice(); leaveLook();
+  INPUT.locked = true; if (PAINT.stroke) strokeCancel(); clearSubs(); clearNotice(); leaveLook(); clearOverlays();
+  showHUD(false); setOrderCard(null); updateNailNav();
   jumpscare(img).then(gameOver);
 }
 function jumpscare(n) {
@@ -6158,11 +6159,11 @@ function placeHandInWorld(hand, mirror) {
 }
 function tick(now) {
   if (!LOOP.still) requestAnimationFrame(tick);
-  var t = now / 1000, dt = Math.min(0.05, Math.max(0.001, t - (LOOP.last || t)));
+  var t = now / 1000, raw = Math.min(0.5, Math.max(0.001, t - (LOOP.last || t))), dt = Math.min(0.05, raw);
   LOOP.last = t; GAME.t += dt; GAME.dt = dt;
   LOOP.fpsAcc += dt; LOOP.fpsN++; if (LOOP.fpsAcc > 1) { LOOP.fps = LOOP.fpsN / LOOP.fpsAcc; LOOP.fpsAcc = 0; LOOP.fpsN = 0; }
   try {
-    updateTimers(dt);
+    updateTimers(raw);
     if (typeof gameUpdate === 'function') gameUpdate(dt, GAME.t);
     updateDrops(dt);
     updateRoom(dt, GAME.t);

@@ -499,7 +499,8 @@ async function lateVisitor(tok) {
 function die(img) {
   if (BIZ.dying || !BIZ.active) return; BIZ.dying = true;
   var tok = ++BIZ.tok; cancelTimers('biz');
-  INPUT.locked = true; if (PAINT.stroke) strokeCancel(); clearSubs(); clearNotice(); leaveLook();
+  INPUT.locked = true; if (PAINT.stroke) strokeCancel(); clearSubs(); clearNotice(); leaveLook(); clearOverlays();
+  showHUD(false); setOrderCard(null); updateNailNav();
   jumpscare(img).then(gameOver);
 }
 function jumpscare(n) {

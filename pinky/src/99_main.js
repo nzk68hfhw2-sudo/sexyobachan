@@ -12,11 +12,11 @@ function placeHandInWorld(hand, mirror) {
 }
 function tick(now) {
   if (!LOOP.still) requestAnimationFrame(tick);
-  var t = now / 1000, dt = Math.min(0.05, Math.max(0.001, t - (LOOP.last || t)));
+  var t = now / 1000, raw = Math.min(0.5, Math.max(0.001, t - (LOOP.last || t))), dt = Math.min(0.05, raw);
   LOOP.last = t; GAME.t += dt; GAME.dt = dt;
   LOOP.fpsAcc += dt; LOOP.fpsN++; if (LOOP.fpsAcc > 1) { LOOP.fps = LOOP.fpsN / LOOP.fpsAcc; LOOP.fpsAcc = 0; LOOP.fpsN = 0; }
   try {
-    updateTimers(dt);
+    updateTimers(raw);
     if (typeof gameUpdate === 'function') gameUpdate(dt, GAME.t);
     updateDrops(dt);
     updateRoom(dt, GAME.t);
