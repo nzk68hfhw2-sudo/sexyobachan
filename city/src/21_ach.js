@@ -35,6 +35,7 @@ const ACH = [
   ['t10', '定時で帰らない', '10分あそび続ける', () => playT >= 600],
   ['t30', 'この街に住んでいる', '30分あそび続ける', () => playT >= 1800],
 ];
+ACH.push(['np1', '鼓膜（概念）', '「声がでかい人」の叫びで吹き飛ばされる', () => world.shouted >= 1]);
 const achGot = new Set();
 try { for (const id of JSON.parse(localStorage.getItem('gc_ach') || '[]')) achGot.add(id); } catch (e) { /* ignore */ }
 const achQ = [];

@@ -10,7 +10,7 @@ const npcHead = new THREE.InstancedMesh(new THREE.BoxGeometry(0.36, 0.36, 0.36),
 const npcLimb = new THREE.InstancedMesh(new THREE.BoxGeometry(0.17, 0.72, 0.17).translate(0, -0.36, 0), npcMat(), NPC_N * 4);
 for (const m of [npcTorso, npcHead, npcLimb]) { m.frustumCulled = false; m.castShadow = true; scene.add(m); }
 // type: 0 walker 1 screamer 2 spinner 3 T-pose slider 4 giant 5 tiny 6 floater 7 follower 8 dancer 9 dogeza 10 moonwalker 11 vibrator
-const NPC_W = [0, 0, 0, 0, 0, 1, 1, 2, 3, 3, 4, 5, 5, 6, 7, 7, 8, 8, 9, 10, 11];
+const NPC_W = [0, 0, 0, 0, 0, 1, 1, 2, 3, 3, 4, 5, 5, 6, 7, 7, 8, 8, 9, 10, 11, 13, 13, 14, 14, 15, 16]; // 13 handstand 14 crab-walker 15 queue 16 shouter
 const SKIN = [0xf1c9a5, 0xe0ac7e, 0xc68642, 0x8d5524, 0xffe0bd, 0x7fd67f, 0x8fb8ff, 0xffffff, 0xff9ad5];
 const _nc = new THREE.Color();
 function spawnNpc(n, first) {
@@ -22,8 +22,10 @@ function spawnNpc(n, first) {
   }
   n.y = groundY(n.x, n.z);
   n.ty = forceCop || Math.random() < Math.min(5, Math.floor(world.heat || 0)) * 0.11 ? 12 : NPC_W[Math.floor(Math.random() * NPC_W.length)];
+  const pq = n.i > 0 ? npcs[n.i - 1] : null; // a queue grows behind whoever is already queueing
+  if (n.ty !== 12 && pq && pq.ty === 15 && pq.st === 0 && Math.random() < 0.7) { const qx = pq.x - Math.sin(pq.yaw) * 1.4, qz = pq.z - Math.cos(pq.yaw) * 1.4; if (!solidAt(qx, 1, qz, 0.5)) { n.ty = 15; n.x = qx; n.z = qz; n.y = groundY(qx, qz); } }
   n.sc = n.ty === 4 ? 2.6 + Math.random() * 2.6 : n.ty === 5 ? 0.3 + Math.random() * 0.2 : 0.85 + Math.random() * 0.35;
-  n.sp = [1.4, 6.5, 0, 3.2, 1.8, 4.5, 0.8, 2.6, 0, 0, 1.6, 0.5, 8.5][n.ty] * (0.8 + Math.random() * 0.5);
+  n.sp = [1.4, 6.5, 0, 3.2, 1.8, 4.5, 0.8, 2.6, 0, 0, 1.6, 0.5, 8.5, 1.7, 7, 2.3, 0][n.ty] * (0.8 + Math.random() * 0.5);
   n.yaw = Math.floor(Math.random() * 4) * Math.PI / 2; n.ph = Math.random() * 6; n.t = 1 + Math.random() * 5;
   n.st = 0; n.rx = 0; n.hs = Math.random() < 0.1 ? 6 + Math.random() * 10 : 0; n.hy = 0; n.hz = Math.random() < 0.08 ? 2.3 : 1;
   const i = n.i;
@@ -130,13 +132,25 @@ function updateNpcs(dt, t) {
           flingNpc(n, rr2(-5, 5), 12, rr2(-5, 5));
         }
       }
+      else if (ty === 13) { rx = Math.PI; yo = 1.9; aa = 3.1 + Math.sin(n.ph) * 0.5; ab = 3.1 - Math.sin(n.ph) * 0.5; } // walks on its hands
+      else if (ty === 14) { az = Math.PI / 2; } // faces you, travels sideways
+      else if (ty === 15) { // queues behind the previous resident, for nothing in particular
+        const q = i > 0 ? npcs[i - 1] : null;
+        if (q && q.ty === 15 && q.st === 0) { const qx = q.x - n.x, qz = q.z - n.z, qd = Math.hypot(qx, qz); if (qd < 45) { n.yaw = Math.atan2(qx, qz); n.t = 3; if (qd < 1.3 * n.sc * S + 0.2) mv = false; else if (qd > 3) sp = Math.max(sp, 6); } }
+        aa = ab = -1.5;
+      }
+      else if (ty === 16) { // stands there and is loud
+        mv = false; n.yaw = Math.atan2(dxp, dzp); n.ph += dt; const k = n.ph % 5.5;
+        if (k < 0.9) { aa = ab = 3.1; yo = 0.1 * Math.abs(Math.sin(k * 30)); if (!n.sh && dp < 32 && state === 'play') { n.sh = true; shout(n, dxp, dzp, dp); } } else n.sh = false;
+      }
       else if (ty === 1) { aa = 3.1 + Math.sin(t * 18 + i) * 0.5; ab = 3.1 - Math.sin(t * 18 + i) * 0.5; }
       if (mv && sp > 0) {
         const dir = ty === 10 ? -1 : 1;
-        const nx = n.x + Math.sin(n.yaw) * sp * dt * dir, nz = n.z + Math.cos(n.yaw) * sp * dt * dir;
+        const mo = ty === 14 ? Math.PI / 2 : 0;
+        const nx = n.x + Math.sin(n.yaw + mo) * sp * dt * dir, nz = n.z + Math.cos(n.yaw + mo) * sp * dt * dir;
         if (Math.abs(nx) > HALF - 3 || Math.abs(nz) > HALF - 3 || solidAt(nx, 1, nz, 0.4)) { n.yaw += Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2; if (solidAt(n.x, 1, n.z, 0)) flingNpc(n, rr2(-6, 6), 20, rr2(-6, 6)); }
         else { n.x = nx; n.z = nz; }
-        if (ty !== 3 && ty !== 6 && ty !== 12) { n.ph += dt * (3 + sp * 2.2); const sw = Math.min(1.1, 0.35 + sp * 0.12); la = Math.sin(n.ph) * sw; lb = -la; if (ty !== 1 && ty !== 7) { aa = -la * 0.8; ab = la * 0.8; } }
+        if (ty !== 3 && ty !== 6 && ty !== 12) { n.ph += dt * (3 + sp * 2.2); const sw = Math.min(1.1, 0.35 + sp * 0.12); la = Math.sin(n.ph) * sw; lb = -la; if (ty !== 1 && ty !== 7 && ty !== 13 && ty !== 15) { aa = -la * 0.8; ab = la * 0.8; } }
       }
       const gy = groundY(n.x, n.z); n.y += (gy - n.y) * Math.min(1, dt * 10);
       // sprinting player bowls residents over
@@ -157,6 +171,16 @@ function updateNpcs(dt, t) {
   if (npcColorDirty) { npcColorDirty = false; npcTorso.instanceColor.needsUpdate = npcHead.instanceColor.needsUpdate = npcLimb.instanceColor.needsUpdate = true; }
 }
 
+// ---------- the loud one ----------
+world.shouted = 0;
+const SHOUT_LINES = ['あああああ！！（主張）', 'こんにちは！！！！！', '聞こえますかーーー！！', '声が、でかい！！（自己紹介）', 'いま何時ですかーー！！（知ってる）', 'おなかすいたーー！！！', 'わたしはここにいまーーす！！'];
+function shout(n, dxp, dzp, dp) {
+  say(n, pickNow(SHOUT_LINES), 2.2); _p.set(n.x, n.y + 1.4, n.z); spark(_p, 4.5, 0xffe14a, 0.3); boing();
+  world.quiet = true;
+  for (const q of npcs) { if (q === n || q.st !== 0) continue; const dx = q.x - n.x, dz = q.z - n.z, d = Math.hypot(dx, dz); if (d < 5.5) flingNpc(q, dx / (d || 1) * 7, 6 + Math.random() * 4, dz / (d || 1) * 7); }
+  world.quiet = false;
+  if (dp < 5.5 && !drive.car && !ufo.ride && !tank.ride && Math.abs(player.pos.y - n.y) < 3) { player.vel.x += dxp / (dp || 1) * 12; player.vel.z += dzp / (dp || 1) * 12; player.vy = 7; player.onGround = false; world.shouted++; }
+}
 // ---------- speech bubbles ----------
 const bubbles = [];
 for (let k = 0; k < 6; k++) { const d = document.createElement('div'); d.className = 'bub'; $('bubbles').appendChild(d); bubbles.push({ el: d, n: null, t: 0 }); }

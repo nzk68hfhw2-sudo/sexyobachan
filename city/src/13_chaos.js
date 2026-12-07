@@ -81,7 +81,7 @@ function updateChaos(dt, t) {
   if (world.breath) { const s = 1 + Math.sin(t * 2.2) * 0.07; for (const m of cityMeshes) m.scale.y = s; }
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('eventBanner').classList.remove('on'); }
   if (state !== 'play') return;
-  updateMissions(dt); updateCrosshair(); updateHeat(dt); updateAch(dt); updateLife(dt); updateCombo(dt); updateLaw(dt);
+  updateMissions(dt); updateCrosshair(); updateHeat(dt); updateAch(dt); updateLife(dt); updateCombo(dt); updateLaw(dt); updateQueue(dt);
   if (curEvent) { eventLeft -= dt; if (eventLeft <= 0) { if (curEvent.off) curEvent.off(); curEvent = null; eventT = 20 + Math.random() * 18; $('hudEvent').textContent = ''; } }
   else { eventT -= dt; if (eventT <= 0) startEvent(); }
   tickT -= dt; if (tickT <= 0) { tickT = 45; setTicker(); }
