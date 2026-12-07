@@ -683,15 +683,20 @@ function animatePlayer(dt, speed, airborne, t) {
 let loaded = false, gateDone = false, state = 'gate';
 function setProgress(f) { const p = Math.round(f * 100); $('loadBar').style.width = p + '%'; $('loadTxt').textContent = p >= 100 ? '準備OK！' : `読み込み中… ${p}%`; }
 setProgress(0.05);
-new GLTFLoader().load('assets/player.glb', (gltf) => {
+function loadModel(urls) {
+  new GLTFLoader().load(urls[0], onModel, (e) => { if (e.total) setProgress(0.05 + 0.9 * e.loaded / e.total); }, (err) => {
+    if (urls.length > 1) return loadModel(urls.slice(1));
+    console.error(err); player.rig = fallbackModel(); player.rig.mesh.position.y = 0.9; player.group.add(player.rig.mesh); onLoaded();
+  });
+}
+loadModel(['assets/player.glb', 'assets/player.json']);
+function onModel(gltf) {
   let src = null; gltf.scene.traverse((o) => { if (o.isMesh && !src) src = o; });
   try { player.rig = autoRig(src); } catch (e) { console.error(e); player.rig = fallbackModel(); }
   player.rig.mesh.position.y = 0.952;
   player.group.add(player.rig.mesh);
   onLoaded();
-}, (e) => { if (e.total) setProgress(0.05 + 0.9 * e.loaded / e.total); }, (err) => {
-  console.error(err); player.rig = fallbackModel(); player.rig.mesh.position.y = 0.9; player.group.add(player.rig.mesh); onLoaded();
-});
+}
 function onLoaded() {
   loaded = true; setProgress(1);
   const b = $('loginBtn'); b.disabled = false; b.textContent = 'ログイン';
