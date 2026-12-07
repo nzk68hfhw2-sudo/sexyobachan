@@ -31,7 +31,7 @@ let rankIdx = 0, best = 0;
 try { best = +localStorage.getItem('gc_best') || 0; } catch (e) { /* ignore */ }
 function addChaos(pts, msg) {
   const hit = !world.quiet && pts >= 25;
-  pts *= life.mul; // denpa level, carried across reloads
+  pts *= life.mul * law.mul; // denpa level (carried across reloads) and the law of the day
   if (world.quiet) { pts *= 0.2; msg = null; } // disasters wreck things without handing out much score
   else { if (tod.cur === 1) pts *= 1.5; if (world.fri) pts *= 2; } // night shift allowance, and Friday
   if (hit) pts *= comboHit();
@@ -57,14 +57,14 @@ function carRain(n) {
   }
 }
 const EVENTS = [
-  { n: '重力さんが有給を取りました', s: 'ジャンプが軽い。命も軽い。', d: 18, on() { world.grav = 5; }, off() { world.grav = 26; } },
+  { n: '重力さんが有給を取りました', s: 'ジャンプが軽い。命も軽い。', d: 18, on() { world.grav = 5; }, off() { world.grav = base.grav; } },
   { n: '本日の天気：くるま', s: '傘（鉄板）をご用意ください', d: 12, on() { carRain(36); } },
-  { n: '住人が成長期に入りました', s: 'でかい。こわい。でかい。', d: 16, on() { world.npcScale = 3; }, off() { world.npcScale = 1; } },
+  { n: '住人が成長期に入りました', s: 'でかい。こわい。でかい。', d: 16, on() { world.npcScale = 3; }, off() { world.npcScale = base.npcScale; } },
   { n: '全住人があなたに用があります', s: 'ご用件は「見つめる」です', d: 16, on() { world.follow = true; }, off() { world.follow = false; } },
   { n: '強制ダンスタイム', s: '踊れ。理由はない。', d: 14, on() { world.dance = true; }, off() { world.dance = false; } },
   { n: '街が呼吸をはじめました', s: 'すー……はー……（ビル）', d: 16, on() { world.breath = 1; }, off() { world.breath = 0; for (const m of cityMeshes) m.scale.y = 1; } },
   { n: '空の色を間違えました', s: '担当者は現在ソーセージです', d: 20, on() { const p = pickNow([[0x063b2a, 0x39d98a, 0xf5ff7a], [0x3a0030, 0xff3fa4, 0x7ae9ff], [0x000000, 0x5a0000, 0xff2a2a], [0xffffff, 0xffe27a, 0x7ad0ff]]); world.skyHold = true; setSky(p[0], p[1], p[2]); }, off() { world.skyHold = false; } }, // the time-of-day cycle eases the sky back
-  { n: 'あなたの足が本気を出しました', s: '時速がおかしい', d: 14, on() { world.speedMul = 2.8; }, off() { world.speedMul = 1; } },
+  { n: 'あなたの足が本気を出しました', s: '時速がおかしい', d: 14, on() { world.speedMul = 2.8; }, off() { world.speedMul = base.speedMul; } },
   { n: '住人が一斉に離陸します', s: 'シートベルトをお締めください', d: 6, on() { for (const n of npcs) if (n.st === 0) { n.st = 1; n.vx = rr2(-3, 3); n.vz = rr2(-3, 3); n.vy = 14 + Math.random() * 16; n.wx = rr2(-8, 8); n.b = 2; } boing(); } },
   { n: 'ビルが自主的に退職します', s: 'お世話になりました（轟音）', d: 8, on() { let k = 0; forRectsNear(player.pos.x, player.pos.z, (r) => { if (k < 5 && !r.tower && Math.random() < 0.5) { hurtList.push(r, 99999); k++; } }); while (hurtList.length) { const dm = hurtList.pop(), r = hurtList.pop(); damage(r, dm); } } },
 ];
@@ -81,7 +81,7 @@ function updateChaos(dt, t) {
   if (world.breath) { const s = 1 + Math.sin(t * 2.2) * 0.07; for (const m of cityMeshes) m.scale.y = s; }
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('eventBanner').classList.remove('on'); }
   if (state !== 'play') return;
-  updateMissions(dt); updateCrosshair(); updateHeat(dt); updateAch(dt); updateLife(dt); updateCombo(dt);
+  updateMissions(dt); updateCrosshair(); updateHeat(dt); updateAch(dt); updateLife(dt); updateCombo(dt); updateLaw(dt);
   if (curEvent) { eventLeft -= dt; if (eventLeft <= 0) { if (curEvent.off) curEvent.off(); curEvent = null; eventT = 20 + Math.random() * 18; $('hudEvent').textContent = ''; } }
   else { eventT -= dt; if (eventT <= 0) startEvent(); }
   tickT -= dt; if (tickT <= 0) { tickT = 45; setTicker(); }

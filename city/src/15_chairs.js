@@ -63,7 +63,7 @@ function updateChairs(dt, t) {
   if (chairChat <= 0 && state === 'play') { chairChat = 4 + Math.random() * 5; const c = chairs[Math.floor(Math.random() * CH_N)]; if (c.st === 0 && Math.hypot(px - c.x, pz - c.z) < 30) say(c, pickNow(CHAIR_LINES), 3); }
 }
 EVENTS.push(
-  { n: 'イスのひとが育ちました', s: '座高が、ビル', d: 16, on() { chairScale = 3.2; }, off() { chairScale = 1; } },
+  { n: 'イスのひとが育ちました', s: '座高が、ビル', d: 16, on() { chairScale = 3.2; }, off() { chairScale = base.chair; } },
   { n: '警察（概念）が本気を出しました', s: '全員T字で来ます', d: 18, on() { world.heat = 6; }, off() {} },
 );
 // ---------- heat / wanted level ----------

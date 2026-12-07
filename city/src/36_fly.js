@@ -8,7 +8,8 @@ function kiaiStep(dt) { // on foot only, called from the movement code right aft
   kiai.on = want;
   if (want) {
     player.vy = Math.min(11, player.vy + (world.grav + 18) * dt);
-    kiai.fuel -= dt / 4.5; world.kiaiT += dt;
+    if (!law.kiai) kiai.fuel -= dt / 4.5;
+    world.kiaiT += dt;
     if (!kiai.hinted) { kiai.hinted = true; toast('気合いで浮いています（JUMP長押し）'); }
     kiai.fx -= dt;
     if (kiai.fx <= 0) { kiai.fx = 0.07; _cp.set(player.pos.x + rr2(-0.3, 0.3), player.pos.y - 0.1, player.pos.z + rr2(-0.3, 0.3)); spark(_cp, 0.45, 0x9ff8ff, 0.22); }

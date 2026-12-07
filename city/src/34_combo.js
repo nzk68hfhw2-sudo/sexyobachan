@@ -6,7 +6,7 @@ const COMBO_TIERS = [[5, 'やや連鎖'], [10, '連鎖（故意）'], [20, 'や�
 const combo = { n: 0, t: 0, tier: -1, pulse: 0, ann: null };
 const comboMul = () => 1 + Math.min(combo.n, 100) * 0.02;
 function comboHit() { // called from addChaos for every real hit; returns the multiplier
-  combo.n++; combo.t = 2.6; combo.pulse = 1;
+  combo.n++; combo.t = law.combo; combo.pulse = 1;
   if (combo.n > world.comboMax) world.comboMax = combo.n;
   let k = -1; for (let i = 0; i < COMBO_TIERS.length; i++) if (combo.n >= COMBO_TIERS[i][0]) k = i;
   if (k > combo.tier) { combo.tier = k; combo.ann = COMBO_TIERS[k]; }

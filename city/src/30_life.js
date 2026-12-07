@@ -13,7 +13,7 @@ function saveLife() { try { localStorage.setItem('gc_life', JSON.stringify({ cha
 addEventListener('pagehide', saveLife);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveLife(); });
 function lifeText() {
-  return `電波Lv.${life.lv}「${lvName(life.lv)}」カオス倍率 ×${life.mul.toFixed(2)} ／ 累計：カオス ${Math.floor(life.chaos).toLocaleString()} ・ 崩壊 ${life.destroyed.toLocaleString()} 棟 ・ ふっとばし ${life.flung.toLocaleString()} 人 ・ 金 ${life.kin} 個 ・ ${Math.floor(life.sec / 60)} 分 ・ 来訪 ${life.runs} 回`;
+  return `電波Lv.${life.lv}「${lvName(life.lv)}」カオス倍率 ×${life.mul.toFixed(2)} ／ 累計：カオス ${Math.floor(life.chaos).toLocaleString()} ・ 崩壊 ${life.destroyed.toLocaleString()} 棟 ・ ふっとばし ${life.flung.toLocaleString()} 人 ・ 金 ${life.kin} 個 ・ ${Math.floor(life.sec / 60)} 分 ・ 来訪 ${life.runs} 回 ／ 本日の法則：${LAWS[law.k][0]}`;
 }
 const FW_COL = [0xff4ad0, 0x4affc0, 0xffe14a, 0x7ab8ff, 0xff7a3a];
 function firework() { // a burst in front of the camera, low enough to actually be on screen

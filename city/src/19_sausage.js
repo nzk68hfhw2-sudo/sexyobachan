@@ -141,7 +141,7 @@ EVENTS.push({ n: 'ソーセージの大移動', s: '元・走る人たちが通�
     for (const s of sausages) { if (s === sgRide) continue; s.st = 0; s.rx = 0; s.t = 0; s.y = 0; s.x = Math.max(-HALF + 4, Math.min(HALF - 4, player.pos.x + Math.cos(a) * 95 + rr2(-16, 16))); s.z = Math.max(-HALF + 4, Math.min(HALF - 4, player.pos.z + Math.sin(a) * 95 + rr2(-16, 16))); }
     rumble(0.6);
   },
-  off() { sgStampede = false; sgScale = 1; for (const s of sausages) if (s.st === 0 && solidAt(s.x, 1, s.z, 0.3)) spawnSausage(s, false); } });
+  off() { sgStampede = false; sgScale = base.sg; for (const s of sausages) if (s.st === 0 && solidAt(s.x, 1, s.z, 0.3)) spawnSausage(s, false); } });
 
 // ---------- the moon ----------
 const MOON_LINES = ['月「近くで見たいって言ったよね？」', '月「さみしかったので来ました」', '月「うさぎは解雇しました」', '月「重力？　あれは私の趣味」', '月「この街、丸くないね。直すね」', '月「満ちたり欠けたり、情緒が」', '月「見てるよ。ずっと見てたよ」'];
