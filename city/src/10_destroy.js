@@ -171,6 +171,7 @@ function blast(x, y, z, R, dmg, quiet) {
     if (boss.on && Math.hypot(boss.x - x, boss.z - z) < R + 8) hurtBoss(dmg * 0.7);
     if (day.on && Math.hypot(day.x - x, day.z - z) < R + 8 && Math.abs(day.y - y) < R + 8) hurtDay(dmg * 0.7);
     if (dl.on && Math.hypot(dl.x - x, dl.z - z) < R + 7 && Math.abs(dl.y - y) < R + 6) hurtDl(dmg * 0.7);
+    if (bucho.on && Math.hypot(bucho.x - x, bucho.z - z) < R + 9 && Math.abs(bucho.y + 11 - y) < R + 13) hurtBig(dmg * 0.7);
     forRectsNear(x, z, (r) => {
       const cx = Math.max(r.x0, Math.min(x, r.x1)), cz = Math.max(r.z0, Math.min(z, r.z1)), d = Math.hypot(x - cx, z - cz);
       if (d < R && y < r.h + R) hurtList.push(r, dmg * (1 - d / R * 0.6));
