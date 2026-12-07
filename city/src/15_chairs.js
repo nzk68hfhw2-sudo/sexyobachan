@@ -39,6 +39,7 @@ function updateChairs(dt, t) {
     const c = chairs[k];
     if (c.st === 1) {
       c.vy -= world.grav * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; c.rx += c.wx * dt; c.rz += c.wz * dt;
+      if (c.bomb) chairBomb(c, dt);
       if (c.y <= 0 && c.vy < 0) { c.y = 0; if (c.vy < -6) { c.vy *= -0.4; c.vx *= 0.6; c.vz *= 0.6; } else { c.st = 2; c.t = 2; } }
     } else if (c.st === 2) {
       c.t -= dt; c.rx *= 0.9; c.rz *= 0.9; if (c.t <= 0) { c.st = 0; c.rx = c.rz = 0; }
