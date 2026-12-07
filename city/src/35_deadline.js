@@ -27,7 +27,7 @@ function drawDl() {
 function spawnDl() {
   const a = camYaw + Math.PI + rr2(-0.7, 0.7); // from where you are looking, so you see it coming
   dl.x = player.pos.x + Math.sin(a) * 90; dl.z = player.pos.z + Math.cos(a) * 90; dl.y = player.pos.y + 8;
-  dl.on = true; dl.dying = 0; dl.tm = 45; dl.max = dl.hp = 1100 * Math.pow(1.35, world.dlGen); dl.step = 0.8; dl.lastS = -1; dl.talk = 2;
+  dl.on = true; dl.dying = 0; dl.tm = 45; dl.max = dl.hp = 500 * Math.pow(1.35, world.dlGen); dl.step = 0.8; dl.lastS = -1; dl.talk = 2;
   dl.m.visible = true; dl.m.scale.setScalar(1); dl.m.rotation.set(0, 0, 0); dl.bar.style.display = 'block';
   banner('納期が来ます', '撃つと延期できます。0になると納品されます'); rumble(0.5);
 }
@@ -48,7 +48,7 @@ function hurtDl(dmg) {
 }
 function hitDl(q, dmg) {
   if (!dl.on || dl.dying || Math.abs(q.y - dl.y) > 4.4 || Math.hypot(q.x - dl.x, q.z - dl.z) > 6.8) return false;
-  hurtDl(Math.max(1, dmg)); return true;
+  hurtDl(Math.max(1, dmg) * 1.5); return true;
 }
 function deliverDl() {
   const px = player.pos.x, pz = player.pos.z;

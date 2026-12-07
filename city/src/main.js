@@ -1016,6 +1016,7 @@ function step() {
     if (jumpReq && player.onGround) { player.vy = (dash ? 11 : 9) * (sgRide ? 1.6 : 1) * (1 + (giantS - 1) * 0.25); player.onGround = false; }
     jumpReq = false;
     player.vy -= world.grav * dt;
+    kiaiStep(dt);
     player.pos.x += player.vel.x * dt; player.pos.z += player.vel.z * dt; player.pos.y += player.vy * dt;
     pushOut(player.pos, 0.42);
     playerVsCars();

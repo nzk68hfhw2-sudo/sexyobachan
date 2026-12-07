@@ -41,7 +41,7 @@ button{font:inherit;cursor:pointer}
 #hud{position:fixed;inset:0;z-index:30;pointer-events:none}
 #hud .tl{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));padding:10px 14px;font-size:14px;line-height:1.5}
 #hud .tl b{font-size:16px}
-#stars{color:#ffd75e;font-weight:800}#hudCombo{display:inline-block;margin-left:6px;color:#ff9a3a;font-weight:900;transform-origin:left center}
+#stars{color:#ffd75e;font-weight:800}#hudKiai{margin-left:6px;color:#9ff8ff;font-weight:800;font-size:.9em}#hudCombo{display:inline-block;margin-left:6px;color:#ff9a3a;font-weight:900;transform-origin:left center}
 #mini{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));width:150px;height:150px;border-radius:50%;border:2px solid rgba(255,255,255,.5);pointer-events:auto;cursor:pointer;background:#222}
 #btnRow{position:absolute;right:max(14px,env(safe-area-inset-right));top:calc(max(14px,env(safe-area-inset-top)) + 160px);display:flex;flex-direction:column;gap:8px;pointer-events:auto;align-items:flex-end}
 .pill{border:1px solid rgba(255,255,255,.25);background:rgba(18,13,31,.6);color:#fff;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;min-height:36px}
@@ -175,14 +175,14 @@ button{font:inherit;cursor:pointer}
   <div id="bossBar"></div>
   <div id="cross"></div>
   <div id="weapons"></div>
-  <div class="tl glass"><b id="hudName">PLAYER</b><br><span id="hudArea">セントラルプラザ</span> ・ <span id="hudSpeed">0</span> km/h ・ <span id="hudTod">夕方</span><br><span id="stars">★ 0 / 0</span> <span id="hudCombo"></span><br><span id="chaos">カオス度 0</span> ・ <span id="rank">まだ人間</span><br><span class="small" id="hudStat"></span><br><span class="small" id="hudBest"></span><br><span id="wanted"></span><br><span id="hudEvent"></span></div>
+  <div class="tl glass"><b id="hudName">PLAYER</b><br><span id="hudArea">セントラルプラザ</span> ・ <span id="hudSpeed">0</span> km/h ・ <span id="hudTod">夕方</span><br><span id="stars">★ 0 / 0</span> <span id="hudCombo"></span><span id="hudKiai"></span><br><span id="chaos">カオス度 0</span> ・ <span id="rank">まだ人間</span><br><span class="small" id="hudStat"></span><br><span class="small" id="hudBest"></span><br><span id="wanted"></span><br><span id="hudEvent"></span></div>
   <canvas id="mini" width="300" height="300"></canvas>
   <div id="btnRow">
     <button class="pill" id="btnMap">マップ / ワープ (M)</button>
     <button class="pill" id="btnBgm">BGM ON</button>
     <button class="pill" id="btnAch">実績</button>
   </div>
-  <div id="help" class="glass">WASD / 矢印：移動（走る）　Shift：ダッシュ<br>Space：ジャンプ　右ドラッグ：カメラ　ホイール：ズーム<br>左クリック/F：撃つ　1〜0・R/T：銃切替　E：車・戦車・UFO・ソーセージに乗る/降りる（何もなければUFOを呼ぶ）　M：マップ　B：実績</div>
+  <div id="help" class="glass">WASD / 矢印：移動（走る）　Shift：ダッシュ<br>Space：ジャンプ（空中で長押し：気合いで浮く）　右ドラッグ：カメラ　ホイール：ズーム<br>左クリック/F：撃つ　1〜0・R/T：銃切替　E：車・戦車・UFO・ソーセージに乗る/降りる（何もなければUFOを呼ぶ）　M：マップ　B：実績</div>
   <div id="toast"></div>
   <div id="joy" class="hide"><i></i></div>
   <div id="tbtns" class="hide"><button id="tCar">乗る</button><button id="tFire">FIRE</button><button id="tDash">DASH</button><button id="tJump">JUMP</button></div>

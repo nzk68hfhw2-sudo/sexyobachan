@@ -77,7 +77,7 @@ function startEvent(k) {
 }
 let hud2T = 0, tickT = 0;
 function updateChaos(dt, t) {
-  updateCollapse(dt); updateDebris(dt); updateNpcs(dt, t); updateChairs(dt, t); updateHoles(dt, t); updateMeteors(dt); updateBoss(dt, t); updateUfo(dt, t); updateSausages(dt, t); updateMoon(dt, t); updateHand(dt, t); updateWave(dt, t); updateTod(dt); updateDay(dt, t); updateGiant(dt); updateTank(dt, t); updateRain(dt, t); updateTilt(dt); updateDl(dt, t); updateVoice(dt); updateBubbles(dt);
+  updateCollapse(dt); updateDebris(dt); updateNpcs(dt, t); updateChairs(dt, t); updateHoles(dt, t); updateMeteors(dt); updateBoss(dt, t); updateUfo(dt, t); updateSausages(dt, t); updateMoon(dt, t); updateHand(dt, t); updateWave(dt, t); updateTod(dt); updateDay(dt, t); updateGiant(dt); updateTank(dt, t); updateRain(dt, t); updateTilt(dt); updateDl(dt, t); updateUdon(dt, t); updateVoice(dt); updateBubbles(dt);
   if (world.breath) { const s = 1 + Math.sin(t * 2.2) * 0.07; for (const m of cityMeshes) m.scale.y = s; }
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('eventBanner').classList.remove('on'); }
   if (state !== 'play') return;
@@ -94,7 +94,7 @@ function updateChaos(dt, t) {
     if (world.chaos > best) { best = world.chaos; try { localStorage.setItem('gc_best', String(Math.floor(best))); } catch (e) { /* ignore */ } }
     $('hudBest').textContent = `最高 ${Math.floor(best).toLocaleString()} ・ 電波Lv.${life.lv}`;
     $('tCar').textContent = drive.car || ufo.ride || sgRide || tank.ride ? '降りる' : '乗る';
-    updateTouchUi();
+    updateTouchUi(); updateKiaiHud();
   }
 }
 $('tCar').addEventListener('pointerdown', (e) => { e.stopPropagation(); if (state === 'play') toggleCar(); });
