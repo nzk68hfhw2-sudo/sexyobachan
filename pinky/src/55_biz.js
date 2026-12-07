@@ -200,7 +200,7 @@ function startDay(day) {
   if (AUD.ready) { SFX.loop('rain', 0.4); SFX.stopLoop('drone'); }
   ROOM.window && (ROOM.window.mat.uniforms.uRain.value = 1);
   MUSIC.play('salon_a');
-  dayIntro(day).then(function () { return runDay(day, tok); }).catch(function (e) { if (e !== 'abort') console.error(e); });
+  guideOnce().then(function () { return dayIntro(day); }).then(function () { return runDay(day, tok); }).catch(function (e) { if (e !== 'abort') console.error(e); });
 }
 function dayIntro(day) {
   return new Promise(function (res) {

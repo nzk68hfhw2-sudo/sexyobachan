@@ -65,7 +65,7 @@ function startSession(o) {
   GAME.hands = S.hands; GAME.hand = S.hands[0];
   if (o.cust) { GAME.rig = createCustomerRig(o.cust); attachArm(GAME.rig, GAME.hand); }
   clearUndo();
-  PAINT.onTouch = o.onTouch || null; PAINT.lockedNails = null; PAINT.onChange = function () { if (S.onChange) S.onChange(); };
+  PAINT.onTouch = o.onTouch || null; PAINT.lockedNails = null; PAINT.onChange = function () { activeNails().forEach(function (n) { try { n._has = !!nailHasDesign(n); } catch (e) { } }); if (S.onChange) S.onChange(); };
   PAINT.tool = 'view'; PAINT.opt.shape = (o.hand && o.hand.nailShape) || 'round'; PAINT.opt.len = Math.round(((o.hand && o.hand.nailLen) || 1.5));
   TRAY.hideDone = false; TRAY.cureDue = false;
   buildTray(UIS.bands.tray); setTab('prep', true);
@@ -74,7 +74,6 @@ function startSession(o) {
   TRAY.onAction = sessionAction;
   overviewView(true);
   try { buildEnvMap(); } catch (e) { }
-  if (o.mode !== 'biz') setStepLabel('');
   return S;
 }
 function endSession() {
@@ -105,15 +104,15 @@ function buildRails() {
   var B = UIS.bands; B.rail.innerHTML = ''; B.railL.innerHTML = '';
   B.bUndo = ibtn('undo', uiUndo, 'sm', B.rail);
   B.bRedo = ibtn('redo', uiRedo, 'sm', B.rail);
-  B.bAll = ibtn('overview', function () { overviewView(); }, 'sm', B.rail);
   if (GAME.rig) B.bLook = ibtn('eye', function () { lookUp(); }, 'sm', B.rail);
   if (SESSION && SESSION.hands.length > 1) B.bSwap = ibtn('swap', switchHand, 'sm', B.railL);
+  B.bHelp = ibtn('hint', function () { openGuide(); }, 'sm', B.railL);
   railLabels();
   updateRails();
 }
 function railLabels() {
   var B = UIS.bands;
-  [[B.bUndo, 'もどす'], [B.bRedo, 'すすむ'], [B.bAll, '全体'], [B.bLook, 'お顔'], [B.bSwap, '左右']].forEach(function (p) { if (!p[0] || p[0]._lb) return; p[0]._lb = 1; p[0].style.position = 'relative'; var s = el('span', 'pp-rl', p[1], p[0]); });
+  [[B.bUndo, 'もどす'], [B.bRedo, 'すすむ'], [B.bLook, 'お顔'], [B.bSwap, '左右'], [B.bHelp, 'あそびかた']].forEach(function (p) { if (!p[0] || p[0]._lb) return; p[0]._lb = 1; p[0].style.position = 'relative'; var s = el('span', 'pp-rl', p[1], p[0]); });
 }
 function updateRails() {
   var B = UIS.bands; if (!B.bUndo) return;
@@ -154,12 +153,17 @@ function onToolChanged(t) {
   if (SESSION && SESSION.onTool) SESSION.onTool(t);
 }
 function SESSION_NOAUTO() { return SESSION && SESSION.noAutoFocus; }
-function toolHint(t) {
-  if (!SAVE.settings.hints && SAVE.settings.hints != null) return;
-  var h = TOOL_HINT[t]; if (!h) return;
-  GAME.hintSeen = GAME.hintSeen || {};
-  if (GAME.hintSeen[t] >= 2) return; GAME.hintSeen[t] = (GAME.hintSeen[t] || 0) + 1;
-  setStepLabel(h); clearTimeout(GAME.hintTO); GAME.hintTO = setTimeout(function () { setStepLabel(''); }, 3200);
+function toolHint(t) { refreshGuide(true); }
+// one always-visible line that says what to do next
+function refreshGuide(force) {
+  var txt = '';
+  if (SESSION && !SESSION.finished && UIS.hud && GAME.hand && !INPUT.locked && CAM.mode !== 'face' && CAM.mode !== 'lamp' && !UIS.photoOpen) {
+    if (INPUT.focus < 0) txt = PAINT.tool === 'view' ? '下の指ボタンか爪をタップして、塗る指をえらんでね' : '指ボタンで指をえらぶと、塗りはじめられます';
+    else if (PAINT.tool === 'view') txt = (INPUT.focus >= 5 ? 'この指' : INPUT.focus === 1 ? '人さし指' : FINGER_NAMES[INPUT.focus]) + 'をえらび中。下のトレイから道具をえらんでね';
+    else txt = TOOL_HINT[PAINT.tool] || '';
+  }
+  if (!force && UIS.guideTxt === txt) return; UIS.guideTxt = txt;
+  setStepLabel(txt);
 }
 function onStrokeStart(S) {
   if (!SESSION) return;
@@ -266,6 +270,25 @@ function gameUpdate(dt, t) {
   if (ROOM.lampAnim) ROOM.lampAnim(dt);
   if (SESSION) { SESSION.t += dt; if (SESSION.o.onTick) SESSION.o.onTick(dt); }
   for (var i = 0; i < _gameUpdateHooks.length; i++) _gameUpdateHooks[i](dt, t);
+  if (UIS.bands) { updateNailNav(); refreshGuide(); }
   // wet coats on a nail awaiting the lamp -> remind
   if (SESSION && !TRAY.cureDue && GAME.hand && GAME.hand.nails.some(function (n) { return n.p.wet && n.lastTool === 'top'; })) { TRAY.cureDue = true; if (TRAY.tab === 'finish') renderItems(); }
 }
+
+// ---- how-to-play guide ---------------------------------------------------------------------------
+function openGuide(onClose) {
+  var steps = [
+    ['hand', '1. 指をえらぶ', '画面下の指ボタン（親指〜小指）をタップ。爪を直接タップしてもOK。「全体」で手ぜんたいにもどります。'],
+    ['bottle', '2. 道具をえらぶ', '下のトレイから。下準備 → カラー → アート → パーツ → 仕上げ の順に進めるときれいに仕上がります。'],
+    ['brush', '3. 爪をなぞる', '1本指でなぞって塗ります。根元から先へ、すっと。2本指でズーム・回転。'],
+    ['undo', '4. まちがえたら', '右の「もどす」でやり直し。はみ出しは下準備の「ウッドスティック」で拭き取れます。'],
+    ['lamp', '5. 仕上げる', '仕上げの「トップ」を塗り、「ライト」でかためて、「完成！」をタップ。'],
+    ['eye', '6. お客さんの顔', '右の「お顔」か、上にスワイプでお客さんの顔を見られます。']
+  ];
+  return modal('あそびかた', 'HOW TO PLAY', function (b, api) {
+    var l = el('div', 'pp-list', null, b);
+    steps.forEach(function (s) { el('div', 'pp-guide', icon(s[0]) + '<div><b>' + s[1] + '</b><span>' + s[2] + '</span></div>', l); });
+    var r = el('div', 'pp-row', null, b); btn('わかった！', '', function () { SAVE.guideSeen = true; persist(); api.close(); }, 'check', r);
+  }, { scroll: true, reserve: 110, tapeCls: 'pink', onClose: onClose });
+}
+function guideOnce() { return new Promise(function (res) { if (SAVE.guideSeen) return res(); openGuide(res); }); }

@@ -4,6 +4,19 @@
 CSS_TEXT += '\n' + [
   '.pp-rl{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:1px;font:700 9px ' + STYLE.fontUI + ';color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);white-space:nowrap;pointer-events:none;}',
   '.pp-rail{gap:18px;}',
+  '.pp-step{left:12px;right:12px;transform:none;background:none;box-shadow:none;padding:0;text-align:center;white-space:normal;height:30px;display:flex;align-items:flex-end;justify-content:center;}',
+  '.pp-step span{display:inline-block;padding:4px 12px;border-radius:12px;background:rgba(255,250,243,.93);box-shadow:0 2px 8px rgba(0,0,0,.18);font:700 12px ' + STYLE.fontUI + ';line-height:1.3;color:#8a5a68;}',
+  '.pp-fbar{position:absolute;left:0;right:0;height:40px;display:flex;justify-content:center;gap:5px;padding:0 12px;pointer-events:none;}',
+  '.pp-fchip{pointer-events:auto;position:relative;flex:1;max-width:64px;height:40px;border-radius:20px;border:2px solid #fff;background:rgba(255,250,243,.93);box-shadow:0 2px 8px rgba(40,20,30,.25);display:flex;align-items:center;justify-content:center;font:700 12px ' + STYLE.fontUI + ';color:#8a5a68;white-space:nowrap;}',
+  '.pp-fchip.all{background:rgba(232,246,241,.95);color:#2e5654;}',
+  '.pp-fchip.on{background:linear-gradient(180deg,#f7a9be,#e8879f);color:#fff;box-shadow:0 2px 0 #c25d78,0 3px 10px rgba(40,20,30,.3);}',
+  '.pp-fchip.has::after{content:"";position:absolute;right:3px;top:3px;width:8px;height:8px;border-radius:4px;background:#5fb59c;border:1.5px solid #fff;}',
+  '.pp-fchip.odd{background:rgba(60,40,50,.85);color:#e9c9d2;border-color:#8a6a78;}',
+  '.pp-fchip.pp-press{transform:scale(.95);}',
+  '.pp-guide{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:12px;background:#fff;border:1.5px solid #f3e3d3;}',
+  '.pp-guide svg{width:26px;height:26px;flex:none;color:#c9637e;margin-top:2px;}',
+  '.pp-guide b{display:block;font:900 14px ' + STYLE.fontUI + ';color:#c9637e;}',
+  '.pp-guide span{display:block;font:500 12.5px ' + STYLE.fontUI + ';line-height:1.55;color:#5b3a44;}',
   '.pp-cure{position:absolute;left:50%;transform:translateX(-50%);width:220px;height:30px;border-radius:15px;background:rgba(40,26,46,.78);overflow:hidden;box-shadow:0 0 18px rgba(157,125,255,.6);}',
   '.pp-cure .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#8f7bff,#d6c8ff);}',
   '.pp-cure span{position:relative;display:block;text-align:center;line-height:30px;font:700 12px ' + STYLE.fontUI + ';color:#fff;letter-spacing:.1em;}',
@@ -65,6 +78,7 @@ function openPause() {
     var l = el('div', 'pp-list', null, b);
     btn('つづける', '', function () { api.close(); }, 'play', l);
     if (typeof openNotebook === 'function' && GAME.mode === 'biz') btn('営業ノートを見る', 'cream', function () { api.close(); openNotebook(); }, 'book', l);
+    btn('あそびかた', 'cream', function () { api.close(); openGuide(); }, 'hint', l);
     btn('設定', 'cream', function () { api.close(); openSettings(function () { }); }, 'gear', l);
     if (GAME.mode === 'biz') btn('この日を最初からやり直す', 'cream', function () { api.close(); if (typeof restartDay === 'function') restartDay(); }, 'rotate', l);
     btn('タイトルにもどる', 'cream', function () { api.close(); if (typeof goTitle === 'function') goTitle(); }, 'home', l);

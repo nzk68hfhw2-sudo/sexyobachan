@@ -145,10 +145,31 @@ function focusNail(fi, instant) {
   if (typeof onViewChanged === 'function') onViewChanged('nail', n);
 }
 function stepNail(d) { if (!GAME.hand) return; var N = GAME.hand.nails.length; var i = INPUT.focus < 0 ? 0 : (INPUT.focus + d + N) % N; focusNail(i); }
+var FINGER_NAMES = ['親指', '人さし', '中指', '薬指', '小指', '？'];
+// finger bar: one chip per finger (in on-screen order) + overview. Rebuilt when the hand changes.
 function updateNailNav() {
-  var B = UIS.bands; if (!B) return; var on = INPUT.focus >= 0 && UIS.hud && !INPUT.locked;
-  B.navL.style.display = B.navR.style.display = on ? '' : 'none';
-  if (!B.navL._t) { B.navL._t = 1; onTap(B.navL, function () { stepNail(GAME.hand && GAME.hand.mirror ? 1 : -1); }, 'uiTick'); onTap(B.navR, function () { stepNail(GAME.hand && GAME.hand.mirror ? -1 : 1); }, 'uiTick'); }
+  var B = UIS.bands; if (!B || !B.fbar) return;
+  B.navL.style.display = B.navR.style.display = 'none';
+  var hand = GAME.hand;
+  var show = !!(UIS.hud && hand && !INPUT.locked && CAM.mode !== 'face' && CAM.mode !== 'lamp' && !UIS.photoOpen && SESSION && !SESSION.finished);
+  var key = show ? hand.nails.length + ':' + (hand.mirror ? 1 : 0) + ':' + (SESSION ? SESSION.hi : 0) : '';
+  if (B.fbar._show !== show) { B.fbar._show = show; B.fbar.style.display = show ? '' : 'none'; }
+  if (!show) return;
+  if (B.fbar._key !== key) {
+    B.fbar._key = key; B.fbar.innerHTML = ''; B.fbar._chips = [];
+    var all = el('div', 'pp-fchip all', '全体', B.fbar); onTap(all, function () { overviewView(); }, 'uiTick'); B.fbar._all = all;
+    var order = hand.nails.map(function (n, i) { return i; }); if (hand.mirror) order.reverse();
+    order.forEach(function (fi) {
+      var c = el('div', 'pp-fchip' + (fi >= 5 ? ' odd' : ''), FINGER_NAMES[Math.min(fi, 5)], B.fbar);
+      onTap(c, function () { focusNail(fi); }, 'uiTick');
+      B.fbar._chips.push({ fi: fi, el: c });
+    });
+    B.fbar._sig = '';
+  }
+  var sig = INPUT.focus + '|' + hand.nails.map(function (n) { return n._has ? 1 : 0; }).join('');
+  if (B.fbar._sig === sig) return; B.fbar._sig = sig;
+  B.fbar._all.classList.toggle('on', INPUT.focus < 0);
+  B.fbar._chips.forEach(function (c) { c.el.classList.toggle('on', INPUT.focus === c.fi); c.el.classList.toggle('has', !!hand.nails[c.fi]._has); });
 }
 function faceView() {
   if (!GAME.rig) return;

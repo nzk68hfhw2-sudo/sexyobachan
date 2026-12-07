@@ -282,7 +282,7 @@ var NAIL_FRAG_MAP = [
   'float lun = smoothstep(uZc + 0.075, uZc + 0.035, vv + lx*lx*0.06);',
   'nat = mix(nat, vec3(0.95,0.86,0.84), lun*0.55*bed);',
   'nat = mix(nat, uBed*1.08, smoothstep(uZb - 0.03, uZb, vv)*bed*0.35);',
-  'nat *= 0.975 + 0.035*sin(cuv.x*uMm.x*6.0 + ppNoise2(cuv*vec2(20.0,3.0))*2.0);',
+  'nat *= 0.988 + 0.014*sin(cuv.x*uMm.x*6.0 + ppNoise2(cuv*vec2(20.0,3.0))*2.0);',
   'float cutF = smoothstep(uZc + 0.045, uZc + 0.005, vv) * uCuticle;',
   'nat = mix(nat, vec3(0.90,0.76,0.72), cutF*0.75);',
   'nat = mix(nat, vec3(0.04,0.02,0.02), uDark*bed);',
@@ -304,7 +304,7 @@ var NAIL_FRAG_MAP = [
   // glitter flakes
   '{ vec2 pm = cuv*uMm; float gs = uGlitType < 0.5 ? 0.17 : (uGlitType < 1.5 ? 0.46 : 0.8);',
   '  vec2 gc = floor(pm/gs); vec2 gf = fract(pm/gs); vec2 rn = ppHash22(gc);',
-  '  float present = step(rn.x, fxs.g*0.92);',
+  '  float present = step(rn.x + 0.03, fxs.g*0.95);',
   '  vec2 ctr = 0.3 + 0.4*ppHash22(gc+7.31);',
   '  vec2 dd = gf - ctr; float ang = rn.y*6.283; vec2 rd = vec2(cos(ang)*dd.x - sin(ang)*dd.y, sin(ang)*dd.x + cos(ang)*dd.y);',
   '  float shp = uGlitType < 0.5 ? length(dd) : (uGlitType < 1.5 ? max(abs(rd.x),abs(rd.y))*1.15 : (abs(rd.x)*0.8+abs(rd.y)*1.3));',

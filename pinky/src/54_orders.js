@@ -172,7 +172,7 @@ function startPractice() {
   setOrderCard({ text: orderSummary(o), img: drawSample(o, 136) });
   UIS.orderTap = function () { fullSample(o); };
   setClock(0, 0, 0); UIS.bands.time.firstChild.textContent = 'PRACTICE';
-  mirurSay('見本どおりに仕上げてね！左上のカードで見本を見られるにゃ', 'tip', { dur: 4.5 });
+  guideOnce().then(function () { mirurSay('見本どおりに仕上げてね！左上のカードで見本を見られるにゃ', 'tip', { dur: 4.5 }); });
   function done(S) {
     timer.remove(); overviewView(true); INPUT.locked = true;
     var sc = scoreWork(activeNails(), o, S.t);

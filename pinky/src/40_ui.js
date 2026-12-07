@@ -53,9 +53,10 @@ function layoutChanged() {
   var mid = L.handBottom - 40;
   B.navL.style.top = (mid - 28) + 'px'; B.navL.style.left = Math.max(16, SAFE.l + 8) + 'px';
   B.navR.style.top = (mid - 28) + 'px'; B.navR.style.right = Math.max(16, SAFE.r + 8) + 'px';
-  B.step.style.top = (L.handBottom - 30) + 'px';
+  B.fbar.style.top = (L.handBottom - 46) + 'px';
+  B.step.style.top = (L.handBottom - 80) + 'px';
   [B.info, B.notice, B.dialog, B.tray, B.rail, B.railL].forEach(function (e) { e.style.display = UIS.hud ? '' : 'none'; });
-  if (RENDER.ready) setHandZone(L.handTop, L.handBottom);
+  if (RENDER.ready && !UIS.photoOpen) setHandZone(L.handTop, L.handBottom - (UIS.hud ? 84 : 0));
 }
 function setTrayHeight(h) { if (UIS.trayH === h) return; UIS.trayH = h; layoutChanged(); }
 function initUI() {
@@ -67,6 +68,7 @@ function initUI() {
   B.rail = el('div', 'pp-rail', null, UI); B.railL = el('div', 'pp-rail', null, UI);
   B.navL = el('div', 'pp-navarrow', icon('back'), UI); B.navR = el('div', 'pp-navarrow', icon('next'), UI); B.navL.style.display = B.navR.style.display = 'none';
   B.step = el('div', 'pp-step', '', UI); B.step.style.display = 'none';
+  B.fbar = el('div', 'pp-fbar', null, UI); B.fbar.style.display = 'none';
   B.ovl = el('div', null, null, UI); B.ovl.style.cssText = 'position:absolute;inset:0;pointer-events:none;';
   B.top = el('div', null, null, UI); B.top.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:40;';
   // info band content
@@ -181,7 +183,7 @@ function toast(text, sec, y) {
   t.style.top = (y != null ? y : (UIS.hud ? L.handTop + 12 : L.top + 20)) + 'px';
   setTimeout(function () { t.style.transition = 'opacity .4s'; t.style.opacity = '0'; setTimeout(function () { t.remove(); }, 450); }, (sec || 1.8) * 1000);
 }
-function setStepLabel(text) { var s = UIS.bands.step; if (!text) { s.style.display = 'none'; return; } s.style.display = ''; s.textContent = text; }
+function setStepLabel(text) { var s = UIS.bands.step; if (!text) { s.style.display = 'none'; return; } s.style.display = ''; s.innerHTML = '<span>' + esc(text) + '</span>'; }
 
 // ---- overlays / modals ---------------------------------------------------------------
 function overlay(cls) { var o = el('div', 'pp-ov ' + (cls || ''), null, UIS.bands.ovl); return o; }

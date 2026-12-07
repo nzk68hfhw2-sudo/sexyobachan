@@ -30,7 +30,7 @@ function beginFree(def) {
   if (AUD.ready) SFX.loop('rain', 0.25);
   startSession({ mode: 'free', hand: def, cust: MODEL_DEF, both: true, onFinish: function () { openPhotoMode(function () { SESSION.finished = false; }); } });
   setClock(0, 0, 0); UIS.bands.time.firstChild.textContent = 'FREE';
-  mirurSay('にゃっほー！かわいくなろ！ 爪をタップして選んでね', 'wave', { dur: 4 });
+  guideOnce().then(function () { mirurSay('にゃっほー！かわいくなろ！ 下の指ボタンで指をえらんでね', 'wave', { dur: 4 }); });
 }
 
 // ---- photo mode ---------------------------------------------------------------------------
@@ -62,7 +62,7 @@ function openPhotoMode(onBack, opts) {
   opts = opts || {};
   var hand = GAME.hand; if (!hand) return;
   INPUT.locked = false; PAINT.tool = 'view'; PART_SEL = null; leaveLook();
-  var L = UIS.layout, prevHUD = UIS.hud;
+  var L = UIS.layout, prevHUD = UIS.hud; UIS.photoOpen = true;
   UIS.bands.tray.style.display = 'none'; UIS.bands.rail.style.display = 'none'; UIS.bands.railL.style.display = 'none'; updateNailNav(); setStepLabel('');
   var top = L.handTop, bottom = L.H - Math.max(SAFE.b, 8) - 150;
   setHandZone(top, bottom);
@@ -90,7 +90,7 @@ function openPhotoMode(onBack, opts) {
     btn('アルバムに保存', '', function () { saveToAlbum(c, opts.meta); fi.remove(); toast('アルバムに保存しました'); }, 'album', row2);
   }, false);
   btn(opts.doneLabel || 'おわる', 'small', function () { close(); if (opts.onDone) opts.onDone(); else goTitle(); }, 'check', r3);
-  function close() { ov.remove(); if (prop) RENDER.scene.remove(prop); FX.filter = 0; setPose(hand, POSES[0]); UIS.bands.tray.style.display = ''; layoutChanged(); buildRails(); overviewView(); }
+  function close() { UIS.photoOpen = false; ov.remove(); if (prop) RENDER.scene.remove(prop); FX.filter = 0; setPose(hand, POSES[0]); UIS.bands.tray.style.display = ''; layoutChanged(); buildRails(); overviewView(); }
   return { close: close };
 }
 function decoratePhoto(c) {

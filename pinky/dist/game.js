@@ -1376,7 +1376,7 @@ var NAIL_FRAG_MAP = [
   'float lun = smoothstep(uZc + 0.075, uZc + 0.035, vv + lx*lx*0.06);',
   'nat = mix(nat, vec3(0.95,0.86,0.84), lun*0.55*bed);',
   'nat = mix(nat, uBed*1.08, smoothstep(uZb - 0.03, uZb, vv)*bed*0.35);',
-  'nat *= 0.975 + 0.035*sin(cuv.x*uMm.x*6.0 + ppNoise2(cuv*vec2(20.0,3.0))*2.0);',
+  'nat *= 0.988 + 0.014*sin(cuv.x*uMm.x*6.0 + ppNoise2(cuv*vec2(20.0,3.0))*2.0);',
   'float cutF = smoothstep(uZc + 0.045, uZc + 0.005, vv) * uCuticle;',
   'nat = mix(nat, vec3(0.90,0.76,0.72), cutF*0.75);',
   'nat = mix(nat, vec3(0.04,0.02,0.02), uDark*bed);',
@@ -1398,7 +1398,7 @@ var NAIL_FRAG_MAP = [
   // glitter flakes
   '{ vec2 pm = cuv*uMm; float gs = uGlitType < 0.5 ? 0.17 : (uGlitType < 1.5 ? 0.46 : 0.8);',
   '  vec2 gc = floor(pm/gs); vec2 gf = fract(pm/gs); vec2 rn = ppHash22(gc);',
-  '  float present = step(rn.x, fxs.g*0.92);',
+  '  float present = step(rn.x + 0.03, fxs.g*0.95);',
   '  vec2 ctr = 0.3 + 0.4*ppHash22(gc+7.31);',
   '  vec2 dd = gf - ctr; float ang = rn.y*6.283; vec2 rd = vec2(cos(ang)*dd.x - sin(ang)*dd.y, sin(ang)*dd.x + cos(ang)*dd.y);',
   '  float shp = uGlitType < 0.5 ? length(dd) : (uGlitType < 1.5 ? max(abs(rd.x),abs(rd.y))*1.15 : (abs(rd.x)*0.8+abs(rd.y)*1.3));',
@@ -4107,9 +4107,10 @@ function layoutChanged() {
   var mid = L.handBottom - 40;
   B.navL.style.top = (mid - 28) + 'px'; B.navL.style.left = Math.max(16, SAFE.l + 8) + 'px';
   B.navR.style.top = (mid - 28) + 'px'; B.navR.style.right = Math.max(16, SAFE.r + 8) + 'px';
-  B.step.style.top = (L.handBottom - 30) + 'px';
+  B.fbar.style.top = (L.handBottom - 46) + 'px';
+  B.step.style.top = (L.handBottom - 80) + 'px';
   [B.info, B.notice, B.dialog, B.tray, B.rail, B.railL].forEach(function (e) { e.style.display = UIS.hud ? '' : 'none'; });
-  if (RENDER.ready) setHandZone(L.handTop, L.handBottom);
+  if (RENDER.ready && !UIS.photoOpen) setHandZone(L.handTop, L.handBottom - (UIS.hud ? 84 : 0));
 }
 function setTrayHeight(h) { if (UIS.trayH === h) return; UIS.trayH = h; layoutChanged(); }
 function initUI() {
@@ -4121,6 +4122,7 @@ function initUI() {
   B.rail = el('div', 'pp-rail', null, UI); B.railL = el('div', 'pp-rail', null, UI);
   B.navL = el('div', 'pp-navarrow', icon('back'), UI); B.navR = el('div', 'pp-navarrow', icon('next'), UI); B.navL.style.display = B.navR.style.display = 'none';
   B.step = el('div', 'pp-step', '', UI); B.step.style.display = 'none';
+  B.fbar = el('div', 'pp-fbar', null, UI); B.fbar.style.display = 'none';
   B.ovl = el('div', null, null, UI); B.ovl.style.cssText = 'position:absolute;inset:0;pointer-events:none;';
   B.top = el('div', null, null, UI); B.top.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:40;';
   // info band content
@@ -4235,7 +4237,7 @@ function toast(text, sec, y) {
   t.style.top = (y != null ? y : (UIS.hud ? L.handTop + 12 : L.top + 20)) + 'px';
   setTimeout(function () { t.style.transition = 'opacity .4s'; t.style.opacity = '0'; setTimeout(function () { t.remove(); }, 450); }, (sec || 1.8) * 1000);
 }
-function setStepLabel(text) { var s = UIS.bands.step; if (!text) { s.style.display = 'none'; return; } s.style.display = ''; s.textContent = text; }
+function setStepLabel(text) { var s = UIS.bands.step; if (!text) { s.style.display = 'none'; return; } s.style.display = ''; s.innerHTML = '<span>' + esc(text) + '</span>'; }
 
 // ---- overlays / modals ---------------------------------------------------------------
 function overlay(cls) { var o = el('div', 'pp-ov ' + (cls || ''), null, UIS.bands.ovl); return o; }
@@ -4582,10 +4584,31 @@ function focusNail(fi, instant) {
   if (typeof onViewChanged === 'function') onViewChanged('nail', n);
 }
 function stepNail(d) { if (!GAME.hand) return; var N = GAME.hand.nails.length; var i = INPUT.focus < 0 ? 0 : (INPUT.focus + d + N) % N; focusNail(i); }
+var FINGER_NAMES = ['親指', '人さし', '中指', '薬指', '小指', '？'];
+// finger bar: one chip per finger (in on-screen order) + overview. Rebuilt when the hand changes.
 function updateNailNav() {
-  var B = UIS.bands; if (!B) return; var on = INPUT.focus >= 0 && UIS.hud && !INPUT.locked;
-  B.navL.style.display = B.navR.style.display = on ? '' : 'none';
-  if (!B.navL._t) { B.navL._t = 1; onTap(B.navL, function () { stepNail(GAME.hand && GAME.hand.mirror ? 1 : -1); }, 'uiTick'); onTap(B.navR, function () { stepNail(GAME.hand && GAME.hand.mirror ? -1 : 1); }, 'uiTick'); }
+  var B = UIS.bands; if (!B || !B.fbar) return;
+  B.navL.style.display = B.navR.style.display = 'none';
+  var hand = GAME.hand;
+  var show = !!(UIS.hud && hand && !INPUT.locked && CAM.mode !== 'face' && CAM.mode !== 'lamp' && !UIS.photoOpen && SESSION && !SESSION.finished);
+  var key = show ? hand.nails.length + ':' + (hand.mirror ? 1 : 0) + ':' + (SESSION ? SESSION.hi : 0) : '';
+  if (B.fbar._show !== show) { B.fbar._show = show; B.fbar.style.display = show ? '' : 'none'; }
+  if (!show) return;
+  if (B.fbar._key !== key) {
+    B.fbar._key = key; B.fbar.innerHTML = ''; B.fbar._chips = [];
+    var all = el('div', 'pp-fchip all', '全体', B.fbar); onTap(all, function () { overviewView(); }, 'uiTick'); B.fbar._all = all;
+    var order = hand.nails.map(function (n, i) { return i; }); if (hand.mirror) order.reverse();
+    order.forEach(function (fi) {
+      var c = el('div', 'pp-fchip' + (fi >= 5 ? ' odd' : ''), FINGER_NAMES[Math.min(fi, 5)], B.fbar);
+      onTap(c, function () { focusNail(fi); }, 'uiTick');
+      B.fbar._chips.push({ fi: fi, el: c });
+    });
+    B.fbar._sig = '';
+  }
+  var sig = INPUT.focus + '|' + hand.nails.map(function (n) { return n._has ? 1 : 0; }).join('');
+  if (B.fbar._sig === sig) return; B.fbar._sig = sig;
+  B.fbar._all.classList.toggle('on', INPUT.focus < 0);
+  B.fbar._chips.forEach(function (c) { c.el.classList.toggle('on', INPUT.focus === c.fi); c.el.classList.toggle('has', !!hand.nails[c.fi]._has); });
 }
 function faceView() {
   if (!GAME.rig) return;
@@ -4667,7 +4690,7 @@ function startSession(o) {
   GAME.hands = S.hands; GAME.hand = S.hands[0];
   if (o.cust) { GAME.rig = createCustomerRig(o.cust); attachArm(GAME.rig, GAME.hand); }
   clearUndo();
-  PAINT.onTouch = o.onTouch || null; PAINT.lockedNails = null; PAINT.onChange = function () { if (S.onChange) S.onChange(); };
+  PAINT.onTouch = o.onTouch || null; PAINT.lockedNails = null; PAINT.onChange = function () { activeNails().forEach(function (n) { try { n._has = !!nailHasDesign(n); } catch (e) { } }); if (S.onChange) S.onChange(); };
   PAINT.tool = 'view'; PAINT.opt.shape = (o.hand && o.hand.nailShape) || 'round'; PAINT.opt.len = Math.round(((o.hand && o.hand.nailLen) || 1.5));
   TRAY.hideDone = false; TRAY.cureDue = false;
   buildTray(UIS.bands.tray); setTab('prep', true);
@@ -4676,7 +4699,6 @@ function startSession(o) {
   TRAY.onAction = sessionAction;
   overviewView(true);
   try { buildEnvMap(); } catch (e) { }
-  if (o.mode !== 'biz') setStepLabel('');
   return S;
 }
 function endSession() {
@@ -4707,15 +4729,15 @@ function buildRails() {
   var B = UIS.bands; B.rail.innerHTML = ''; B.railL.innerHTML = '';
   B.bUndo = ibtn('undo', uiUndo, 'sm', B.rail);
   B.bRedo = ibtn('redo', uiRedo, 'sm', B.rail);
-  B.bAll = ibtn('overview', function () { overviewView(); }, 'sm', B.rail);
   if (GAME.rig) B.bLook = ibtn('eye', function () { lookUp(); }, 'sm', B.rail);
   if (SESSION && SESSION.hands.length > 1) B.bSwap = ibtn('swap', switchHand, 'sm', B.railL);
+  B.bHelp = ibtn('hint', function () { openGuide(); }, 'sm', B.railL);
   railLabels();
   updateRails();
 }
 function railLabels() {
   var B = UIS.bands;
-  [[B.bUndo, 'もどす'], [B.bRedo, 'すすむ'], [B.bAll, '全体'], [B.bLook, 'お顔'], [B.bSwap, '左右']].forEach(function (p) { if (!p[0] || p[0]._lb) return; p[0]._lb = 1; p[0].style.position = 'relative'; var s = el('span', 'pp-rl', p[1], p[0]); });
+  [[B.bUndo, 'もどす'], [B.bRedo, 'すすむ'], [B.bLook, 'お顔'], [B.bSwap, '左右'], [B.bHelp, 'あそびかた']].forEach(function (p) { if (!p[0] || p[0]._lb) return; p[0]._lb = 1; p[0].style.position = 'relative'; var s = el('span', 'pp-rl', p[1], p[0]); });
 }
 function updateRails() {
   var B = UIS.bands; if (!B.bUndo) return;
@@ -4756,12 +4778,17 @@ function onToolChanged(t) {
   if (SESSION && SESSION.onTool) SESSION.onTool(t);
 }
 function SESSION_NOAUTO() { return SESSION && SESSION.noAutoFocus; }
-function toolHint(t) {
-  if (!SAVE.settings.hints && SAVE.settings.hints != null) return;
-  var h = TOOL_HINT[t]; if (!h) return;
-  GAME.hintSeen = GAME.hintSeen || {};
-  if (GAME.hintSeen[t] >= 2) return; GAME.hintSeen[t] = (GAME.hintSeen[t] || 0) + 1;
-  setStepLabel(h); clearTimeout(GAME.hintTO); GAME.hintTO = setTimeout(function () { setStepLabel(''); }, 3200);
+function toolHint(t) { refreshGuide(true); }
+// one always-visible line that says what to do next
+function refreshGuide(force) {
+  var txt = '';
+  if (SESSION && !SESSION.finished && UIS.hud && GAME.hand && !INPUT.locked && CAM.mode !== 'face' && CAM.mode !== 'lamp' && !UIS.photoOpen) {
+    if (INPUT.focus < 0) txt = PAINT.tool === 'view' ? '下の指ボタンか爪をタップして、塗る指をえらんでね' : '指ボタンで指をえらぶと、塗りはじめられます';
+    else if (PAINT.tool === 'view') txt = (INPUT.focus >= 5 ? 'この指' : INPUT.focus === 1 ? '人さし指' : FINGER_NAMES[INPUT.focus]) + 'をえらび中。下のトレイから道具をえらんでね';
+    else txt = TOOL_HINT[PAINT.tool] || '';
+  }
+  if (!force && UIS.guideTxt === txt) return; UIS.guideTxt = txt;
+  setStepLabel(txt);
 }
 function onStrokeStart(S) {
   if (!SESSION) return;
@@ -4868,9 +4895,28 @@ function gameUpdate(dt, t) {
   if (ROOM.lampAnim) ROOM.lampAnim(dt);
   if (SESSION) { SESSION.t += dt; if (SESSION.o.onTick) SESSION.o.onTick(dt); }
   for (var i = 0; i < _gameUpdateHooks.length; i++) _gameUpdateHooks[i](dt, t);
+  if (UIS.bands) { updateNailNav(); refreshGuide(); }
   // wet coats on a nail awaiting the lamp -> remind
   if (SESSION && !TRAY.cureDue && GAME.hand && GAME.hand.nails.some(function (n) { return n.p.wet && n.lastTool === 'top'; })) { TRAY.cureDue = true; if (TRAY.tab === 'finish') renderItems(); }
 }
+
+// ---- how-to-play guide ---------------------------------------------------------------------------
+function openGuide(onClose) {
+  var steps = [
+    ['hand', '1. 指をえらぶ', '画面下の指ボタン（親指〜小指）をタップ。爪を直接タップしてもOK。「全体」で手ぜんたいにもどります。'],
+    ['bottle', '2. 道具をえらぶ', '下のトレイから。下準備 → カラー → アート → パーツ → 仕上げ の順に進めるときれいに仕上がります。'],
+    ['brush', '3. 爪をなぞる', '1本指でなぞって塗ります。根元から先へ、すっと。2本指でズーム・回転。'],
+    ['undo', '4. まちがえたら', '右の「もどす」でやり直し。はみ出しは下準備の「ウッドスティック」で拭き取れます。'],
+    ['lamp', '5. 仕上げる', '仕上げの「トップ」を塗り、「ライト」でかためて、「完成！」をタップ。'],
+    ['eye', '6. お客さんの顔', '右の「お顔」か、上にスワイプでお客さんの顔を見られます。']
+  ];
+  return modal('あそびかた', 'HOW TO PLAY', function (b, api) {
+    var l = el('div', 'pp-list', null, b);
+    steps.forEach(function (s) { el('div', 'pp-guide', icon(s[0]) + '<div><b>' + s[1] + '</b><span>' + s[2] + '</span></div>', l); });
+    var r = el('div', 'pp-row', null, b); btn('わかった！', '', function () { SAVE.guideSeen = true; persist(); api.close(); }, 'check', r);
+  }, { scroll: true, reserve: 110, tapeCls: 'pink', onClose: onClose });
+}
+function guideOnce() { return new Promise(function (res) { if (SAVE.guideSeen) return res(); openGuide(res); }); }
 
 
 // ===== 51_menus.js =====
@@ -4880,6 +4926,19 @@ function gameUpdate(dt, t) {
 CSS_TEXT += '\n' + [
   '.pp-rl{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:1px;font:700 9px ' + STYLE.fontUI + ';color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);white-space:nowrap;pointer-events:none;}',
   '.pp-rail{gap:18px;}',
+  '.pp-step{left:12px;right:12px;transform:none;background:none;box-shadow:none;padding:0;text-align:center;white-space:normal;height:30px;display:flex;align-items:flex-end;justify-content:center;}',
+  '.pp-step span{display:inline-block;padding:4px 12px;border-radius:12px;background:rgba(255,250,243,.93);box-shadow:0 2px 8px rgba(0,0,0,.18);font:700 12px ' + STYLE.fontUI + ';line-height:1.3;color:#8a5a68;}',
+  '.pp-fbar{position:absolute;left:0;right:0;height:40px;display:flex;justify-content:center;gap:5px;padding:0 12px;pointer-events:none;}',
+  '.pp-fchip{pointer-events:auto;position:relative;flex:1;max-width:64px;height:40px;border-radius:20px;border:2px solid #fff;background:rgba(255,250,243,.93);box-shadow:0 2px 8px rgba(40,20,30,.25);display:flex;align-items:center;justify-content:center;font:700 12px ' + STYLE.fontUI + ';color:#8a5a68;white-space:nowrap;}',
+  '.pp-fchip.all{background:rgba(232,246,241,.95);color:#2e5654;}',
+  '.pp-fchip.on{background:linear-gradient(180deg,#f7a9be,#e8879f);color:#fff;box-shadow:0 2px 0 #c25d78,0 3px 10px rgba(40,20,30,.3);}',
+  '.pp-fchip.has::after{content:"";position:absolute;right:3px;top:3px;width:8px;height:8px;border-radius:4px;background:#5fb59c;border:1.5px solid #fff;}',
+  '.pp-fchip.odd{background:rgba(60,40,50,.85);color:#e9c9d2;border-color:#8a6a78;}',
+  '.pp-fchip.pp-press{transform:scale(.95);}',
+  '.pp-guide{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:12px;background:#fff;border:1.5px solid #f3e3d3;}',
+  '.pp-guide svg{width:26px;height:26px;flex:none;color:#c9637e;margin-top:2px;}',
+  '.pp-guide b{display:block;font:900 14px ' + STYLE.fontUI + ';color:#c9637e;}',
+  '.pp-guide span{display:block;font:500 12.5px ' + STYLE.fontUI + ';line-height:1.55;color:#5b3a44;}',
   '.pp-cure{position:absolute;left:50%;transform:translateX(-50%);width:220px;height:30px;border-radius:15px;background:rgba(40,26,46,.78);overflow:hidden;box-shadow:0 0 18px rgba(157,125,255,.6);}',
   '.pp-cure .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#8f7bff,#d6c8ff);}',
   '.pp-cure span{position:relative;display:block;text-align:center;line-height:30px;font:700 12px ' + STYLE.fontUI + ';color:#fff;letter-spacing:.1em;}',
@@ -4941,6 +5000,7 @@ function openPause() {
     var l = el('div', 'pp-list', null, b);
     btn('つづける', '', function () { api.close(); }, 'play', l);
     if (typeof openNotebook === 'function' && GAME.mode === 'biz') btn('営業ノートを見る', 'cream', function () { api.close(); openNotebook(); }, 'book', l);
+    btn('あそびかた', 'cream', function () { api.close(); openGuide(); }, 'hint', l);
     btn('設定', 'cream', function () { api.close(); openSettings(function () { }); }, 'gear', l);
     if (GAME.mode === 'biz') btn('この日を最初からやり直す', 'cream', function () { api.close(); if (typeof restartDay === 'function') restartDay(); }, 'rotate', l);
     btn('タイトルにもどる', 'cream', function () { api.close(); if (typeof goTitle === 'function') goTitle(); }, 'home', l);
@@ -5223,7 +5283,7 @@ function beginFree(def) {
   if (AUD.ready) SFX.loop('rain', 0.25);
   startSession({ mode: 'free', hand: def, cust: MODEL_DEF, both: true, onFinish: function () { openPhotoMode(function () { SESSION.finished = false; }); } });
   setClock(0, 0, 0); UIS.bands.time.firstChild.textContent = 'FREE';
-  mirurSay('にゃっほー！かわいくなろ！ 爪をタップして選んでね', 'wave', { dur: 4 });
+  guideOnce().then(function () { mirurSay('にゃっほー！かわいくなろ！ 下の指ボタンで指をえらんでね', 'wave', { dur: 4 }); });
 }
 
 // ---- photo mode ---------------------------------------------------------------------------
@@ -5255,7 +5315,7 @@ function openPhotoMode(onBack, opts) {
   opts = opts || {};
   var hand = GAME.hand; if (!hand) return;
   INPUT.locked = false; PAINT.tool = 'view'; PART_SEL = null; leaveLook();
-  var L = UIS.layout, prevHUD = UIS.hud;
+  var L = UIS.layout, prevHUD = UIS.hud; UIS.photoOpen = true;
   UIS.bands.tray.style.display = 'none'; UIS.bands.rail.style.display = 'none'; UIS.bands.railL.style.display = 'none'; updateNailNav(); setStepLabel('');
   var top = L.handTop, bottom = L.H - Math.max(SAFE.b, 8) - 150;
   setHandZone(top, bottom);
@@ -5283,7 +5343,7 @@ function openPhotoMode(onBack, opts) {
     btn('アルバムに保存', '', function () { saveToAlbum(c, opts.meta); fi.remove(); toast('アルバムに保存しました'); }, 'album', row2);
   }, false);
   btn(opts.doneLabel || 'おわる', 'small', function () { close(); if (opts.onDone) opts.onDone(); else goTitle(); }, 'check', r3);
-  function close() { ov.remove(); if (prop) RENDER.scene.remove(prop); FX.filter = 0; setPose(hand, POSES[0]); UIS.bands.tray.style.display = ''; layoutChanged(); buildRails(); overviewView(); }
+  function close() { UIS.photoOpen = false; ov.remove(); if (prop) RENDER.scene.remove(prop); FX.filter = 0; setPose(hand, POSES[0]); UIS.bands.tray.style.display = ''; layoutChanged(); buildRails(); overviewView(); }
   return { close: close };
 }
 function decoratePhoto(c) {
@@ -5501,7 +5561,7 @@ function startPractice() {
   setOrderCard({ text: orderSummary(o), img: drawSample(o, 136) });
   UIS.orderTap = function () { fullSample(o); };
   setClock(0, 0, 0); UIS.bands.time.firstChild.textContent = 'PRACTICE';
-  mirurSay('見本どおりに仕上げてね！左上のカードで見本を見られるにゃ', 'tip', { dur: 4.5 });
+  guideOnce().then(function () { mirurSay('見本どおりに仕上げてね！左上のカードで見本を見られるにゃ', 'tip', { dur: 4.5 }); });
   function done(S) {
     timer.remove(); overviewView(true); INPUT.locked = true;
     var sc = scoreWork(activeNails(), o, S.t);
@@ -5724,7 +5784,7 @@ function startDay(day) {
   if (AUD.ready) { SFX.loop('rain', 0.4); SFX.stopLoop('drone'); }
   ROOM.window && (ROOM.window.mat.uniforms.uRain.value = 1);
   MUSIC.play('salon_a');
-  dayIntro(day).then(function () { return runDay(day, tok); }).catch(function (e) { if (e !== 'abort') console.error(e); });
+  guideOnce().then(function () { return dayIntro(day); }).then(function () { return runDay(day, tok); }).catch(function (e) { if (e !== 'abort') console.error(e); });
 }
 function dayIntro(day) {
   return new Promise(function (res) {
