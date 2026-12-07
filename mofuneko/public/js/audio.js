@@ -1,5 +1,5 @@
 // All sounds are synthesised with Web Audio (no audio files).
-let ac = null, master = null, enabled = true;
+let ac = null, master = null, enabled = true, primed = false;
 let purrNode = null;
 
 export function setSoundEnabled(v) {
@@ -15,7 +15,20 @@ export function unlockAudio() {
     master.gain.value = 0.55;
     master.connect(ac.destination);
   }
-  if (ac.state === 'suspended') ac.resume();
+  // iOS puts the context in 'interrupted' after the app was in the background,
+  // so resume from any state that is not running.
+  if (ac.state !== 'running') ac.resume().catch(() => {});
+  // iOS only fully unlocks audio once a sound is started inside a tap
+  if (!primed) {
+    try {
+      const b = ac.createBuffer(1, 1, 22050);
+      const s = ac.createBufferSource();
+      s.buffer = b;
+      s.connect(ac.destination);
+      s.start(0);
+      primed = true;
+    } catch {}
+  }
 }
 const ready = () => enabled && ac && ac.state === 'running';
 

@@ -1,5 +1,5 @@
 // もふねこ Service Worker: offline app shell + Web Push.
-const VERSION = 'mofuneko-v2';
+const VERSION = 'mofuneko-v3';
 const SHELL = [
   '/', '/index.html', '/manifest.webmanifest', '/css/app.css',
   '/js/app.js', '/js/audio.js', '/js/catdraw.js', '/js/chat.js', '/js/data.js', '/js/fx.js',

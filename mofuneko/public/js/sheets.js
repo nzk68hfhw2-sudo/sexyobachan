@@ -3,7 +3,7 @@ import { h, openSheet, modal, toast } from './ui.js';
 import { FOODS, WEARABLES, FUR_COLORS, ROOM_ITEMS, COLLECTION, RARITY, SEASON_NAME, MISSION_POOL, MISSION_ALL_BONUS, BADGES, LOGIN_BONUS, STARTER_COLORS } from './data.js';
 import { PERSONALITIES, levelInfo, stageOf, STAGES } from './shared/rules.js';
 import { renderCatTo } from './catdraw.js';
-import { sfx, setSoundEnabled } from './audio.js';
+import { sfx, setSoundEnabled, unlockAudio } from './audio.js';
 import { Store } from './store.js';
 import { Chat } from './chat.js';
 import { Push } from './push.js';
@@ -228,7 +228,7 @@ export function openSettings(app) {
   const sw = (checked, onchange) => h('label', { class: 'switch' }, h('input', { type: 'checkbox', checked, onchange: (e) => onchange(e.target.checked) }), h('i'));
   openSheet('せってい', h('div', {},
     h('div', { class: 'list' },
-      h('div', { class: 'row' }, h('div', { class: 'ico' }, '🔊'), h('div', { class: 'main' }, h('div', { class: 'ttl' }, 'おと')), sw(s.settings.sound, (v) => { s.settings.sound = v; setSoundEnabled(v); app.afterChange(); })),
+      h('div', { class: 'row' }, h('div', { class: 'ico' }, '🔊'), h('div', { class: 'main' }, h('div', { class: 'ttl' }, 'おと')), sw(s.settings.sound, (v) => { s.settings.sound = v; setSoundEnabled(v); if (v) { unlockAudio(); sfx.pop(); } app.afterChange(); })),
       h('button', { class: 'row', onclick: () => Push.openSettings(app) }, h('div', { class: 'ico' }, '🔔'), h('div', { class: 'main' }, h('div', { class: 'ttl' }, 'つうちのせってい'), h('div', { class: 'desc' }, 'しゅるいごとにオン・オフできます'))),
       h('button', { class: 'row', onclick: () => Chat.openMemories(app) }, h('div', { class: 'ico' }, '💭'), h('div', { class: 'main' }, h('div', { class: 'ttl' }, 'ねこがおぼえたこと'), h('div', { class: 'desc' }, 'みる・けす')))),
     h('div', { class: 'section-title' }, 'ひきつぎ'),

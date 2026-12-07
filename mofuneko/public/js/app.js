@@ -541,8 +541,8 @@ function start() {
 
 async function boot() {
   const unlock = () => unlockAudio();
-  document.addEventListener('pointerdown', unlock, { capture: true });
-  document.addEventListener('keydown', unlock, { capture: true });
+  // iOS grants audio on touchend/click (not on touchstart), so listen to all of them
+  for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) document.addEventListener(ev, unlock, { capture: true, passive: true });
   // register the service worker after the first screen is shown, so its
   // background download does not compete with the first load
   if ('serviceWorker' in navigator) {
