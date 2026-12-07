@@ -451,10 +451,11 @@ function updateStars(t) {
       const dx = player.pos.x - s.p.x, dz = player.pos.z - s.p.z, dy = (player.pos.y + 1) - s.p.y;
       if (dx * dx + dz * dz < 2.6 && Math.abs(dy) < 1.8) {
         s.got = true; starGot++; chime(); updateStarHud();
-        toast(`★ スターゲット！ ${starGot}個め`); addChaos(200);
+        toast(`★ スターゲット！ ${starGot}個め`); addChaos(200); starPower();
       }
     }
   }
+  _o.scale.setScalar(1); // shared helper: cars reuse it next frame
   starMesh.instanceMatrix.needsUpdate = true;
 }
 function updateStarHud() { $('stars').textContent = `★ ${starGot}`; }
@@ -1003,14 +1004,14 @@ function step() {
     if (joy.id !== null || joy.x || joy.y) { ix += joy.x; iz -= joy.y; }
     const il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
     const dash = keys.ShiftLeft || keys.ShiftRight || dashTouch;
-    const maxV = (dash ? 14 : 7) * world.speedMul * (sgRide ? 1.8 : 1) * world.slow;
+    const maxV = (dash ? 14 : 7) * world.speedMul * (sgRide ? 1.8 : 1) * world.slow * (1 + (giantS - 1) * 0.22);
     if (ufo.ride) { flyUfo(dt, ix, iz, dash); speedH = ufo.sp; } else if (drive.car) { driveCar(dt, ix, iz, dash); speedH = Math.abs(drive.v); } else {
     const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
     const tx = (fx * iz + rx * ix) * maxV, tz = (fz * iz + rz * ix) * maxV;
     const acc = player.onGround ? 12 : 4;
     player.vel.x += (tx - player.vel.x) * Math.min(1, dt * acc);
     player.vel.z += (tz - player.vel.z) * Math.min(1, dt * acc);
-    if (jumpReq && player.onGround) { player.vy = (dash ? 11 : 9) * (sgRide ? 1.6 : 1); player.onGround = false; }
+    if (jumpReq && player.onGround) { player.vy = (dash ? 11 : 9) * (sgRide ? 1.6 : 1) * (1 + (giantS - 1) * 0.25); player.onGround = false; }
     jumpReq = false;
     player.vy -= world.grav * dt;
     player.pos.x += player.vel.x * dt; player.pos.z += player.vel.z * dt; player.pos.y += player.vy * dt;
@@ -1038,16 +1039,16 @@ function step() {
   animatePlayer(dt, speedH, airborne, t);
 
   // camera
-  const head = tmp.set(player.pos.x, player.pos.y + (drive.car ? 0.9 : player.seated ? 1.25 : 1.55) + rideH, player.pos.z);
+  const head = tmp.set(player.pos.x, player.pos.y + (drive.car ? 0.9 : player.seated ? 1.25 : 1.55) * (1 + (giantS - 1) * 0.8) + rideH, player.pos.z);
   if (state === 'play') {
     const cp = Math.cos(camPitch);
     const dir = tmp2.set(Math.sin(camYaw) * cp, Math.sin(camPitch), Math.cos(camYaw) * cp);
     // pull camera in front of buildings
-    const camD = drive.car || ufo.ride ? camDist * 1.9 : sgRide ? camDist * 1.6 : camDist;
+    const camD = (drive.car || ufo.ride ? camDist * 1.9 : sgRide ? camDist * 1.6 : camDist) * (1 + (giantS - 1) * 0.5);
     let maxD = camD;
     for (let k = 1; k <= 24; k++) {
       const d = (k / 24) * camD;
-      if (solidAt(head.x + dir.x * d, head.y + dir.y * d, head.z + dir.z * d, 0.35)) { maxD = Math.max(1.2, d - 0.6); break; }
+      if (giantS < 2 && solidAt(head.x + dir.x * d, head.y + dir.y * d, head.z + dir.z * d, 0.35)) { maxD = Math.max(1.2, d - 0.6); break; } // a giant's camera ignores walls
     }
     camDistCur += (maxD - camDistCur) * Math.min(1, dt * (maxD < camDistCur ? 20 : 3));
     const want = new V3(head.x + dir.x * camDistCur, Math.max(0.5, head.y + dir.y * camDistCur), head.z + dir.z * camDistCur);

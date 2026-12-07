@@ -5,7 +5,7 @@ const _ao = new V3(), _ad = new V3();
 function aimTarget(out) {
   const ap = -(camPitch - 0.3) * 1.15;
   _ad.set(-Math.sin(camYaw) * Math.cos(ap), Math.sin(ap), -Math.cos(camYaw) * Math.cos(ap));
-  _ao.set(player.pos.x, player.pos.y + 1.25 + rideH, player.pos.z);
+  _ao.set(player.pos.x, player.pos.y + 1.25 * giantS + rideH, player.pos.z);
   let hit = 90;
   for (let d = 3; d < 90; d += 2) { out.copy(_ao).addScaledVector(_ad, d); if (out.y < 0.1 || solidAt(out.x, out.y, out.z, 0)) { hit = d; break; } }
   return out.copy(_ao).addScaledVector(_ad, hit);
