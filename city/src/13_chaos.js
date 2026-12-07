@@ -89,7 +89,7 @@ function updateChaos(dt, t) {
     $('hudStat').textContent = `崩壊 ${world.destroyed} 棟 ・ ふっとばし ${flungCount} 人`;
     if (world.chaos > best) { best = world.chaos; try { localStorage.setItem('gc_best', String(Math.floor(best))); } catch (e) { /* ignore */ } }
     $('hudBest').textContent = `最高 ${Math.floor(best).toLocaleString()}`;
-    $('tCar').textContent = drive.car || ufo.ride ? '降りる' : '乗る';
+    $('tCar').textContent = drive.car || ufo.ride || sgRide ? '降りる' : '乗る';
   }
 }
 $('tCar').addEventListener('pointerdown', (e) => { e.stopPropagation(); if (state === 'play') toggleCar(); });

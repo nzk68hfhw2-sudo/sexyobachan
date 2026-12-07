@@ -3,7 +3,8 @@
 // =====================================================================
 const SG_N = isTouch ? 8 : 16;
 const sausages = [];
-let sgScale = 1, sgStampede = false, sgBumpT = 0, sgChat = 4;
+let sgScale = 1, sgStampede = false, sgBumpT = 0, sgChat = 4, sgRide = null, rideH = 0;
+world.sgSmash = 0;
 const SG_LINES = ['わたしは走る人です（ソーセージ）', '加工されました', '皮がパリッとしています', '手足？　最初からなかったが？', '走る人だった記憶がある……うっすら', 'ボイルしないで', '粗挽きです（性格が）', 'モデルの読み込みに失敗した者の末路', '魚肉じゃない。信じて', 'ケチャップは血ではありません', '賞味期限は昨日です', '腸詰めの誇りを忘れるな'];
 const SG_HIT = ['パリッ', '中身が出る！！（出ない）', '焼かれるよりマシ', 'ジューシーに飛びます', '弁当に入りたかった', '皮一枚でつながってます'];
 const sgGeo = (() => {
@@ -35,7 +36,7 @@ function flingSausage(s, vx, vy, vz) {
 }
 function hitSausages(q, v) {
   for (const s of sausages) {
-    if (s.st === 1) continue;
+    if (s.st === 1 || s.st === 3) continue;
     const S = s.sc * sgScale;
     if (Math.abs(q.x - s.x) < 0.6 * S + 0.15 && Math.abs(q.z - s.z) < 0.6 * S + 0.15 && q.y > s.y && q.y < s.y + 2.1 * S) { const l = v.length() || 1; flingSausage(s, v.x / l * 11, 9 + Math.random() * 8, v.z / l * 11); return true; }
   }
@@ -43,7 +44,7 @@ function hitSausages(q, v) {
 }
 function blastSausages(x, z, R) {
   if (sgStampede) return; // the migration does not stop for explosions
-  for (const s of sausages) { if (s.st === 1) continue; const dx = s.x - x, dz = s.z - z, d = Math.hypot(dx, dz); if (d < R + 1) flingSausage(s, dx / (d || 1) * 10, 10 + Math.random() * 9, dz / (d || 1) * 10); }
+  for (const s of sausages) { if (s.st === 1 || s.st === 3) continue; const dx = s.x - x, dz = s.z - z, d = Math.hypot(dx, dz); if (d < R + 1) flingSausage(s, dx / (d || 1) * 10, 10 + Math.random() * 9, dz / (d || 1) * 10); }
 }
 function updateSausages(dt, t) {
   if (!sgInit) { sgInit = true; for (const s of sausages) spawnSausage(s, true); }
@@ -51,9 +52,25 @@ function updateSausages(dt, t) {
   const pSpeed = onFoot ? Math.hypot(player.vel.x, player.vel.z) : 0;
   sgBumpT -= dt; sgChat -= dt;
   for (let k = 0; k < SG_N; k++) {
-    const s = sausages[k], S = s.sc * sgScale;
+    const s = sausages[k], S = s.sc * sgScale * (s.st === 3 ? 1.5 : 1);
     let yo = 0, rx = s.rx, rz = 0;
-    if (s.st === 1) {
+    if (s.st === 3) { // ridden: the player's legs, but a sausage
+      if (ufo.ride || drive.car) { dismountSausage(); continue; }
+      const v = pSpeed, dx = Math.sin(player.facing), dz = Math.cos(player.facing);
+      s.x = player.pos.x; s.z = player.pos.z; s.y = player.pos.y; s.yaw = player.facing;
+      s.ph += dt * (4 + v * 1.1); yo = player.onGround ? Math.abs(Math.sin(s.ph)) * (v > 1 ? 0.5 : 0.06) * S : 0; rx = Math.min(0.45, v * 0.022); rz = Math.sin(s.ph) * 0.1;
+      rideH = 1.9 * S + yo; player.group.position.y = player.pos.y + rideH;
+      if (v > 5) { // everything in front is a bowling pin
+        const rad = 0.9 * S + 0.4;
+        for (const n of npcs) if (n.st === 0 && Math.abs(n.x - s.x) < rad && Math.abs(n.z - s.z) < rad) flingNpc(n, dx * v + rr2(-3, 3), 8 + Math.random() * 7, dz * v + rr2(-3, 3));
+        for (const c of cars) if ((c.mode === 0 || c.mode === 3) && Math.abs(c.x - s.x) < rad + 1.6 && Math.abs(c.z - s.z) < rad + 1.6) explodeCar(c, dx * 10, dz * 10);
+        for (const c of chairs) if (c.st !== 1 && Math.hypot(c.x - s.x, c.z - s.z) < rad + 0.5) flingChair(c, dx * v * 0.8, 10, dz * v * 0.8);
+        for (const o of sausages) if (o !== s && o.st !== 1 && Math.hypot(o.x - s.x, o.z - s.z) < rad + 0.6 * o.sc) flingSausage(o, dx * v, 10, dz * v);
+        // any building it brushes against gets chewed
+        forRectsNear(s.x, s.z, (r) => { if (r.tower || r.dead || s.y > r.h) return; const cx = Math.max(r.x0, Math.min(s.x, r.x1)), cz = Math.max(r.z0, Math.min(s.z, r.z1)); if (Math.hypot(s.x - cx, s.z - cz) < rad + 0.6) hurtList.push(r, v * 6 * dt); });
+        while (hurtList.length) { const dm = hurtList.pop(), r = hurtList.pop(); if (r.dead) continue; damage(r, dm); shake = Math.max(shake, 0.15); if (r.dead) { world.sgSmash++; say(s, pickNow(['ごちそうさまでした', 'ビルは飲み物', '腸詰めの力を思い知れ']), 2.2); } }
+      }
+    } else if (s.st === 1) {
       s.vy -= world.grav * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; s.rx += s.wx * dt; rx = s.rx;
       if (s.y <= 0 && s.vy < 0) { s.y = 0; if (s.vy < -7) { s.vy *= -0.5; s.vx *= 0.7; s.vz *= 0.7; } else { s.st = 2; s.t = 1.5 + Math.random() * 2; } }
     } else if (s.st === 2) {
@@ -81,7 +98,8 @@ function updateSausages(dt, t) {
         n.st = 1; n.vx = Math.sin(s.yaw) * sp * 0.8 + rr2(-3, 3); n.vy = 7 + Math.random() * 6; n.vz = Math.cos(s.yaw) * sp * 0.8 + rr2(-3, 3); n.wx = rr2(-14, 14); n.b = 2;
         if (Math.random() < 0.15) say(n, pickNow(HIT_LINES), 2);
       }
-      if (far < 0.6 + 0.55 * S && Math.abs(player.pos.y - s.y) < 2.2 * S) {
+      if (s.g > 0) s.g -= dt; // just dismounted: do not get trampled by its own rider
+      else if (far < 0.6 + 0.55 * S && Math.abs(player.pos.y - s.y) < 2.2 * S) {
         if (drive.car) { if (Math.abs(drive.v) > 3) flingSausage(s, Math.sin(drive.car.yaw) * drive.v * 0.9, 10 + Math.random() * 6, Math.cos(drive.car.yaw) * drive.v * 0.9); }
         else if (onFoot && pSpeed > 9 && !sgStampede) flingSausage(s, player.vel.x, 9 + Math.random() * 5, player.vel.z);
         else if (onFoot && sgBumpT <= 0) {
@@ -97,10 +115,29 @@ function updateSausages(dt, t) {
   sgMesh.instanceMatrix.needsUpdate = true;
   if (sgChat <= 0 && state === 'play') { sgChat = 3 + Math.random() * 4; const s = sausages[Math.floor(Math.random() * SG_N)]; if (s.st === 0 && Math.hypot(px - s.x, pz - s.z) < 34) say(s, pickNow(SG_LINES), 3); }
 }
+// ---------- riding one ----------
+function dismountSausage() {
+  const s = sgRide; if (!s) return;
+  sgRide = null; rideH = 0; s.st = 0; s.g = 1.5; s.t = 2; s.rx = 0; s.y = groundY(s.x, s.z); s.sp = 7 + Math.random() * 6; $('tCar').classList.remove('on');
+}
+const _toggleCar2 = toggleCar;
+toggleCar = function () {
+  if (sgRide) { dismountSausage(); player.vy = 7; player.onGround = false; toast('ソーセージから降りた（友情は残った）'); return; }
+  if (!ufo.ride && !drive.car) {
+    let best = null, bd = 3.4;
+    for (const s of sausages) { if (s.st === 1) continue; const d = Math.hypot(s.x - player.pos.x, s.z - player.pos.z) - 0.5 * s.sc * sgScale; if (d < bd && Math.abs(s.y - player.pos.y) < 5) { bd = d; best = s; } }
+    if (best) {
+      sgRide = best; best.st = 3; best.rx = 0; $('tCar').classList.add('on'); boing();
+      banner('ソーセージに騎乗', 'ダッシュで突進。ビルは体当たりで壊せます'); say(best, pickNow(['乗るな（乗っていい）', '重い。概念が重い', '走る人の上に走る人が', '鞍はありません']), 2.6);
+      return;
+    }
+  }
+  return _toggleCar2();
+};
 EVENTS.push({ n: 'ソーセージの大移動', s: '元・走る人たちが通ります（ビルごと）', d: 15,
   on() {
     sgStampede = true; sgScale = 2.6; const a = Math.random() * 6.283;
-    for (const s of sausages) { s.st = 0; s.rx = 0; s.t = 0; s.y = 0; s.x = Math.max(-HALF + 4, Math.min(HALF - 4, player.pos.x + Math.cos(a) * 95 + rr2(-16, 16))); s.z = Math.max(-HALF + 4, Math.min(HALF - 4, player.pos.z + Math.sin(a) * 95 + rr2(-16, 16))); }
+    for (const s of sausages) { if (s === sgRide) continue; s.st = 0; s.rx = 0; s.t = 0; s.y = 0; s.x = Math.max(-HALF + 4, Math.min(HALF - 4, player.pos.x + Math.cos(a) * 95 + rr2(-16, 16))); s.z = Math.max(-HALF + 4, Math.min(HALF - 4, player.pos.z + Math.sin(a) * 95 + rr2(-16, 16))); }
     rumble(0.6);
   },
   off() { sgStampede = false; sgScale = 1; for (const s of sausages) if (s.st === 0 && solidAt(s.x, 1, s.z, 0.3)) spawnSausage(s, false); } });

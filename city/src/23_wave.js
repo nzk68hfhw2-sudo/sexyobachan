@@ -36,7 +36,7 @@ function updateWave(dt, t) {
   for (const n of npcs) if (n.st === 0 && inBand(n)) { n.st = 1; n.vx = vx * rr2(0.5, 1) + rr2(-4, 4); n.vy = 9 + Math.random() * 12; n.vz = vz * rr2(0.5, 1) + rr2(-4, 4); n.wx = rr2(-14, 14); n.b = 2; if (Math.random() < 0.06) say(n, pickNow(['泳げません（陸でも）', '波〜〜〜', '塩分！！', 'サーフィン協会に入ります']), 2.2); }
   for (const c of cars) if ((c.mode === 0 || c.mode === 3) && inBand(c)) { c.mode = 2; c.vx = vx * rr2(0.5, 1); c.vy = 7 + Math.random() * 9; c.vz = vz * rr2(0.5, 1); c.wx = rr2(-5, 5); c.wz = rr2(-5, 5); c.wy = rr2(-3, 3); }
   for (const c of chairs) if (c.st !== 1 && inBand(c)) { c.st = 1; c.vx = vx * 0.8; c.vy = 10 + Math.random() * 8; c.vz = vz * 0.8; c.wx = rr2(-9, 9); c.wz = rr2(-9, 9); }
-  for (const s of sausages) if (s.st !== 1 && inBand(s)) { s.st = 1; s.vx = vx * 0.8; s.vy = 10 + Math.random() * 9; s.vz = vz * 0.8; s.wx = rr2(-13, 13); }
+  for (const s of sausages) if (s.st !== 1 && s.st !== 3 && inBand(s)) { s.st = 1; s.vx = vx * 0.8; s.vy = 10 + Math.random() * 9; s.vz = vz * 0.8; s.wx = rr2(-13, 13); }
   // buildings in its path get soaked (damaged); small ones wash away
   const k = Math.floor((w1 + HALF - ROAD) / CELL), po = ax === 0 ? player.pos.z : player.pos.x;
   if (k >= 0 && k < N) for (let q = 0; q < N; q++) {

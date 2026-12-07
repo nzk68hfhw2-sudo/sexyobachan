@@ -89,4 +89,4 @@ function updateHand(dt, t) {
   hand.x = p.x; hand.y = p.y + 9; hand.z = p.z;
 }
 EVENTS.push({ n: '運営の手が入ります', s: '直します（こわします）。撃つと帰ります', d: 17, on() { startHand(6); }, off() { if (hand.ph !== 0 && hand.ph !== 5) hand.pokes = Math.min(hand.pokes, 1); } });
-ACH.push(['hd1', '上の者に会った', '「手」につつかれる', () => world.poked >= 1], ['hd2', '労災申請', '「手」を撃って追い払う', () => world.handRep >= 1]);
+ACH.push(['sr', '腸詰めの騎士', 'ソーセージに乗ってビルを1棟こわす', () => world.sgSmash >= 1], ['hd1', '上の者に会った', '「手」につつかれる', () => world.poked >= 1], ['hd2', '労災申請', '「手」を撃って追い払う', () => world.handRep >= 1]);

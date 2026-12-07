@@ -1003,14 +1003,14 @@ function step() {
     if (joy.id !== null || joy.x || joy.y) { ix += joy.x; iz -= joy.y; }
     const il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
     const dash = keys.ShiftLeft || keys.ShiftRight || dashTouch;
-    const maxV = (dash ? 14 : 7) * world.speedMul;
+    const maxV = (dash ? 14 : 7) * world.speedMul * (sgRide ? 1.8 : 1);
     if (ufo.ride) { flyUfo(dt, ix, iz, dash); speedH = ufo.sp; } else if (drive.car) { driveCar(dt, ix, iz, dash); speedH = Math.abs(drive.v); } else {
     const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
     const tx = (fx * iz + rx * ix) * maxV, tz = (fz * iz + rz * ix) * maxV;
     const acc = player.onGround ? 12 : 4;
     player.vel.x += (tx - player.vel.x) * Math.min(1, dt * acc);
     player.vel.z += (tz - player.vel.z) * Math.min(1, dt * acc);
-    if (jumpReq && player.onGround) { player.vy = dash ? 11 : 9; player.onGround = false; }
+    if (jumpReq && player.onGround) { player.vy = (dash ? 11 : 9) * (sgRide ? 1.6 : 1); player.onGround = false; }
     jumpReq = false;
     player.vy -= world.grav * dt;
     player.pos.x += player.vel.x * dt; player.pos.z += player.vel.z * dt; player.pos.y += player.vy * dt;
@@ -1038,12 +1038,12 @@ function step() {
   animatePlayer(dt, speedH, airborne, t);
 
   // camera
-  const head = tmp.set(player.pos.x, player.pos.y + (drive.car ? 0.9 : player.seated ? 1.25 : 1.55), player.pos.z);
+  const head = tmp.set(player.pos.x, player.pos.y + (drive.car ? 0.9 : player.seated ? 1.25 : 1.55) + rideH, player.pos.z);
   if (state === 'play') {
     const cp = Math.cos(camPitch);
     const dir = tmp2.set(Math.sin(camYaw) * cp, Math.sin(camPitch), Math.cos(camYaw) * cp);
     // pull camera in front of buildings
-    const camD = drive.car || ufo.ride ? camDist * 1.9 : camDist;
+    const camD = drive.car || ufo.ride ? camDist * 1.9 : sgRide ? camDist * 1.6 : camDist;
     let maxD = camD;
     for (let k = 1; k <= 24; k++) {
       const d = (k / 24) * camD;
