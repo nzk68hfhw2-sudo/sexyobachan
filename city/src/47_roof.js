@@ -3,7 +3,7 @@
 // and everybody's lost motivation turns out to have been lying around on top the whole time
 // =====================================================================
 Object.assign(world, { manhole: 0, mhCar: 0, roofT: 0, roofMax: 0, roofLift: 0, roofChain: 0, yaruki: 0 });
-const MH_R = 1.5, YARUKI_N = 90;
+const MH_R = 1.8, YARUKI_N = 90;
 const MH_LINES = ['マンホール（上向き）', '下水道から、推薦されました', '蓋は、あとから来ます', '行き先：上（各階には止まりません）', '地面が「どうぞ」と言いました', '噴射の理由は、区役所で聞いてください', '上へまいります（下はありません）'];
 const MH_CAR = ['車でも、上がります', '車検には通りません', 'マンホールを踏みました（車ごと）'];
 const ROOF_LINES = ['屋上に着きました', '屋上、空いてます', 'ここは誰の屋上でもありません', '着地。室外機が見ています', '屋上は、道路です（今日から）'];
@@ -106,14 +106,14 @@ function updateRoof(dt, t) {
   if (mhAuto <= 0 || (mhStorm > 0 && mhStormT <= 0)) {
     if (mhAuto <= 0) mhAuto = rr2(7, 13); mhStormT = 0.28;
     const R = mhStorm > 0 ? 150 : 105; let pick = null, n = 0;
-    for (const m of manholes) { if (m.cd > 0) continue; const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < R && d > 6 && Math.random() < 1 / ++n) pick = m; }
+    for (const m of manholes) { if (m.cd > 0) continue; const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < R && d > 6 && !bowlCovers(m.x, m.z) && Math.random() < 1 / ++n) pick = m; }
     if (pick) mhErupt(pick);
   }
   for (const m of manholes) if (m.cd > 0) m.cd -= dt;
   if (play && !ufo.ride) {
     const veh = tank.ride ? 2 : drive.car ? 1 : 0, vx = veh === 2 ? tank.x : veh === 1 ? drive.car.x : P.x, vz = veh === 2 ? tank.z : veh === 1 ? drive.car.z : P.z;
     const down = veh === 2 ? tank.vy === 0 : veh === 1 ? drive.car.y <= 0.01 : player.onGround && !player.roof;
-    if (down) { const m = mhNear(vx, vz); if (m && m.cd <= 0) mhLaunch(m, veh); }
+    if (down) { const m = mhNear(vx, vz); if (m && m.cd <= 0 && !bowlCovers(m.x, m.z)) mhLaunch(m, veh); }
   }
   // rooftops: time spent up there, and a chain for crossing from roof to roof without touching the street
   const onFoot = !ufo.ride && !tank.ride && !drive.car, up = onFoot && !!player.roof;

@@ -25,7 +25,7 @@ function spawnNpc(n, first) {
   const pq = n.i > 0 ? npcs[n.i - 1] : null; // a queue grows behind whoever is already queueing
   if (n.ty !== 12 && pq && pq.ty === 15 && pq.st === 0 && Math.random() < 0.7) { const qx = pq.x - Math.sin(pq.yaw) * 1.4, qz = pq.z - Math.cos(pq.yaw) * 1.4; if (!solidAt(qx, 1, qz, 0.5)) { n.ty = 15; n.x = qx; n.z = qz; n.y = groundY(qx, qz); } }
   n.sc = n.ty === 4 ? 2.6 + Math.random() * 2.6 : n.ty === 5 ? 0.3 + Math.random() * 0.2 : 0.85 + Math.random() * 0.35;
-  n.sp = [1.4, 6.5, 0, 3.2, 1.8, 4.5, 0.8, 2.6, 0, 0, 1.6, 0.5, 8.5, 1.7, 7, 2.3, 0, 0][n.ty] * (0.8 + Math.random() * 0.5);
+  n.sp = [1.4, 6.5, 0, 3.2, 1.8, 4.5, 0.8, 2.6, 0, 0, 1.6, 0.5, 8.5, 1.7, 7, 2.3, 0, 0, 0][n.ty] * (0.8 + Math.random() * 0.5);
   n.yaw = Math.floor(Math.random() * 4) * Math.PI / 2; n.ph = Math.random() * 6; n.t = 1 + Math.random() * 5;
   n.fan = false; n.fanShot = false;
   n.st = 0; n.rx = 0; n.hs = Math.random() < 0.1 ? 6 + Math.random() * 10 : 0; n.hy = 0; n.hz = Math.random() < 0.08 ? 2.3 : 1;
@@ -113,7 +113,7 @@ function updateNpcs(dt, t) {
       if (n.t <= 0) { if (Math.random() < 0.6) { n.st = 0; n.rx = 0; n.t = 2; if (Math.random() < 0.4) say(n, pickNow(RISE_LINES), 2.2); } else spawnNpc(n, false); }
     } else {
       let ty = n.ty;
-      if (ty === 12) { /* police stay on duty */ } else if (world.dance) ty = 8; else if (world.follow && ty !== 4) ty = 7;
+      if (ty === 12 || ty === 18) { /* police stay on duty, and so do bowling pins */ } else if (world.dance) ty = 8; else if (world.follow && ty !== 4) ty = 7;
       let sp = n.sp, mv = true;
       n.t -= dt;
       if (n.t <= 0) { n.t = 2 + Math.random() * 6; n.yaw = Math.random() < 0.7 ? Math.floor(Math.random() * 4) * Math.PI / 2 : Math.random() * 6.283; }
@@ -138,6 +138,7 @@ function updateNpcs(dt, t) {
           flingNpc(n, rr2(-5, 5), 12, rr2(-5, 5));
         }
       }
+      else if (ty === 18) { mv = false; n.t = 5; rx = Math.sin(t * 3 + i) * 0.05; aa = ab = 0.08; } // a bowling pin: stands very straight, sways a little
       else if (ty === 17) { mv = false; n.yaw = Math.atan2(dxp, dzp); aa = 3.1 + Math.sin(t * 9) * 0.35; yo = 0.1 * Math.abs(Math.sin(t * 6)); } // waiting for a taxi
       else if (ty === 13) { rx = Math.PI; yo = 1.9; aa = 3.1 + Math.sin(n.ph) * 0.5; ab = 3.1 - Math.sin(n.ph) * 0.5; } // walks on its hands
       else if (ty === 14) { az = Math.PI / 2; } // faces you, travels sideways
