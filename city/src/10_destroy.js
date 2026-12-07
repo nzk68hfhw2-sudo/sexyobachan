@@ -165,6 +165,7 @@ function blast(x, y, z, R, dmg, quiet) {
     if (d < R + 1 && Math.abs(n.y - y) < R + 4) flingNpc(n, dx / (d || 1) * (6 + Math.random() * 10), 8 + Math.random() * 12, dz / (d || 1) * (6 + Math.random() * 10));
   }
   for (const c of chairs) { if (c.st === 1) continue; const dx = c.x - x, dz = c.z - z, d = Math.hypot(dx, dz); if (d < R + 1) flingChair(c, dx / (d || 1) * 9, 10 + Math.random() * 8, dz / (d || 1) * 9); }
+  blastSausages(x, z, R);
   if (dmg > 0) {
     if (boss.on && Math.hypot(boss.x - x, boss.z - z) < R + 8) hurtBoss(dmg * 0.7);
     forRectsNear(x, z, (r) => {

@@ -23,6 +23,7 @@ const NEWS = [
   '【お知らせ】重力は予告なく変更される場合があります', '【訂正】昨日の月曜日は火曜日でした', '【速報】イスのひと、着席のまま国境を越える', '【生活】歩道の賞味期限が切れています',
   '【科学】住人の8割がポリゴン不足と判明', '【スポーツ】全日本T字選手権、全員優勝', '【警報】電波濃度が基準値の400倍です。たのしい', '【社会】ソーセージだった過去を持つ男性、会見へ',
   '【占い】本日の運勢：爆発', '【速報】タワー、謝罪の準備を進める', '【交通】車の雨に備えて傘（鉄板）をお持ちください', '【文化】銃声を季語に認定',
+  '【速報】月、当市への接近を「散歩」と説明', '【食品】ソーセージ族、走る人だった過去を公表', '【交通】大移動のため本日は全線ソーセージです',
   '【お詫び】このニュースは読み込み中です', '【速報】住人「わたしはNPCではない」、NPC協会が否定',
 ];
 const RANKS = [[0, 'まだ人間'], [300, '挙動不審'], [1000, 'やや電波'], [2500, '回覧板に載る'], [5000, '市民の敵（概念）'], [10000, '歩く自然災害'], [20000, '町内会を永久追放'], [40000, '物理法則と絶交'], [80000, 'バグそのもの'], [150000, '神（デバッグ前）'], [300000, '伝説（未検証）'], [600000, '宇宙の仕様変更']];
@@ -71,7 +72,7 @@ function startEvent(k) {
 }
 let hud2T = 0, tickT = 0;
 function updateChaos(dt, t) {
-  updateCollapse(dt); updateDebris(dt); updateNpcs(dt, t); updateChairs(dt, t); updateHoles(dt, t); updateMeteors(dt); updateBoss(dt, t); updateUfo(dt, t); updateBubbles(dt);
+  updateCollapse(dt); updateDebris(dt); updateNpcs(dt, t); updateChairs(dt, t); updateHoles(dt, t); updateMeteors(dt); updateBoss(dt, t); updateUfo(dt, t); updateSausages(dt, t); updateMoon(dt, t); updateBubbles(dt);
   if (world.breath) { const s = 1 + Math.sin(t * 2.2) * 0.07; for (const m of cityMeshes) m.scale.y = s; }
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('eventBanner').classList.remove('on'); }
   if (state !== 'play') return;

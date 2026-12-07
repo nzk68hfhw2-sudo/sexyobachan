@@ -53,7 +53,7 @@ function flingNpc(n, vx, vy, vz) {
 }
 // bullets vs cars and residents
 function hitEntities(q, g, v) {
-  if (hitBoss(q, g.dmg)) return true;
+  if (hitBoss(q, g.dmg) || hitMoon(q, g.dmg) || hitSausages(q, v)) return true;
   for (const c of cars) {
     if (c.mode === 1 || c.mode === 2) continue;
     if (Math.abs(q.x - c.x) < 2.3 && Math.abs(q.z - c.z) < 2.3 && q.y > c.y && q.y < c.y + 1.9) {
