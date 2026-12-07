@@ -27,6 +27,7 @@ function spawnNpc(n, first) {
   n.sc = n.ty === 4 ? 2.6 + Math.random() * 2.6 : n.ty === 5 ? 0.3 + Math.random() * 0.2 : 0.85 + Math.random() * 0.35;
   n.sp = [1.4, 6.5, 0, 3.2, 1.8, 4.5, 0.8, 2.6, 0, 0, 1.6, 0.5, 8.5, 1.7, 7, 2.3, 0][n.ty] * (0.8 + Math.random() * 0.5);
   n.yaw = Math.floor(Math.random() * 4) * Math.PI / 2; n.ph = Math.random() * 6; n.t = 1 + Math.random() * 5;
+  n.fan = false; n.fanShot = false;
   n.st = 0; n.rx = 0; n.hs = Math.random() < 0.1 ? 6 + Math.random() * 10 : 0; n.hy = 0; n.hz = Math.random() < 0.08 ? 2.3 : 1;
   const i = n.i;
   _nc.setHSL(Math.random(), 0.55 + Math.random() * 0.4, 0.4 + Math.random() * 0.25); npcTorso.setColorAt(i, _nc);
@@ -99,10 +100,10 @@ function updateNpcs(dt, t) {
     if (n.st === 1) {
       n.vy -= world.grav * dt; n.x += n.vx * dt; n.y += n.vy * dt; n.z += n.vz * dt; n.rx += n.wx * dt; rx = n.rx;
       la = Math.sin(t * 22 + i); lb = Math.cos(t * 19 + i); aa = 3 + Math.sin(t * 25 + i); ab = 3 + Math.cos(t * 23 + i);
-      if (n.bullet) { const hr = rectAt(n.x, n.y + 0.6, n.z, 0); if (hr) { damage(hr, 16); n.vx *= -0.3; n.vz *= -0.3; n.bullet = false; _p.set(n.x, n.y + 0.6, n.z); spark(_p, 1.6, 0xff8ad0, 0.3); } }
+      if (n.bullet) { const hr = rectAt(n.x, n.y + 0.6, n.z, 0); if (hr) { damage(hr, n.fanShot ? 45 : 16); if (n.fanShot) { n.fanShot = false; world.fanHit++; } n.vx *= -0.3; n.vz *= -0.3; n.bullet = false; _p.set(n.x, n.y + 0.6, n.z); spark(_p, 1.6, 0xff8ad0, 0.3); } }
       const gy = groundY(n.x, n.z);
       if (n.y <= gy && n.vy < 0) {
-        n.y = gy; n.bullet = false;
+        n.y = gy; n.bullet = false; if (n.fanShot) { n.fanShot = false; fanLand(n, gy); }
         if (n.b-- > 0 && n.vy < -5) { n.vy *= -0.45; n.vx *= 0.6; n.vz *= 0.6; }
         else { n.st = 2; n.t = 1.2 + Math.random() * 2.5; n.rx = Math.PI / 2; }
       }
@@ -118,6 +119,11 @@ function updateNpcs(dt, t) {
       if (n.t <= 0) { n.t = 2 + Math.random() * 6; n.yaw = Math.random() < 0.7 ? Math.floor(Math.random() * 4) * Math.PI / 2 : Math.random() * 6.283; }
       if (ty === 2) { n.yaw += dt * 15; mv = false; az = 1.25; }
       else if (ty === 3) { az = Math.PI / 2; }
+      else if (ty === 7 && n.fan) { // fan club: keeps a spot near you, arms up, bouncing
+        const fx = dxp + n.fx, fz = dzp + n.fz, fd = Math.hypot(fx, fz);
+        if (fd < 0.9) { mv = false; n.yaw = Math.atan2(dxp, dzp); } else { n.yaw = Math.atan2(fx, fz); sp = fd > 12 ? 15 : 7.5; }
+        aa = ab = 3.1; yo = 0.14 * Math.abs(Math.sin(t * 9 + i));
+      }
       else if (ty === 7) { n.yaw = Math.atan2(dxp, dzp); if (dp < 2.2 + n.sc) mv = false; aa = ab = -1.5; if (world.follow) sp = Math.max(sp, 5); }
       else if (ty === 8) { mv = false; n.ph += dt * 9; aa = 3.1 + Math.sin(n.ph) * 0.7; ab = 3.1 - Math.sin(n.ph) * 0.7; yo = Math.abs(Math.sin(n.ph)) * 0.25; la = Math.sin(n.ph) * 0.3; lb = -la; n.yaw += dt * 1.5; }
       else if (ty === 9) { mv = false; n.yaw = Math.atan2(dxp, dzp); rx = 1.25 + Math.sin(t * 6 + i) * 0.12; la = lb = -1.5; aa = ab = -2.8; yo = -0.42; }

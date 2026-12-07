@@ -81,7 +81,7 @@ function updateChaos(dt, t) {
   if (world.breath) { const s = 1 + Math.sin(t * 2.2) * 0.07; for (const m of cityMeshes) m.scale.y = s; }
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('eventBanner').classList.remove('on'); }
   if (state !== 'play') return;
-  updateMissions(dt); updateCrosshair(); updateHeat(dt); updateAch(dt); updateLife(dt); updateCombo(dt); updateLaw(dt); updateQueue(dt);
+  updateMissions(dt); updateCrosshair(); updateHeat(dt); updateAch(dt); updateLife(dt); updateCombo(dt); updateLaw(dt); updateQueue(dt); updateFans(dt);
   if (curEvent) { eventLeft -= dt; if (eventLeft <= 0) { if (curEvent.off) curEvent.off(); curEvent = null; eventT = 20 + Math.random() * 18; $('hudEvent').textContent = ''; } }
   else { eventT -= dt; if (eventT <= 0) startEvent(); }
   tickT -= dt; if (tickT <= 0) { tickT = 45; setTicker(); }
@@ -90,7 +90,7 @@ function updateChaos(dt, t) {
     hud2T = 0.2;
     $('chaos').textContent = `カオス度 ${Math.floor(world.chaos).toLocaleString()}`;
     $('rank').textContent = RANKS[rankIdx][1];
-    $('hudStat').textContent = `崩壊 ${world.destroyed} 棟 ・ ふっとばし ${flungCount} 人`;
+    $('hudStat').textContent = `崩壊 ${world.destroyed} 棟 ・ ふっとばし ${flungCount} 人${world.fans ? ` ・ 支持者 ${world.fans} 人` : ''}`;
     if (world.chaos > best) { best = world.chaos; try { localStorage.setItem('gc_best', String(Math.floor(best))); } catch (e) { /* ignore */ } }
     $('hudBest').textContent = `最高 ${Math.floor(best).toLocaleString()} ・ 電波Lv.${life.lv}`;
     $('tCar').textContent = drive.car || ufo.ride || sgRide || tank.ride ? '降りる' : '乗る';
