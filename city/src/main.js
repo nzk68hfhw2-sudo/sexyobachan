@@ -809,6 +809,7 @@ const mapCanvas = document.createElement('canvas'); mapCanvas.width = mapCanvas.
   g.fillStyle = '#ff3344'; g.beginPath(); g.arc(mx(0), mx(0), 7, 0, 7); g.fill();
 }
 const mini = $('mini'), mg = mini.getContext('2d');
+const miniMarks = []; // { x, z, c, on } — drawn as diamonds, pinned to the rim when out of range
 function drawMini() {
   const W = mini.width, view = 300 * 1.6;
   const cx = (player.pos.x + HALF) * mapK, cz = (player.pos.z + HALF) * mapK;
@@ -824,6 +825,7 @@ function drawMini() {
     if (Math.abs(x) < W / 2 && Math.abs(y) < W / 2) { mg.beginPath(); mg.arc(x, y, 6, 0, 7); mg.fill(); }
   }
   if (!tank.ride) { const x = ((tank.x + HALF) * mapK - cx) * sc, y = ((tank.z + HALF) * mapK - cz) * sc; if (Math.abs(x) < W / 2 && Math.abs(y) < W / 2) { mg.fillStyle = '#7dff5a'; mg.strokeStyle = '#000'; mg.lineWidth = 3; mg.strokeRect(x - 7, y - 7, 14, 14); mg.fillRect(x - 7, y - 7, 14, 14); } }
+  for (const m of miniMarks) if (m.on) { let x = ((m.x + HALF) * mapK - cx) * sc, y = ((m.z + HALF) * mapK - cz) * sc; const d = Math.hypot(x, y), R = W / 2 - 13; if (d > R) { x *= R / d; y *= R / d; } mg.fillStyle = m.c; mg.strokeStyle = '#000'; mg.lineWidth = 3; mg.beginPath(); mg.moveTo(x, y - 12); mg.lineTo(x + 10, y); mg.lineTo(x, y + 12); mg.lineTo(x - 10, y); mg.closePath(); mg.stroke(); mg.fill(); }
   mg.restore();
   // player arrow (pointing to facing direction relative to camera)
   mg.save(); mg.translate(W / 2, W / 2); mg.rotate(-(player.facing - camYaw) + Math.PI);
