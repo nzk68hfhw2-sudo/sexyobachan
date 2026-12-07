@@ -104,7 +104,7 @@ function nearestCar(maxD) {
   for (const c of cars) { if (c.mode === 2) continue; const d = Math.hypot(c.x - player.pos.x, c.z - player.pos.z); if (d < bd) { bd = d; best = c; } }
   return best;
 }
-function toggleCar() {
+let toggleCar = function () {
   if (drive.car) {
     const c = drive.car; drive.car = null; c.mode = 3; c.timer = 30;
     player.pos.set(c.x + Math.cos(c.yaw) * 2.4, 0, c.z - Math.sin(c.yaw) * 2.4); player.vel.set(0, 0, 0); player.vy = 4; player.onGround = false;
@@ -117,7 +117,7 @@ function toggleCar() {
     whoosh(); toast('乗った（屋根に）');
   }
   $('tCar').classList.toggle('on', !!drive.car);
-}
+};
 function driveCar(dt, ix, iz, dash) {
   const c = drive.car;
   const maxV = (dash ? 56 : 36) * world.speedMul;

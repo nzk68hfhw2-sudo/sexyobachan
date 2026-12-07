@@ -19,7 +19,7 @@ function updateCrosshair() {
   el.style.transform = `translate(-50%,-50%) translate(${((_ct.x + 1) / 2 * window.innerWidth).toFixed(1)}px,${((1 - _ct.y) / 2 * window.innerHeight).toFixed(1)}px)`;
 }
 
-const curSpeedKmh = () => (drive.car ? Math.abs(drive.v) : Math.hypot(player.vel.x, player.vel.z)) * 3.6;
+const curSpeedKmh = () => (ufo.ride ? ufo.sp : drive.car ? Math.abs(drive.v) : Math.hypot(player.vel.x, player.vel.z)) * 3.6;
 let airT = 0;
 const MISSIONS = [
   { t: (n) => `ビルを${n}棟、退職させろ`, n: [2, 3, 5], time: 45, get: () => world.destroyed },
@@ -34,7 +34,7 @@ const M_OK = ['お題クリア！えらい！こわい！', '達成。上司（�
 const M_NG = ['お題失敗（誰も怒ってない）', '時間切れ。時間のほうが悪い', '失敗。でも君は悪くない。街が悪い'];
 const mission = { cur: null, base: 0, goal: 0, left: 0, wait: 8, combo: 0, done: 0 };
 function updateMissions(dt) {
-  if (!player.onGround && !drive.car || (drive.car && drive.car.y > 0.4)) airT += dt;
+  if (!player.onGround && !drive.car || (drive.car && drive.car.y > 0.4) || (ufo.ride && ufo.y > 6)) airT += dt;
   const el = $('mission');
   if (!mission.cur) {
     mission.wait -= dt;
