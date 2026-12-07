@@ -1,7 +1,7 @@
 // =====================================================================
 // DESTRUCTION — buildings take damage, collapse into rubble, chain-react
 // =====================================================================
-const world = { grav: 26, speedMul: 1, npcScale: 1, chaos: 0, follow: false, dance: false, breath: 0, destroyed: 0 };
+const world = { grav: 26, speedMul: 1, npcScale: 1, chaos: 0, carBoom: 0, follow: false, dance: false, breath: 0, destroyed: 0 };
 let shake = 0;
 function applyShake(dt) {
   if (shake > 0.001) {
@@ -17,7 +17,8 @@ function rectAt(x, y, z, pad) {
   for (let k = 0; k < rs.length; k++) { const r = rs[k]; if (y < r.h + pad && x > r.x0 - pad && x < r.x1 + pad && z > r.z0 - pad && z < r.z1 + pad) return r; }
   return null;
 }
-const collapsing = [];
+const collapsing = [], ruins = [], growing = [];
+const REGROW_LINES = ['ビルが生えてきました（旬）', 'ビル「戻りました。お土産はありません」', '再建築（無許可）', 'にょき', 'ビルが反省して戻ってきた', '建て直しました。高さは気分です'];
 const mapG = mapCanvas.getContext('2d');
 function tintRect(r, k) {
   const a = r.acc; if (!a) return;
@@ -63,7 +64,7 @@ function updateCollapse(dt) {
   for (let i = collapsing.length - 1; i >= 0; i--) {
     const c = collapsing[i]; c.t += dt / c.dur;
     const u = Math.min(1, c.t), e = u * u, r = c.r, a = r.acc, pa = a.mesh.geometry.attributes.position, arr = pa.array, o = a.orig;
-    const H = r.h - r.base, keep = Math.min(1, 1.3 / H), k = 1 - e * (1 - keep), sh = (1 - u) * 0.45;
+    const f = r.f || 1, H = r.h - r.base, keep = Math.min(1, 1.3 / H), k = (1 - e * (1 - keep)) * f, sh = (1 - u) * 0.45;
     for (let v = r.v0; v < r.v1; v++) {
       const q = v * 3;
       arr[q + 1] = r.base + (o[q + 1] - r.base) * k;
@@ -72,7 +73,35 @@ function updateCollapse(dt) {
     }
     pa.needsUpdate = true;
     if (Math.random() < dt * 14) { _dp.set(rr2(r.x0, r.x1), r.base + H * k * Math.random(), rr2(r.z0, r.z1)); spark(_dp, 3 + Math.random() * 4, 0x8a7f78, 0.7); }
-    if (u >= 1) { collapsing.splice(i, 1); tintRect(r, 0.28); }
+    if (u >= 1) { collapsing.splice(i, 1); tintRect(r, 0.28); ruins.push({ r, t: 45 + Math.random() * 50 }); }
+  }
+  // the city grows back (wrong): rubble sprouts into a building of a different height
+  for (let i = ruins.length - 1; i >= 0; i--) {
+    const q = ruins[i]; q.t -= dt; if (q.t > 0) continue;
+    const r = q.r, px = drive.car ? drive.car.x : player.pos.x, pz = drive.car ? drive.car.z : player.pos.z;
+    if (px > r.x0 - 3 && px < r.x1 + 3 && pz > r.z0 - 3 && pz < r.z1 + 3) { q.t = 3; continue; }
+    ruins.splice(i, 1);
+    const H0 = (r.h - r.base) / (r.f || 1);
+    r.f = Math.random() < 0.5 ? 1 : 0.35 + Math.random() * 1.6; r.h = r.base + H0 * r.f;
+    growing.push({ r, t: 0 });
+    if (Math.hypot((r.x0 + r.x1) / 2 - px, (r.z0 + r.z1) / 2 - pz) < 150) toast(pickNow(REGROW_LINES));
+  }
+  for (let i = growing.length - 1; i >= 0; i--) {
+    const c = growing[i]; c.t += dt / 2.6;
+    const u = Math.min(1, c.t), e = 1 - (1 - u) * (1 - u), r = c.r, a = r.acc, pa = a.mesh.geometry.attributes.position, arr = pa.array, o = a.orig;
+    const k = e * r.f * (1 + Math.sin(u * 9) * 0.12 * (1 - u)), sh = (1 - u) * 0.3;
+    for (let v = r.v0; v < r.v1; v++) {
+      const q = v * 3;
+      arr[q + 1] = r.base + (o[q + 1] - r.base) * k;
+      arr[q] = o[q] + Math.sin(v * 12.9898 + c.t * 60) * sh;
+      arr[q + 2] = o[q + 2] + Math.cos(v * 78.233 + c.t * 50) * sh;
+    }
+    pa.needsUpdate = true;
+    tintRect(r, 0.28 + 0.72 * u);
+    if (u >= 1) {
+      growing.splice(i, 1); r.dead = false; r.max = 10 + Math.cbrt((r.x1 - r.x0) * (r.z1 - r.z0) * (r.h - r.base)) * 2.2; r.hp = r.max; r.b.rects.push(r);
+      mapG.fillStyle = '#b9b0c4'; mapG.fillRect((r.x0 + HALF) * mapK, (r.z0 + HALF) * mapK, (r.x1 - r.x0) * mapK, (r.z1 - r.z0) * mapK);
+    }
   }
   if (towerFall) {
     towerFall.t = Math.min(1, towerFall.t + dt / 3.5);

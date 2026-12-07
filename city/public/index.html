@@ -81,6 +81,10 @@ button{font:inherit;cursor:pointer}
 .bub{position:absolute;left:0;top:0;display:none;max-width:210px;background:#fff;color:#16101f;font-size:12.5px;font-weight:700;line-height:1.35;padding:5px 9px;border-radius:12px;border:2px solid #16101f;white-space:normal;text-align:center;will-change:transform}
 .bub::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-top-color:#16101f;border-bottom:0}
 #tbtns{flex-wrap:wrap;justify-content:flex-end;max-width:190px}#tbtns button{width:68px;height:68px}
+#mission{display:none;position:absolute;left:50%;top:30px;transform:translateX(-50%);background:#ffe14a;color:#1a0a20;font-weight:900;font-size:13.5px;padding:5px 14px;border-radius:999px;white-space:nowrap;max-width:96vw;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 0 #b8007a}
+#cross{position:fixed;left:0;top:0;width:22px;height:22px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #000,inset 0 0 0 1px #000;pointer-events:none;display:none}
+#cross::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#ff3a6a;border-radius:50%}
+@media (max-width:760px){#mission{top:28px;font-size:11.5px}}
 /* big map */
 #bigmap{position:fixed;inset:0;z-index:45;background:rgba(10,8,20,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
 #bigmap canvas{max-width:min(92vw,80vh);max-height:min(92vw,80vh);width:100%;aspect-ratio:1;border-radius:14px;cursor:crosshair;touch-action:none}
@@ -126,6 +130,8 @@ button{font:inherit;cursor:pointer}
 <div id="hud" class="hide">
   <div id="ticker"><span id="tickerTxt"></span></div>
   <div id="eventBanner"></div>
+  <div id="mission"></div>
+  <div id="cross"></div>
   <div id="weapons"></div>
   <div class="tl glass"><b id="hudName">PLAYER</b><br><span id="hudArea">セントラルプラザ</span> ・ <span id="hudSpeed">0</span> km/h<br><span id="stars">★ 0 / 0</span><br><span id="chaos">カオス度 0</span> ・ <span id="rank">まだ人間</span><br><span class="small" id="hudStat"></span><br><span class="small" id="hudBest"></span><br><span id="hudEvent"></span></div>
   <canvas id="mini" width="300" height="300"></canvas>

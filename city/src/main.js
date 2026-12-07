@@ -451,13 +451,13 @@ function updateStars(t) {
       const dx = player.pos.x - s.p.x, dz = player.pos.z - s.p.z, dy = (player.pos.y + 1) - s.p.y;
       if (dx * dx + dz * dz < 2.6 && Math.abs(dy) < 1.8) {
         s.got = true; starGot++; chime(); updateStarHud();
-        toast(starGot === stars.length ? 'コンプリート！全スター獲得！' : `★ スターゲット！ ${starGot} / ${stars.length}`);
+        toast(`★ スターゲット！ ${starGot}個め`); addChaos(200);
       }
     }
   }
   starMesh.instanceMatrix.needsUpdate = true;
 }
-function updateStarHud() { $('stars').textContent = `★ ${starGot} / ${stars.length}`; }
+function updateStarHud() { $('stars').textContent = `★ ${starGot}`; }
 let toastT = 0;
 function toast(m) { const e = $('toast'); e.textContent = m; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 1800); }
 
@@ -930,12 +930,7 @@ function fire() {
   const g = GUNS[weapon.i];
   weapon.cd = g.rate; weapon.kick = 1;
   g.muzzle.getWorldPosition(_mz);
-  // aim at what the camera is looking at
-  camera.getWorldDirection(_cd);
-  _tg.copy(camera.position);
-  let hit = 90;
-  for (let d = 4; d < 90; d += 2) { _tg.copy(camera.position).addScaledVector(_cd, d); if (_tg.y < 0.1 || solidAt(_tg.x, _tg.y, _tg.z, 0)) { hit = d; break; } }
-  _tg.copy(camera.position).addScaledVector(_cd, hit);
+  aimTarget(_tg);
   for (let q = 0; q < g.pel; q++) {
     const p = PJ.find((x) => x.life <= 0); if (!p) break;
     _dir.copy(_tg).sub(_mz).normalize();

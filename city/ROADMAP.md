@@ -1,7 +1,7 @@
 # GRAND CITY — 開発ループ用メモ
 
 毎回の手順: `src/` を編集 → `./release.sh`（ビルド＋公開用ファイルを scratchpad/art に配置）→ ヘッドレス確認
-（scratchpad の t5.js を参考）→ artifact `3aba4ba2-06d4-4826-b719-3a167fe2d205` に publish_files（base_version は get_artifact で取得、
+（window.__gc 経由で状態を操作できる。swiftshader は約7fpsなのでゲーム内時間は実時間の約1/3）→ artifact `3aba4ba2-06d4-4826-b719-3a167fe2d205` に publish_files（base_version は get_artifact で取得、
 変更した index.html / game.js / 追加アセットだけ送る）→ commit & push（ブランチ claude/eager-brown-vm2yqn）。
 
 ソース構成: `src/main.js`（基盤・街・プレイヤー・銃・ループ）＋ `src/NN_*.js`（10 破壊, 11 車, 12 住人, 13 カオス, 99 起動）を build.js が連結。
@@ -10,6 +10,8 @@
 ## 済
 - v1 街・ログイン・BGM・自動リグ走り / v2 BGM差替 / v3 キャラ選択・座りキャラ・銃10種
 - v4 ビル破壊（連鎖・タワー倒壊）、車の運転（屋根乗り）、住人240人（12タイプ・吹き出し）、カオス度・称号、イベント10種、ニュースティッカー
+
+- v5 照準（水平撃ち＋照準マーク）、ビル再生（高さが気分で変わる）、お題（電波ミッション・コンボ）、スター復活
 
 ## アイデア（上から順に）
 - イスのひと軍団（座りモデルのインスタンス群が滑って追ってくる）/ ソーセージ型の住人

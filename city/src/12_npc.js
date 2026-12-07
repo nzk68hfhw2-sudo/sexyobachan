@@ -117,7 +117,7 @@ function updateNpcs(dt, t) {
       if (mv && sp > 0) {
         const dir = ty === 10 ? -1 : 1;
         const nx = n.x + Math.sin(n.yaw) * sp * dt * dir, nz = n.z + Math.cos(n.yaw) * sp * dt * dir;
-        if (Math.abs(nx) > HALF - 3 || Math.abs(nz) > HALF - 3 || solidAt(nx, 1, nz, 0.4)) { n.yaw += Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2; }
+        if (Math.abs(nx) > HALF - 3 || Math.abs(nz) > HALF - 3 || solidAt(nx, 1, nz, 0.4)) { n.yaw += Math.random() < 0.5 ? Math.PI / 2 : -Math.PI / 2; if (solidAt(n.x, 1, n.z, 0)) flingNpc(n, rr2(-6, 6), 20, rr2(-6, 6)); }
         else { n.x = nx; n.z = nz; }
         if (ty !== 3 && ty !== 6) { n.ph += dt * (3 + sp * 2.2); const sw = Math.min(1.1, 0.35 + sp * 0.12); la = Math.sin(n.ph) * sw; lb = -la; if (ty !== 1 && ty !== 7) { aa = -la * 0.8; ab = la * 0.8; } }
       }

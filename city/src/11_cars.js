@@ -34,7 +34,7 @@ const BURNT = new THREE.Color(0x1c1a19);
 }
 function explodeCar(c, ix, iz, soft) {
   if (c.mode === 1) return;
-  if (c.mode !== 2) addChaos(soft ? 60 : 150);
+  if (c.mode !== 2) { addChaos(soft ? 60 : 150); world.carBoom++; }
   c.mode = 2; c.vx = ix + rr2(-3, 3); c.vz = iz + rr2(-3, 3); c.vy = (soft ? 6 : 10) + Math.random() * 9;
   c.wx = rr2(-7, 7); c.wz = rr2(-7, 7); c.wy = rr2(-4, 4);
   if (!soft) { carBody.setColorAt(c.i, BURNT); carBody.instanceColor.needsUpdate = true; _cp.set(c.x, c.y + 1, c.z); spark(_cp, 4, 0xff8a30, 0.4); c.burnt = true; }
