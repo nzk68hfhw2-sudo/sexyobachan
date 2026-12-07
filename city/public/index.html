@@ -82,6 +82,7 @@ button{font:inherit;cursor:pointer}
 .bub::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-top-color:#16101f;border-bottom:0}
 #tbtns{flex-wrap:wrap;justify-content:flex-end;max-width:190px}#tbtns button{width:68px;height:68px}
 #mission{display:none;position:absolute;left:50%;top:30px;transform:translateX(-50%);background:#ffe14a;color:#1a0a20;font-weight:900;font-size:13.5px;padding:5px 14px;border-radius:999px;white-space:nowrap;max-width:96vw;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 0 #b8007a}
+#bossBar{display:none;position:absolute;left:50%;top:62px;transform:translateX(-50%);background:rgba(40,0,10,.8);border:1px solid #ff5a7a;color:#ffd0d8;font-weight:800;font-size:12.5px;padding:4px 12px;border-radius:8px;white-space:nowrap;font-family:ui-monospace,Menlo,monospace}
 #cross{position:fixed;left:0;top:0;width:22px;height:22px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #000,inset 0 0 0 1px #000;pointer-events:none;display:none}
 #cross::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#ff3a6a;border-radius:50%}
 @media (max-width:760px){#mission{top:28px;font-size:11.5px}}
@@ -131,6 +132,7 @@ button{font:inherit;cursor:pointer}
   <div id="ticker"><span id="tickerTxt"></span></div>
   <div id="eventBanner"></div>
   <div id="mission"></div>
+  <div id="bossBar"></div>
   <div id="cross"></div>
   <div id="weapons"></div>
   <div class="tl glass"><b id="hudName">PLAYER</b><br><span id="hudArea">セントラルプラザ</span> ・ <span id="hudSpeed">0</span> km/h<br><span id="stars">★ 0 / 0</span><br><span id="chaos">カオス度 0</span> ・ <span id="rank">まだ人間</span><br><span class="small" id="hudStat"></span><br><span class="small" id="hudBest"></span><br><span id="wanted"></span><br><span id="hudEvent"></span></div>
