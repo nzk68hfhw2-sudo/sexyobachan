@@ -93,6 +93,7 @@ button{font:inherit;cursor:pointer}
 #bigmap .t{font-size:15px;opacity:.9;text-align:center}
 #achPanel{position:fixed;inset:0;z-index:46;background:rgba(10,8,20,.96);display:flex;flex-direction:column;align-items:center;gap:12px;padding:max(18px,env(safe-area-inset-top)) 16px 16px}
 #achPanel .t{font-size:16px;font-weight:800;text-align:center}
+#lifeStat{font-size:12.5px;line-height:1.5;text-align:center;color:#9ff8ff;max-width:920px}
 #achList{flex:1;min-height:0;overflow-y:auto;width:min(920px,100%);display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;align-content:start;-webkit-overflow-scrolling:touch}
 .ach{border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:9px 12px;background:rgba(255,255,255,.04);opacity:.55}
 .ach b{display:block;font-size:14px;margin-bottom:3px}.ach span{font-size:12px;opacity:.85}
@@ -193,6 +194,7 @@ button{font:inherit;cursor:pointer}
 
 <div id="achPanel" class="hide">
   <div class="t" id="achHead">実績</div>
+  <div id="lifeStat"></div>
   <div id="achList"></div>
   <button class="pill" id="achClose">閉じる</button>
 </div>

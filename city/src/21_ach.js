@@ -48,6 +48,7 @@ function drawAch() {
     c.append(b, s); el.appendChild(c);
   }
   $('achHead').textContent = `実績 ${achGot.size} / ${ACH.length}（このブラウザに保存されます）`;
+  $('lifeStat').textContent = lifeText();
 }
 function toggleAch(force) {
   const el = $('achPanel'), show = force !== undefined ? force : el.classList.contains('hide');
