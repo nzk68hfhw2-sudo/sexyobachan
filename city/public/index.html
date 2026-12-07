@@ -45,7 +45,7 @@ button{font:inherit;cursor:pointer}
 #mini{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));width:150px;height:150px;border-radius:50%;border:2px solid rgba(255,255,255,.5);pointer-events:auto;cursor:pointer;background:#222}
 #btnRow{position:absolute;right:max(14px,env(safe-area-inset-right));top:calc(max(14px,env(safe-area-inset-top)) + 160px);display:flex;flex-direction:column;gap:8px;pointer-events:auto;align-items:flex-end}
 .pill{border:1px solid rgba(255,255,255,.25);background:rgba(18,13,31,.6);color:#fff;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;min-height:36px}
-#help{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 52px);padding:10px 14px;font-size:12.5px;line-height:1.7;opacity:.85}
+#help{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 100px);padding:10px 14px;font-size:12.5px;line-height:1.7;opacity:.85}
 #toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:clamp(22px,4vw,34px);font-weight:900;text-shadow:0 4px 20px rgba(0,0,0,.6);opacity:0;transition:opacity .4s;white-space:nowrap;color:#ffe08a}
 #toast.on{opacity:1}
 /* touch */
@@ -62,7 +62,7 @@ button{font:inherit;cursor:pointer}
 .card b{display:block;font-size:17px}.card span{font-size:12.5px;opacity:.8}
 .card.on{border-color:#ffcf4a;box-shadow:0 0 0 3px rgba(255,207,74,.3);background:rgba(60,40,20,.7)}
 #startBtn{padding:14px 44px;border:0;border-radius:999px;background:linear-gradient(180deg,#ffd75e,#ffab3d);color:#2a1a08;font-size:19px;font-weight:900;letter-spacing:.1em;min-height:50px}
-#weapons{position:absolute;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:5px;pointer-events:auto;max-width:96vw;overflow-x:auto}
+#weapons{position:absolute;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:5px;pointer-events:auto;width:max-content;max-width:96vw}
 #weapons button{flex:none;border:1px solid rgba(255,255,255,.25);background:rgba(18,13,31,.65);color:#fff;border-radius:10px;padding:5px 8px;font-size:11px;min-height:40px;white-space:nowrap}
 #weapons button i{display:block;font-style:normal;font-weight:900;color:#ffd75e;font-size:12px}
 #weapons button.on{background:#ffab3d;color:#2a1a08}#weapons button.on i{color:#2a1a08}
@@ -73,9 +73,9 @@ button{font:inherit;cursor:pointer}
 #hud .tl{top:calc(max(14px,env(safe-area-inset-top)) + 22px)}#mini{top:calc(max(14px,env(safe-area-inset-top)) + 22px)}#btnRow{top:calc(max(14px,env(safe-area-inset-top)) + 182px)}
 #wanted{color:#ff5a5a;font-weight:900;letter-spacing:.05em}#chaos{color:#ff8ad0;font-weight:900}#rank{color:#9ff8ff;font-weight:800}#hudEvent{color:#ffcf4a;font-weight:800}
 .small{font-size:11.5px;opacity:.8}
-#eventBanner{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%) scale(.6) rotate(-3deg);opacity:0;transition:all .35s cubic-bezier(.2,1.6,.4,1);text-align:center;pointer-events:none;width:92vw}
+#eventBanner{z-index:5;position:absolute;left:50%;top:34%;transform:translate(-50%,-50%) scale(.6) rotate(-3deg);opacity:0;transition:all .35s cubic-bezier(.2,1.6,.4,1);text-align:center;pointer-events:none;width:92vw}
 #eventBanner.on{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-3deg)}
-#eventBanner b{display:block;font-size:clamp(24px,5.4vw,52px);font-weight:900;color:#fff;-webkit-text-stroke:2px #ff2a8a;paint-order:stroke fill;text-shadow:4px 4px 0 #2a0a40,0 0 30px rgba(255,60,160,.8)}
+#eventBanner b{display:block;font-size:clamp(22px,4.4vw,46px);line-height:1.2;font-weight:900;color:#fff;-webkit-text-stroke:2px #ff2a8a;paint-order:stroke fill;text-shadow:4px 4px 0 #2a0a40,0 0 30px rgba(255,60,160,.8)}
 #eventBanner span{display:inline-block;margin-top:6px;font-size:clamp(13px,2.4vw,20px);background:#ffe14a;color:#1a0a20;padding:3px 12px;font-weight:800;transform:rotate(2deg)}
 #bubbles{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .bub{position:absolute;left:0;top:0;display:none;max-width:210px;background:#fff;color:#16101f;font-size:12.5px;font-weight:700;line-height:1.35;padding:5px 9px;border-radius:12px;border:2px solid #16101f;white-space:normal;text-align:center;will-change:transform}
@@ -139,7 +139,7 @@ button{font:inherit;cursor:pointer}
     <button class="pill" id="btnMap">マップ / ワープ (M)</button>
     <button class="pill" id="btnBgm">BGM ON</button>
   </div>
-  <div id="help" class="glass">WASD / 矢印：移動（走る）　Shift：ダッシュ<br>Space：ジャンプ　右ドラッグ：カメラ　ホイール：ズーム<br>左クリック/F：撃つ　1〜0：銃切替　E：車に乗る/降りる　M：マップ</div>
+  <div id="help" class="glass">WASD / 矢印：移動（走る）　Shift：ダッシュ<br>Space：ジャンプ　右ドラッグ：カメラ　ホイール：ズーム<br>左クリック/F：撃つ　1〜0・R/T：銃切替（13種）　E：車に乗る/降りる　M：マップ</div>
   <div id="toast"></div>
   <div id="joy" class="hide"><i></i></div>
   <div id="tbtns" class="hide"><button id="tCar">乗る</button><button id="tFire">FIRE</button><button id="tDash">DASH</button><button id="tJump">JUMP</button></div>

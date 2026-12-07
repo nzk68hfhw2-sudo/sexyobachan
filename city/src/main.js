@@ -732,7 +732,7 @@ window.addEventListener('keydown', (e) => {
   if (e.target && e.target.tagName === 'INPUT') return;
   keys[e.code] = true;
   if (state === 'play' && e.code === 'KeyE' && !e.repeat) toggleCar();
-  if (state === 'play') { const dg = e.code.match(/^(?:Digit|Numpad)(\d)$/); if (dg) equip((+dg[1] + 9) % 10); if (e.code === 'KeyF' || e.code === 'KeyG') { if (!e.repeat || GUNS[weapon.i].auto) weapon.firing = true; } if (e.code === 'KeyR') equip(weapon.i + 1); }
+  if (state === 'play') { const dg = e.code.match(/^(?:Digit|Numpad)(\d)$/); if (dg) equip((+dg[1] + 9) % 10); if (e.code === 'KeyF' || e.code === 'KeyG') { if (!e.repeat || GUNS[weapon.i].auto) weapon.firing = true; } if (e.code === 'KeyR') equip(weapon.i + 1); if (e.code === 'KeyT') equip(weapon.i - 1); }
   if (state === 'play') {
     if (e.code === 'KeyM') toggleMap();
     if (e.code === 'Space') { jumpReq = true; e.preventDefault(); }
@@ -897,12 +897,12 @@ function equip(k) {
   weapon.holder.remove(...weapon.holder.children);
   weapon.i = k; weapon.holder.add(GUNS[k].mesh); weapon.cd = 0.15;
   document.querySelectorAll('#weapons button').forEach((b, q) => b.classList.toggle('on', q === k));
-  if (state === 'play') toast(`${(k + 1) % 10}: ${GUNS[k].n}`);
+  if (state === 'play') toast(`${k < 10 ? (k + 1) % 10 : '★'}: ${GUNS[k].n}`);
 }
 function buildWeaponBar() {
   const el = $('weapons'); if (el.childElementCount) return;
   GUNS.forEach((g, k) => {
-    const b = document.createElement('button'); b.innerHTML = `<i>${(k + 1) % 10}</i>${g.n}`;
+    const b = document.createElement('button'); b.innerHTML = `<i>${k < 10 ? (k + 1) % 10 : '★'}</i>${g.n}`;
     b.addEventListener('pointerdown', (e) => { e.stopPropagation(); equip(k); });
     el.appendChild(b);
   });
@@ -930,6 +930,7 @@ function fire() {
   const g = GUNS[weapon.i];
   weapon.cd = g.rate; weapon.kick = 1;
   g.muzzle.getWorldPosition(_mz);
+  if (g.shoot) { aimTarget(_tg); _dir.copy(_tg).sub(_mz).normalize(); g.shoot(_mz, _dir); gunSound(g); return; }
   aimTarget(_tg);
   for (let q = 0; q < g.pel; q++) {
     const p = PJ.find((x) => x.life <= 0); if (!p) break;
@@ -962,7 +963,8 @@ function updateWeapons(dt) {
       const hr = q.y < 0.15 ? null : rectAt(q.x, q.y, q.z, 0);
       if (q.y < 0.15 || hr || hitEntities(q, p.g, p.v)) {
         dead = true;
-        if (hr) damage(hr, p.g.dmg);
+        if (hr && p.g.dmg) damage(hr, p.g.dmg);
+        if (p.g.onHit) p.g.onHit(q);
         if (p.g.splash) { spark(q, p.g.splash * 0.45, p.g.rocket ? 0xff9a40 : p.g.c, 0.45); spark(q, p.g.splash * 0.25, 0xffe9a0, 0.3); blast(q.x, q.y, q.z, p.g.splash, p.g.dmg); }
         else spark(q, 0.6, p.g.c, 0.25);
       }

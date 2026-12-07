@@ -96,9 +96,10 @@ function updateNpcs(dt, t) {
     if (n.st === 1) {
       n.vy -= world.grav * dt; n.x += n.vx * dt; n.y += n.vy * dt; n.z += n.vz * dt; n.rx += n.wx * dt; rx = n.rx;
       la = Math.sin(t * 22 + i); lb = Math.cos(t * 19 + i); aa = 3 + Math.sin(t * 25 + i); ab = 3 + Math.cos(t * 23 + i);
+      if (n.bullet) { const hr = rectAt(n.x, n.y + 0.6, n.z, 0); if (hr) { damage(hr, 16); n.vx *= -0.3; n.vz *= -0.3; n.bullet = false; _p.set(n.x, n.y + 0.6, n.z); spark(_p, 1.6, 0xff8ad0, 0.3); } }
       const gy = groundY(n.x, n.z);
       if (n.y <= gy && n.vy < 0) {
-        n.y = gy;
+        n.y = gy; n.bullet = false;
         if (n.b-- > 0 && n.vy < -5) { n.vy *= -0.45; n.vx *= 0.6; n.vz *= 0.6; }
         else { n.st = 2; n.t = 1.2 + Math.random() * 2.5; n.rx = Math.PI / 2; }
       }
