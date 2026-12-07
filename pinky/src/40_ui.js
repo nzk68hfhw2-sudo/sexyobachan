@@ -50,7 +50,7 @@ function layoutChanged() {
   B.tray.style.top = L.trayTop + 'px'; B.tray.style.height = L.trayH + 'px';
   B.rail.style.top = (L.handTop + 8) + 'px'; B.rail.style.right = Math.max(16, SAFE.r + 12) + 'px';
   B.railL.style.top = (L.handTop + 8) + 'px'; B.railL.style.left = Math.max(16, SAFE.l + 12) + 'px';
-  var mid = (L.handTop + L.handBottom) / 2;
+  var mid = L.handBottom - 40;
   B.navL.style.top = (mid - 28) + 'px'; B.navL.style.left = Math.max(16, SAFE.l + 8) + 'px';
   B.navR.style.top = (mid - 28) + 'px'; B.navR.style.right = Math.max(16, SAFE.r + 8) + 'px';
   B.step.style.top = (L.handBottom - 30) + 'px';

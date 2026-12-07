@@ -24,7 +24,7 @@ function tick(now) {
     updatePartsFx(dt, GAME.t);
     updateParticles(dt);
     if (NAIL_SHARED) NAIL_SHARED.uTime.value = GAME.t;
-    renderFrame(dt, GAME.t);
+    if (!GAME.no3d) renderFrame(dt, GAME.t);
   } catch (e) { console.error(e); if (!LOOP.errShown) { LOOP.errShown = true; if (TEST) showFatal('loop error', e.stack || e.message); } }
 }
 function devScene() {
@@ -50,7 +50,14 @@ function boot() {
       buildRoom(RENDER.scene, RENDER.Q);
       initParticles();
       setHandZone(0, RENDER.h);
-      if (TEST) devScene();
+      initUI(); initInput(); VOICE.init(); registerMixes(); applyInterior();
+      var qs = location.search;
+      if (TEST && /dev/.test(qs)) devScene();
+      else if (TEST && /auto=free/.test(qs)) { audioUnlock(); beginFree({ skin: SKIN_TONES[1], nailLen: 2 }); }
+      else if (TEST && /auto=practice/.test(qs)) { audioUnlock(); startPractice(); }
+      else if (TEST && /auto=biz/.test(qs)) { audioUnlock(); SAVE.warned = true; SAVE.started = true; var dm = /day=(\d)/.exec(qs); startDay(dm ? +dm[1] : 1); }
+      else if (TEST && /auto=title/.test(qs)) { audioUnlock(); showTitle(); }
+      else showStart(showTitle);
       LOOP.still = TEST && /still/.test(location.search);
       if (LOOP.still) { RENDER.draw = function () { tick(performance.now()); return RENDER.frames; }; tick(performance.now()); }
       else requestAnimationFrame(tick);

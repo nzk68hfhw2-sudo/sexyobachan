@@ -135,10 +135,10 @@ function focusNail(fi, instant) {
   if (!GAME.hand) return; var n = GAME.hand.nails[fi]; if (!n) return;
   INPUT.focus = fi;
   var F = nailWorldFrame(n);
-  var dir = F.up.clone().multiplyScalar(0.92).add(V3(0, 0, 0.42)).normalize();
-  if (fi === 0) dir = F.up.clone().multiplyScalar(0.85).add(V3(GAME.hand.mirror ? 0.25 : -0.25, 0, 0.4)).normalize();
+  var dir = F.up.clone().multiplyScalar(0.92).add(V3(0, 0.1, -0.38)).normalize();
+  if (fi === 0) dir = F.up.clone().multiplyScalar(0.85).add(V3(GAME.hand.mirror ? 0.2 : -0.2, 0.1, -0.3)).normalize();
   var ext = 0.017 + n.shape.len * 0.9;
-  camSet({ tgt: F.c, dir: dir, fit: [ext * 1.05, ext * 1.3], speed: 6, mode: 'nail' }, instant);
+  camSet({ tgt: F.c, dir: dir, fit: [ext * 1.5, ext * 1.75], speed: 6, mode: 'nail' }, instant);
   FX.focus = [0.5, 0.5, 0.25, 0.22];
   sfx('whoosh', { vol: 0.15, rate: 1.6 });
   updateNailNav();

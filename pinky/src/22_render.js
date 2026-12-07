@@ -3,7 +3,7 @@
 // grain, glitch, jumpscare composite), env map, particles
 // =============================================================================
 var RENDER = { ready: false, Q: 1, fx: {}, frames: 0 };
-var FX = { exposure: 0.82, bloom: 0.55, dof: 0.0, horror: 0, grain: 0.035, ca: 0, glitch: 0, flicker: 0, vig: 0.28, fade: 0, fadeCol: [0, 0, 0], flash: 0, red: 0, dark: 0, jump: 0, jumpZoom: 1, jumpShake: [0, 0], jumpTex: null, jumpCA: 0, warp: 0, focus: [0.5, 0.5, 0.3, 0.25], filter: 0, sat: 1.06 };
+var FX = { exposure: 0.72, bloom: 0.55, dof: 0.0, horror: 0, grain: 0.035, ca: 0, glitch: 0, flicker: 0, vig: 0.28, fade: 0, fadeCol: [0, 0, 0], flash: 0, red: 0, dark: 0, jump: 0, jumpZoom: 1, jumpShake: [0, 0], jumpTex: null, jumpCA: 0, warp: 0, focus: [0.5, 0.5, 0.3, 0.25], filter: 0, sat: 1.06 };
 
 function detectQuality() {
   var saved = SAVE && SAVE.settings && SAVE.settings.quality;
@@ -231,11 +231,12 @@ function renderFrame(dt, t) {
   RENDER.frames++;
 }
 // render the current view into an offscreen image (photo mode)
-function captureImage(w, h, filter) {
+function captureImage(w, h, filter, framePx) {
   var r = RENDER.r, P = RENDER.post, cam = RENDER.cam;
   var oldW = RENDER.w, oldH = RENDER.h, oldPR = RENDER.pr;
   var rt = makeRT(w, h, true), out = new THREE.WebGLRenderTarget(w, h, { type: THREE.UnsignedByteType });
   var oldAsp = cam.aspect, oldView = cam.view ? Object.assign({}, cam.view) : null;
+  var oldFov = cam.fov; if (framePx) cam.fov = 2 * Math.atan(Math.tan(oldFov * PI / 360) * framePx / (CAM.Hv || RENDER.h)) * 180 / PI;
   cam.clearViewOffset(); cam.aspect = w / h; cam.updateProjectionMatrix();
   r.setRenderTarget(rt); r.clear(); r.render(RENDER.scene, cam);
   var C = P.comp.uniforms, oldF = C.uFilter.value, oldBloom = C.uHasBloom.value, oldBlur = C.uHasBlur.value, oldRes = C.uRes.value.clone(), oldJ = C.uJump.value, oldFade = C.uFade.value, oldFlash = C.uFlash.value, oldGlitch = C.uGlitch.value;
@@ -244,7 +245,7 @@ function captureImage(w, h, filter) {
   var px = new Uint8Array(w * h * 4); r.readRenderTargetPixels(out, 0, 0, w, h, px);
   C.uFilter.value = oldF; C.uHasBloom.value = oldBloom; C.uHasBlur.value = oldBlur; C.uRes.value.copy(oldRes); C.uJump.value = oldJ; C.uFade.value = oldFade; C.uFlash.value = oldFlash; C.uGlitch.value = oldGlitch;
   r.setRenderTarget(null); rt.dispose(); out.dispose();
-  applyViewOffset();
+  cam.fov = oldFov; applyViewOffset();
   var c = mkCanvas(w, h), g = c.getContext('2d'), id = g.createImageData(w, h);
   for (var y = 0; y < h; y++) { var src = (h - 1 - y) * w * 4; id.data.set(px.subarray(src, src + w * 4), y * w * 4); }
   g.putImageData(id, 0, 0);
