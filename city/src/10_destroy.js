@@ -155,7 +155,7 @@ function updateDebris(dt) {
 
 // ---------- explosions: fling cars, residents, the player; hurt buildings ----------
 function blast(x, y, z, R, dmg, quiet) {
-  R *= world.blastMul || 1; // law of the day
+  R *= (world.blastMul || 1) * perk.bla; // law of the day
   for (const c of cars) {
     if (c.mode === 1 || c.mode === 2) continue;
     const dx = c.x - x, dz = c.z - z, d = Math.hypot(dx, dz);

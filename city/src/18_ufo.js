@@ -31,7 +31,7 @@ toggleCar = function () {
   whoosh(); toast(pickNow(UFO_LINES));
 };
 function flyUfo(dt, ix, iz, dash) {
-  const maxV = (dash ? 70 : 34) * world.speedMul;
+  const maxV = (dash ? 70 : 34) * world.speedMul * perk.spd;
   const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
   const tx = (fx * iz + rx * ix) * maxV, tz = (fz * iz + rz * ix) * maxV;
   ufo.vx += (tx - ufo.vx) * Math.min(1, dt * 2.5); ufo.vz += (tz - ufo.vz) * Math.min(1, dt * 2.5);

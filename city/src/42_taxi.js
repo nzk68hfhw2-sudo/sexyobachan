@@ -77,14 +77,14 @@ function updateTaxi(dt, t) {
   const d = Math.hypot(v.x - taxi.dx, v.z - taxi.dz);
   if (d < 12) {
     const k = ++taxi.streak; world.taxi++; if (k > world.taxiBest) world.taxiBest = k;
-    const pay = Math.round((taxi.fare + Math.max(0, taxi.left) * 12) * (1 + (k - 1) * 0.25));
+    const pay = Math.round((taxi.fare + Math.max(0, taxi.left) * 12) * (1 + (k - 1) * 0.25) * perk.tax);
     taxiDrop(pickNow(TAXI_OUT)); addChaos(pay); chime(); fwN = Math.max(fwN, 2);
     banner(`到着：「${taxi.dest}」`, `運賃 +${pay}（${k} 人連続）お客さんは飛び降りました`);
     taxiEnd(null, 4); return;
   }
   if (taxi.left <= 0) { taxi.streak = 0; taxiDrop('もういいです！！降ります！！'); taxiEnd('時間切れ。お客さんは怒って飛び降りた', 6); return; }
   taxi.talk -= dt; if (taxi.talk <= 0) { taxi.talk = 5 + Math.random() * 4; say(taxi.bub, pickNow(TAXI_TALK), 3); }
-  taxi.bar.textContent = `電波タクシー：「${taxi.dest}」まで ${Math.round(d)} m ・ 残り ${Math.ceil(taxi.left)} 秒${taxi.streak ? ` ・ ${taxi.streak} 人連続` : ''}`;
+  taxi.bar.textContent = `タクシー：あと ${Math.round(d)} m ・ ${Math.ceil(taxi.left)} 秒 ・「${taxi.dest}」行き${taxi.streak ? ` ・ ${taxi.streak} 人連続` : ''}`; // numbers first: phones cut the end off
   taxi.bar.classList.toggle('hot', taxi.left < 8);
 }
 ACH.push(['tx1', '初乗り', '電波タクシーで客を1人送り届ける', () => world.taxi >= 1], ['tx2', '個人タクシー（無免許）', '客を合計10人送り届ける', () => world.taxi >= 10], ['tx3', '指名が入る', '客を5人連続で送り届ける', () => world.taxiBest >= 5]);

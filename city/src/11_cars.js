@@ -121,7 +121,7 @@ let toggleCar = function () {
 };
 function driveCar(dt, ix, iz, dash) {
   const c = drive.car;
-  const maxV = (dash ? 56 : 36) * world.speedMul;
+  const maxV = (dash ? 56 : 36) * world.speedMul * perk.spd;
   if (iz > 0) drive.v += 22 * iz * dt * (dash ? 1.6 : 1);
   else if (iz < 0) drive.v += 34 * iz * dt;
   else drive.v -= drive.v * Math.min(1, dt * 0.7);

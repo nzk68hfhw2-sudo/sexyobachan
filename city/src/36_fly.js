@@ -8,7 +8,7 @@ function kiaiStep(dt) { // on foot only, called from the movement code right aft
   kiai.on = want;
   if (want) {
     player.vy = Math.min(11, player.vy + (world.grav + 18) * dt);
-    if (!law.kiai) kiai.fuel -= dt / 4.5;
+    if (!law.kiai) kiai.fuel -= dt / (4.5 * perk.kia);
     world.kiaiT += dt;
     if (!kiai.hinted) { kiai.hinted = true; toast('気合いで浮いています（JUMP長押し）'); }
     kiai.fx -= dt;

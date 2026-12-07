@@ -63,7 +63,7 @@ function vendPop(v, slow) {
   if (!v.on || v.cd > 0) return false;
   v.cd = slow ? 1.3 : 0.35; v.n++; world.vend++;
   if (v.sq <= 0) vendAnim.push(v); v.sq = 1;
-  const ox = Math.sin(v.yaw), oz = Math.cos(v.yaw), X = v.x + ox * 1.3, Z = v.z + oz * 1.3, Y = v.y, r = Math.random();
+  const ox = Math.sin(v.yaw), oz = Math.cos(v.yaw), X = v.x + ox * 1.3, Z = v.z + oz * 1.3, Y = v.y, r = Math.random() < perk.luk ? 0.7 : Math.random();
   const jx = () => ox * 7 + (Math.random() - 0.5) * 6, jz = () => oz * 7 + (Math.random() - 0.5) * 6;
   _vp.set(X, Y + 1, Z); spark(_vp, 2.4, 0xfff0a0, 0.25); chime();
   if (r < 0.2) {

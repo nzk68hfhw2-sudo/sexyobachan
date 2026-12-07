@@ -40,7 +40,11 @@ const achGot = new Set();
 try { for (const id of JSON.parse(localStorage.getItem('gc_ach') || '[]')) achGot.add(id); } catch (e) { /* ignore */ }
 const achQ = [];
 let achT = 1;
-function achLabel() { $('btnAch').textContent = `実績 ${achGot.size} / ${ACH.length} (B)`; }
+function achLabel() {
+  if (!isTouch) { $('btnAch').textContent = `実績 ${achGot.size} / ${ACH.length} (B)`; return; }
+  let dot = ''; try { if (shopAfford()) dot = ' ●'; } catch (e) { /* the shop loads later */ } // phones: the shop lives inside this panel, so the button carries its "you can buy something" dot
+  $('btnAch').textContent = `実績・強化${dot}`;
+}
 function drawAch() {
   const el = $('achList'); el.textContent = '';
   for (const [id, n, d] of ACH) {

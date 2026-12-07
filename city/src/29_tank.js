@@ -61,7 +61,7 @@ function fireTank() {
   gunSound(TANK_GUN); shake = Math.max(shake, 0.35); tank.v -= 3; world.tankShot++;
 }
 function driveTank(dt, ix, iz, dash) {
-  const maxV = (dash ? 25 : 15) * world.speedMul;
+  const maxV = (dash ? 25 : 15) * world.speedMul * perk.spd;
   const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
   const wx = fx * iz + rx * ix, wz = fz * iz + rz * ix, m = Math.min(1, Math.hypot(wx, wz));
   if (m > 0.1) { // the hull turns toward where you push, then goes
