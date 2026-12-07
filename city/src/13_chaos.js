@@ -31,6 +31,7 @@ let rankIdx = 0, best = 0;
 try { best = +localStorage.getItem('gc_best') || 0; } catch (e) { /* ignore */ }
 function addChaos(pts, msg) {
   if (world.quiet) { pts *= 0.2; msg = null; } // disasters wreck things without handing out much score
+  else if (tod.cur === 1) pts *= 1.5; // night shift allowance
   world.chaos += pts; if (!world.quiet) world.heat = Math.min(6, (world.heat || 0) + pts / 450);
   if (msg) toast(msg);
   while (rankIdx + 1 < RANKS.length && world.chaos >= RANKS[rankIdx + 1][0]) { rankIdx++; banner(`称号：${RANKS[rankIdx][1]}`, 'おめでとうございます（？）'); chime(); }
@@ -59,7 +60,7 @@ const EVENTS = [
   { n: '全住人があなたに用があります', s: 'ご用件は「見つめる」です', d: 16, on() { world.follow = true; }, off() { world.follow = false; } },
   { n: '強制ダンスタイム', s: '踊れ。理由はない。', d: 14, on() { world.dance = true; }, off() { world.dance = false; } },
   { n: '街が呼吸をはじめました', s: 'すー……はー……（ビル）', d: 16, on() { world.breath = 1; }, off() { world.breath = 0; for (const m of cityMeshes) m.scale.y = 1; } },
-  { n: '空の色を間違えました', s: '担当者は現在ソーセージです', d: 20, on() { const p = pickNow([[0x063b2a, 0x39d98a, 0xf5ff7a], [0x3a0030, 0xff3fa4, 0x7ae9ff], [0x000000, 0x5a0000, 0xff2a2a], [0xffffff, 0xffe27a, 0x7ad0ff]]); setSky(p[0], p[1], p[2]); }, off() { setSky(SKY0.top, SKY0.mid, SKY0.bot); } },
+  { n: '空の色を間違えました', s: '担当者は現在ソーセージです', d: 20, on() { const p = pickNow([[0x063b2a, 0x39d98a, 0xf5ff7a], [0x3a0030, 0xff3fa4, 0x7ae9ff], [0x000000, 0x5a0000, 0xff2a2a], [0xffffff, 0xffe27a, 0x7ad0ff]]); world.skyHold = true; setSky(p[0], p[1], p[2]); }, off() { world.skyHold = false; } }, // the time-of-day cycle eases the sky back
   { n: 'あなたの足が本気を出しました', s: '時速がおかしい', d: 14, on() { world.speedMul = 2.8; }, off() { world.speedMul = 1; } },
   { n: '住人が一斉に離陸します', s: 'シートベルトをお締めください', d: 6, on() { for (const n of npcs) if (n.st === 0) { n.st = 1; n.vx = rr2(-3, 3); n.vz = rr2(-3, 3); n.vy = 14 + Math.random() * 16; n.wx = rr2(-8, 8); n.b = 2; } boing(); } },
   { n: 'ビルが自主的に退職します', s: 'お世話になりました（轟音）', d: 8, on() { let k = 0; forRectsNear(player.pos.x, player.pos.z, (r) => { if (k < 5 && !r.tower && Math.random() < 0.5) { hurtList.push(r, 99999); k++; } }); while (hurtList.length) { const dm = hurtList.pop(), r = hurtList.pop(); damage(r, dm); } } },
@@ -73,7 +74,7 @@ function startEvent(k) {
 }
 let hud2T = 0, tickT = 0;
 function updateChaos(dt, t) {
-  updateCollapse(dt); updateDebris(dt); updateNpcs(dt, t); updateChairs(dt, t); updateHoles(dt, t); updateMeteors(dt); updateBoss(dt, t); updateUfo(dt, t); updateSausages(dt, t); updateMoon(dt, t); updateHand(dt, t); updateWave(dt, t); updateBubbles(dt);
+  updateCollapse(dt); updateDebris(dt); updateNpcs(dt, t); updateChairs(dt, t); updateHoles(dt, t); updateMeteors(dt); updateBoss(dt, t); updateUfo(dt, t); updateSausages(dt, t); updateMoon(dt, t); updateHand(dt, t); updateWave(dt, t); updateTod(dt); updateBubbles(dt);
   if (world.breath) { const s = 1 + Math.sin(t * 2.2) * 0.07; for (const m of cityMeshes) m.scale.y = s; }
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('eventBanner').classList.remove('on'); }
   if (state !== 'play') return;
