@@ -71,7 +71,9 @@ export const Store = {
   async init() {
     let id = null;
     try { id = await idbGet('deviceId'); } catch {}
-    id ||= localStorage.getItem('mofuneko.id') || newDeviceId();
+    id ||= localStorage.getItem('mofuneko.id');
+    const isNew = !id;
+    id ||= newDeviceId();
     try { await idbSet('deviceId', id); } catch {}
     localStorage.setItem('mofuneko.id', id);
     this.id = id;
@@ -80,18 +82,21 @@ export const Store = {
     if (!s) {
       try { const raw = localStorage.getItem('mofuneko.save'); if (raw) s = JSON.parse(raw); } catch {}
     }
-    if (!s) s = await this.restoreFromServer(id);
+    // only a device that already had an id can have a copy on the server
+    if (!s && !isNew) s = await this.restoreFromServer(id, 2500);
     if (s) this.state = migrate(s);
     return this.state;
   },
 
-  async restoreFromServer(id) {
+  async restoreFromServer(id, timeoutMs = 10000) {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), timeoutMs);
     try {
-      const r = await fetch(`/api/state?id=${encodeURIComponent(id)}`);
+      const r = await fetch(`/api/state?id=${encodeURIComponent(id)}`, { signal: ctl.signal });
       if (!r.ok) return null;
       const j = await r.json();
       return j.save || null;
-    } catch { return null; }
+    } catch { return null; } finally { clearTimeout(t); }
   },
 
   create(opts) {

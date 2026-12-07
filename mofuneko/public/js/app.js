@@ -543,8 +543,10 @@ async function boot() {
   const unlock = () => unlockAudio();
   document.addEventListener('pointerdown', unlock, { capture: true });
   document.addEventListener('keydown', unlock, { capture: true });
+  // register the service worker after the first screen is shown, so its
+  // background download does not compete with the first load
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js').catch((e) => console.warn('SW', e));
+    setTimeout(() => navigator.serviceWorker.register('/sw.js').catch((e) => console.warn('SW', e)), 1500);
   }
   await Store.init();
   if (!Store.state) {

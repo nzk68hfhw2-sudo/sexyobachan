@@ -1,6 +1,5 @@
 // AI relay: the cat's replies and the daily picture diary, via the Claude API.
 // The API key stays on the server (Worker secret ANTHROPIC_API_KEY).
-import Anthropic from '@anthropic-ai/sdk';
 import { PERSONALITIES } from '../public/js/shared/rules.js';
 
 // Cheapest and fastest current model (see https://platform.claude.com/docs/en/about-claude/models/overview)
@@ -19,7 +18,15 @@ const STYLE = {
 
 const clip = (s, n) => String(s ?? '').replace(/[\u0000-\u001f]/g, ' ').slice(0, n);
 
-function client(env) {
+// The SDK is loaded on first use so that other API requests start faster.
+let Anthropic = null;
+async function sdk() {
+  Anthropic ||= (await import('@anthropic-ai/sdk')).default;
+  return Anthropic;
+}
+
+async function client(env) {
+  const Anthropic = await sdk();
   // ANTHROPIC_BASE_URL is optional (local mock for testing, or Cloudflare AI Gateway)
   return new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL || undefined, maxRetries: 1, timeout: 20000 });
 }
@@ -110,7 +117,7 @@ export async function catReply(env, body) {
   }
   if (history.length && history.at(-1).role === 'user') history.pop(); // keep alternation before the new turn
   const message = clip(body.message, 200).trim();
-  const res = await client(env).messages.create({
+  const res = await (await client(env)).messages.create({
     model: MODEL,
     max_tokens: 1024,
     system: systemPrompt(c),
@@ -127,7 +134,7 @@ export async function catReply(env, body) {
 
 export async function catDiary(env, body) {
   const c = body.context || {};
-  const res = await client(env).messages.create({
+  const res = await (await client(env)).messages.create({
     model: MODEL,
     max_tokens: 1500,
     system: `${systemPrompt(c)}
@@ -151,6 +158,7 @@ export async function catDiary(env, body) {
 }
 
 export function describeAiError(e) {
+  if (!Anthropic) return 'sdk_load';
   if (e instanceof Anthropic.AuthenticationError) return 'auth';
   if (e instanceof Anthropic.RateLimitError) return 'rate_limit';
   if (e instanceof Anthropic.APIConnectionError) return 'connection';

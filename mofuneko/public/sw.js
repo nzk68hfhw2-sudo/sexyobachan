@@ -1,11 +1,11 @@
 // もふねこ Service Worker: offline app shell + Web Push.
-const VERSION = 'mofuneko-v1';
+const VERSION = 'mofuneko-v2';
 const SHELL = [
   '/', '/index.html', '/manifest.webmanifest', '/css/app.css',
   '/js/app.js', '/js/audio.js', '/js/catdraw.js', '/js/chat.js', '/js/data.js', '/js/fx.js',
   '/js/games.js', '/js/lines.js', '/js/onboard.js', '/js/push.js', '/js/room.js', '/js/scene.js',
   '/js/sheets.js', '/js/store.js', '/js/ui.js', '/js/shared/rules.js',
-  '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png', '/icons/badge-96.png',
+  '/icons/icon-192.png', '/icons/badge-96.png',
 ];
 
 self.addEventListener('install', (e) => {
