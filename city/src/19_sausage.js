@@ -48,7 +48,7 @@ function blastSausages(x, z, R) {
 }
 function updateSausages(dt, t) {
   if (!sgInit) { sgInit = true; for (const s of sausages) spawnSausage(s, true); }
-  const px = player.pos.x, pz = player.pos.z, onFoot = !drive.car && !ufo.ride;
+  const px = player.pos.x, pz = player.pos.z, onFoot = !drive.car && !ufo.ride && !tank.ride;
   const pSpeed = onFoot ? Math.hypot(player.vel.x, player.vel.z) : 0;
   sgBumpT -= dt; sgChat -= dt;
   for (let k = 0; k < SG_N; k++) {

@@ -19,7 +19,7 @@ function updateCrosshair() {
   el.style.transform = `translate(-50%,-50%) translate(${((_ct.x + 1) / 2 * window.innerWidth).toFixed(1)}px,${((1 - _ct.y) / 2 * window.innerHeight).toFixed(1)}px)`;
 }
 
-const curSpeedKmh = () => (ufo.ride ? ufo.sp : drive.car ? Math.abs(drive.v) : Math.hypot(player.vel.x, player.vel.z)) * 3.6;
+const curSpeedKmh = () => (tank.ride ? Math.abs(tank.v) : ufo.ride ? ufo.sp : drive.car ? Math.abs(drive.v) : Math.hypot(player.vel.x, player.vel.z)) * 3.6;
 let airT = 0;
 const MISSIONS = [
   { t: (n) => `ビルを${n}棟、退職させろ`, n: [2, 3, 5], time: 45, get: () => world.destroyed },

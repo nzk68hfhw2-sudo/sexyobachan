@@ -823,6 +823,7 @@ function drawMini() {
     const x = ((s.p.x + HALF) * mapK - cx) * sc, y = ((s.p.z + HALF) * mapK - cz) * sc;
     if (Math.abs(x) < W / 2 && Math.abs(y) < W / 2) { mg.beginPath(); mg.arc(x, y, 6, 0, 7); mg.fill(); }
   }
+  if (!tank.ride) { const x = ((tank.x + HALF) * mapK - cx) * sc, y = ((tank.z + HALF) * mapK - cz) * sc; if (Math.abs(x) < W / 2 && Math.abs(y) < W / 2) { mg.fillStyle = '#7dff5a'; mg.strokeStyle = '#000'; mg.lineWidth = 3; mg.strokeRect(x - 7, y - 7, 14, 14); mg.fillRect(x - 7, y - 7, 14, 14); } }
   mg.restore();
   // player arrow (pointing to facing direction relative to camera)
   mg.save(); mg.translate(W / 2, W / 2); mg.rotate(-(player.facing - camYaw) + Math.PI);
@@ -952,7 +953,7 @@ function updateWeapons(dt) {
   weapon.cd -= dt; weapon.kick = Math.max(0, weapon.kick - dt * 9);
   weapon.holder.position.z = 0.32 - weapon.kick * 0.07; weapon.holder.rotation.x = -weapon.kick * 0.12;
   if (flashT > 0) { flashT -= dt; if (flashT <= 0) flash.visible = false; }
-  if (state === 'play' && weapon.firing && weapon.cd <= 0 && !ufo.ride) {
+  if (state === 'play' && weapon.firing && weapon.cd <= 0 && !ufo.ride && !tank.ride) {
     if (!GUNS[weapon.i].auto) weapon.firing = false;
     fire();
     player.facing += Math.atan2(Math.sin(camYaw + Math.PI - player.facing), Math.cos(camYaw + Math.PI - player.facing)) * 0.5;
@@ -1006,7 +1007,7 @@ function step() {
     const il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
     const dash = keys.ShiftLeft || keys.ShiftRight || dashTouch;
     const maxV = (dash ? 14 : 7) * world.speedMul * (sgRide ? 1.8 : 1) * world.slow * (1 + (giantS - 1) * 0.22);
-    if (ufo.ride) { flyUfo(dt, ix, iz, dash); speedH = ufo.sp; } else if (drive.car) { driveCar(dt, ix, iz, dash); speedH = Math.abs(drive.v); } else {
+    if (ufo.ride) { flyUfo(dt, ix, iz, dash); speedH = ufo.sp; } else if (tank.ride) { driveTank(dt, ix, iz, dash); speedH = Math.abs(tank.v); } else if (drive.car) { driveCar(dt, ix, iz, dash); speedH = Math.abs(drive.v); } else {
     const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
     const tx = (fx * iz + rx * ix) * maxV, tz = (fz * iz + rz * ix) * maxV;
     const acc = player.onGround ? 12 : 4;
@@ -1045,7 +1046,7 @@ function step() {
     const cp = Math.cos(camPitch);
     const dir = tmp2.set(Math.sin(camYaw) * cp, Math.sin(camPitch), Math.cos(camYaw) * cp);
     // pull camera in front of buildings
-    const camD = (drive.car || ufo.ride ? camDist * 1.9 : sgRide ? camDist * 1.6 : camDist) * (1 + (giantS - 1) * 0.5);
+    const camD = (drive.car || ufo.ride || tank.ride ? camDist * 1.9 : sgRide ? camDist * 1.6 : camDist) * (1 + (giantS - 1) * 0.5);
     let maxD = camD;
     for (let k = 1; k <= 24; k++) {
       const d = (k / 24) * camD;
