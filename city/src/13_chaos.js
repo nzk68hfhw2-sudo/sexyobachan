@@ -24,13 +24,14 @@ const NEWS = [
   '【科学】住人の8割がポリゴン不足と判明', '【スポーツ】全日本T字選手権、全員優勝', '【警報】電波濃度が基準値の400倍です。たのしい', '【社会】ソーセージだった過去を持つ男性、会見へ',
   '【占い】本日の運勢：爆発', '【速報】タワー、謝罪の準備を進める', '【交通】車の雨に備えて傘（鉄板）をお持ちください', '【文化】銃声を季語に認定',
   '【速報】月、当市への接近を「散歩」と説明', '【食品】ソーセージ族、走る人だった過去を公表', '【交通】大移動のため本日は全線ソーセージです',
-  '【人事】「上の者」の手、街の修正に着手（悪化）', '【お詫び】このニュースは読み込み中です', '【速報】住人「わたしはNPCではない」、NPC協会が否定',
+  '【人事】「上の者」の手、街の修正に着手（悪化）', '【気象】内陸に津波（概念）。サーフィン協会が緊急会見', '【お詫び】このニュースは読み込み中です', '【速報】住人「わたしはNPCではない」、NPC協会が否定',
 ];
 const RANKS = [[0, 'まだ人間'], [300, '挙動不審'], [1000, 'やや電波'], [2500, '回覧板に載る'], [5000, '市民の敵（概念）'], [10000, '歩く自然災害'], [20000, '町内会を永久追放'], [40000, '物理法則と絶交'], [80000, 'バグそのもの'], [150000, '神（デバッグ前）'], [300000, '伝説（未検証）'], [600000, '宇宙の仕様変更']];
 let rankIdx = 0, best = 0;
 try { best = +localStorage.getItem('gc_best') || 0; } catch (e) { /* ignore */ }
 function addChaos(pts, msg) {
-  world.chaos += pts; world.heat = Math.min(6, (world.heat || 0) + pts / 450);
+  if (world.quiet) { pts *= 0.2; msg = null; } // disasters wreck things without handing out much score
+  world.chaos += pts; if (!world.quiet) world.heat = Math.min(6, (world.heat || 0) + pts / 450);
   if (msg) toast(msg);
   while (rankIdx + 1 < RANKS.length && world.chaos >= RANKS[rankIdx + 1][0]) { rankIdx++; banner(`称号：${RANKS[rankIdx][1]}`, 'おめでとうございます（？）'); chime(); }
 }
@@ -72,7 +73,7 @@ function startEvent(k) {
 }
 let hud2T = 0, tickT = 0;
 function updateChaos(dt, t) {
-  updateCollapse(dt); updateDebris(dt); updateNpcs(dt, t); updateChairs(dt, t); updateHoles(dt, t); updateMeteors(dt); updateBoss(dt, t); updateUfo(dt, t); updateSausages(dt, t); updateMoon(dt, t); updateHand(dt, t); updateBubbles(dt);
+  updateCollapse(dt); updateDebris(dt); updateNpcs(dt, t); updateChairs(dt, t); updateHoles(dt, t); updateMeteors(dt); updateBoss(dt, t); updateUfo(dt, t); updateSausages(dt, t); updateMoon(dt, t); updateHand(dt, t); updateWave(dt, t); updateBubbles(dt);
   if (world.breath) { const s = 1 + Math.sin(t * 2.2) * 0.07; for (const m of cityMeshes) m.scale.y = s; }
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('eventBanner').classList.remove('on'); }
   if (state !== 'play') return;
