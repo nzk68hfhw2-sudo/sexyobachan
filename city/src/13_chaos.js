@@ -91,6 +91,7 @@ function updateChaos(dt, t) {
     if (world.chaos > best) { best = world.chaos; try { localStorage.setItem('gc_best', String(Math.floor(best))); } catch (e) { /* ignore */ } }
     $('hudBest').textContent = `最高 ${Math.floor(best).toLocaleString()}`;
     $('tCar').textContent = drive.car || ufo.ride || sgRide ? '降りる' : '乗る';
+    updateTouchUi();
   }
 }
 $('tCar').addEventListener('pointerdown', (e) => { e.stopPropagation(); if (state === 'play') toggleCar(); });

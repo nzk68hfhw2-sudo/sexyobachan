@@ -900,6 +900,7 @@ function equip(k) {
   weapon.holder.remove(...weapon.holder.children);
   weapon.i = k; weapon.holder.add(GUNS[k].mesh); weapon.cd = 0.15;
   document.querySelectorAll('#weapons button').forEach((b, q) => b.classList.toggle('on', q === k));
+  const wc = $('wCur'); if (wc) { wc.textContent = `${k + 1}. ${GUNS[k].n}`; $('weapons').classList.remove('open'); }
   if (state === 'play') toast(`${k < 10 ? (k + 1) % 10 : '★'}: ${GUNS[k].n}`);
 }
 function buildWeaponBar() {

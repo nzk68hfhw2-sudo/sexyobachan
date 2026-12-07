@@ -72,6 +72,7 @@ function updateSausages(dt, t) {
       }
     } else if (s.st === 1) {
       s.vy -= world.grav * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; s.rx += s.wx * dt; rx = s.rx;
+      if (s.shot > 0) sgShell(s, dt);
       if (s.y <= 0 && s.vy < 0) { s.y = 0; if (s.vy < -7) { s.vy *= -0.5; s.vx *= 0.7; s.vz *= 0.7; } else { s.st = 2; s.t = 1.5 + Math.random() * 2; } }
     } else if (s.st === 2) {
       s.t -= dt; rx = Math.PI / 2; yo = 0.4 * S; s.yaw += dt * 2; // rolls on the spot, like a sausage in a pan
