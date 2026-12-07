@@ -46,12 +46,26 @@ mofuneko/
 
 ターミナル（Mac は「ターミナル」、Windows は「PowerShell」）で、1つずつ実行してください。
 
-### 1. このフォルダに移動して、必要なものを入れる
+### 0. コードをパソコンに入れる（はじめにいちど）
+
+1. GitHub のリポジトリを開き、左上のブランチ名のところで **`claude/cat-raising-pwa-7mn31h`** を選びます（`main` のままだと入っていません）
+2. 緑の **「Code」→「Download ZIP」** を押し、ダウンロードしたZIPを右クリック →「すべて展開」
+3. できたフォルダの中の **`mofuneko`** フォルダ（`package.json` が見える場所）を開く
+4. フォルダの何もない所で右クリック →「**ターミナルで開く**」（Mac は、フォルダを右クリック →「フォルダに新規ターミナル」）
+
+> `cd : パス 'C:\Users\USER\mofuneko' が存在しないため…` と出るのは、ここまでをやる前に `cd mofuneko` を実行したときです。
+> ターミナルを上の4でひらけば、`cd mofuneko` は不要です。
+
+### 1. 必要なものを入れる
+
+ターミナルで、`mofuneko` フォルダの中にいることを確認して実行します。
 
 ```bash
-cd mofuneko
 npm install
 ```
+
+> Windows で `npm : このシステムではスクリプトの実行が無効になっているため…` と出たときは、
+> `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` を実行（「Y」→ Enter）してから、やりなおしてください。
 
 ### 2. Cloudflare にログイン
 
