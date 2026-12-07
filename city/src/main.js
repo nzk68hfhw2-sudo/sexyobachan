@@ -683,13 +683,17 @@ function animatePlayer(dt, speed, airborne, t) {
 let loaded = false, gateDone = false, state = 'gate';
 function setProgress(f) { const p = Math.round(f * 100); $('loadBar').style.width = p + '%'; $('loadTxt').textContent = p >= 100 ? '準備OK！' : `読み込み中… ${p}%`; }
 setProgress(0.05);
-function loadModel(urls) {
-  new GLTFLoader().load(urls[0], onModel, (e) => { if (e.total) setProgress(0.05 + 0.9 * e.loaded / e.total); }, (err) => {
-    if (urls.length > 1) return loadModel(urls.slice(1));
-    console.error(err); player.rig = fallbackModel(); player.rig.mesh.position.y = 0.9; player.group.add(player.rig.mesh); onLoaded();
-  });
+function loadModel() {
+  // model is shipped as base64 text (works on any static host, incl. ones that only serve text/json/media)
+  const fail = (err) => { console.error(err); player.rig = fallbackModel(); player.rig.mesh.position.y = 0.9; player.group.add(player.rig.mesh); onLoaded(); };
+  fetch('assets/player.glb.txt').then((r) => { if (!r.ok) throw new Error('model ' + r.status); return r.text(); }).then((t) => {
+    setProgress(0.7);
+    const bin = atob(t.trim()), u8 = new Uint8Array(bin.length);
+    for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
+    new GLTFLoader().parse(u8.buffer, '', onModel, fail);
+  }).catch(fail);
 }
-loadModel(['assets/player.glb', 'assets/player.json']);
+loadModel();
 function onModel(gltf) {
   let src = null; gltf.scene.traverse((o) => { if (o.isMesh && !src) src = o; });
   try { player.rig = autoRig(src); } catch (e) { console.error(e); player.rig = fallbackModel(); }
