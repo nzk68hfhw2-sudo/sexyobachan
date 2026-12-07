@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>cat lab</title>
+<style>body{margin:0;background:#fdf3f6;display:flex;flex-wrap:wrap;gap:6px;padding:6px;font:12px sans-serif}canvas{background:#fff8ef;border-radius:12px}figure{margin:0;text-align:center}</style>
+</head><body>
+<script type="module">
+// Development page: renders every colour / expression / stage for visual checks.
+import { renderCatTo, EXPRESSIONS } from '../public/js/catdraw.js';
+import { FUR_COLORS } from '../public/js/data.js';
+const q = new URLSearchParams(location.search);
+const mode = q.get('mode') || 'colors';
+const add = (label, opts) => {
+  const f = document.createElement('figure');
+  const c = document.createElement('canvas');
+  c.width = c.height = +(q.get('px') || 220);
+  renderCatTo(c, opts);
+  f.append(c, Object.assign(document.createElement('figcaption'), { textContent: label }));
+  document.body.append(f);
+};
+if (mode === 'colors') for (const id of Object.keys(FUR_COLORS)) add(id, { colorId: id, level: 8, expr: 'normal' });
+if (mode === 'expr') for (const e of EXPRESSIONS) add(e, { colorId: q.get('c') || 'chatora', level: 8, expr: e });
+if (mode === 'stage') for (const lv of [1, 5, 10, 20, 35]) for (const fl of [1, 0.2]) add(`Lv${lv} fluff${fl}`, { colorId: q.get('c') || 'mike', level: lv, expr: 'normal', fluff: fl });
+if (mode === 'equip') {
+  const sets = [{ ribbon: 'rb_pink', neck: 'nk_red' }, { head: 'hd_beret', face: 'fc_round' }, { head: 'hd_knit', neck: 'nk_scarf' }, { head: 'hd_straw', neck: 'nk_bow' }, { head: 'hd_flower', neck: 'nk_pearl' }, { head: 'hd_witch', face: 'fc_star' }, { head: 'hd_santa', face: 'fc_heart' }, { head: 'hd_crown', ribbon: 'rb_dot', neck: 'nk_blue' }];
+  sets.forEach((eq, i) => add(Object.values(eq).join('+'), { colorId: Object.keys(FUR_COLORS)[i], level: 12, expr: 'happy', equip: eq }));
+}
+document.title = 'ready';
+</script>
+</body></html>

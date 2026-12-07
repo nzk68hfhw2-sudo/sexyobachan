@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#fde6ee">
+<meta name="description" content="ふわふわの猫をそだてるアプリ">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="もふねこ">
+<title>もふねこ</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<div id="app" class="loading">
+  <header class="top">
+    <button class="name-card" id="btnProfile" aria-label="ねこのじょうほう">
+      <span class="name" id="catName">…</span>
+      <span class="lv">Lv<b id="lv">1</b></span>
+      <span class="xpbar"><i id="xpFill"></i></span>
+    </button>
+    <div class="coins" aria-label="コイン"><span class="coin-ico"></span><b id="coins">0</b></div>
+    <button class="icon-btn" id="btnMissions" aria-label="ミッション">📋<i class="dot" id="missionDot"></i></button>
+  </header>
+
+  <div class="stats" id="stats">
+    <div class="stat" data-k="hunger"><span class="ico">🍙</span><span class="lbl">おなか</span><span class="bar"><i></i></span></div>
+    <div class="stat" data-k="mood"><span class="ico">💗</span><span class="lbl">ごきげん</span><span class="bar"><i></i></span></div>
+    <div class="stat" data-k="energy"><span class="ico">⚡</span><span class="lbl">げんき</span><span class="bar"><i></i></span></div>
+    <div class="stat" data-k="fluff"><span class="ico">☁️</span><span class="lbl">もふもふ</span><span class="bar"><i></i></span></div>
+  </div>
+
+  <main class="stage" id="stage">
+    <canvas id="room" aria-label="ねこのへや"></canvas>
+    <div class="bubble" id="bubble"></div>
+    <div class="away-card" id="awayCard" hidden>
+      <div class="away-title">おさんぽ中…</div>
+      <div class="away-time" id="awayTime">0:00</div>
+      <div class="away-sub" id="awaySub"></div>
+    </div>
+    <div class="tool-hint" id="toolHint" hidden>ねこを ゆびで こすってね</div>
+  </main>
+
+  <div class="dock">
+    <div class="actions" id="actions">
+      <button class="act" data-act="feed"><span class="ai">🍚</span><span>ごはん</span></button>
+      <button class="act" data-act="brush"><span class="ai">🪮</span><span>ブラシ</span></button>
+      <button class="act" data-act="sleep"><span class="ai">🌙</span><span id="sleepLabel">ねんね</span></button>
+      <button class="act" data-act="walk"><span class="ai">👣</span><span>おさんぽ</span></button>
+      <button class="act" data-act="dress"><span class="ai">🎀</span><span>きせかえ</span></button>
+    </div>
+    <div class="chat-panel" id="chatPanel" hidden>
+      <div class="chat-log" id="chatLog"></div>
+      <form class="chat-form" id="chatForm" autocomplete="off">
+        <input id="chatInput" maxlength="120" placeholder="ねこにはなしかけてね" enterkeyhint="send">
+        <button class="btn pink send" id="chatSend" aria-label="おくる">➤</button>
+      </form>
+      <div class="chat-meta" id="chatMeta"></div>
+    </div>
+  </div>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="home"><span>🏠</span>へや</button>
+    <button class="tab" data-tab="chat"><span>💬</span>おはなし</button>
+    <button class="tab" data-tab="play"><span>🎮</span>あそぶ</button>
+    <button class="tab" data-tab="shop"><span>🛍️</span>おみせ</button>
+    <button class="tab" data-tab="more"><span>✨</span>もっと</button>
+  </nav>
+</div>
+
+<div id="onboard" hidden></div>
+<div id="game" hidden></div>
+<div id="sheets"></div>
+<div id="modals"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<noscript>JavaScriptをオンにしてください</noscript>
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>
