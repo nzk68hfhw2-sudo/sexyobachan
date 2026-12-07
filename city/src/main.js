@@ -1059,6 +1059,7 @@ function step() {
     camera.position.lerpVectors(camFrom, want, e);
     curLook.lerpVectors(lookFrom, head, e);
     camera.lookAt(curLook);
+    if (tilt.roll) camera.rotateZ(tilt.roll);
     applyShake(dt);
   } else {
     // 3D login screen: slow orbit around the hero with the tower behind

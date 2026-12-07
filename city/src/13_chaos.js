@@ -38,7 +38,7 @@ function addChaos(pts, msg) {
   while (rankIdx + 1 < RANKS.length && world.chaos >= RANKS[rankIdx + 1][0]) { rankIdx++; banner(`称号：${RANKS[rankIdx][1]}`, 'おめでとうございます（？）'); chime(); }
 }
 let bannerT = 0;
-function banner(a, b) { const e = $('eventBanner'); e.innerHTML = ''; const x = document.createElement('b'); x.textContent = a; const y = document.createElement('span'); y.textContent = b || ''; e.append(x, y); e.classList.add('on'); bannerT = 3.2; }
+function banner(a, b) { const e = $('eventBanner'); e.innerHTML = ''; const x = document.createElement('b'); x.textContent = a; const y = document.createElement('span'); y.textContent = b || ''; e.append(x, y); e.classList.add('on'); bannerT = 3.2; denpaSay(a, true); }
 function setTicker() {
   const a = NEWS.slice().sort(() => Math.random() - 0.5).slice(0, 7);
   const el = $('tickerTxt'); el.textContent = a.join('　　　') + '　　　'; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
@@ -75,7 +75,7 @@ function startEvent(k) {
 }
 let hud2T = 0, tickT = 0;
 function updateChaos(dt, t) {
-  updateCollapse(dt); updateDebris(dt); updateNpcs(dt, t); updateChairs(dt, t); updateHoles(dt, t); updateMeteors(dt); updateBoss(dt, t); updateUfo(dt, t); updateSausages(dt, t); updateMoon(dt, t); updateHand(dt, t); updateWave(dt, t); updateTod(dt); updateDay(dt, t); updateGiant(dt); updateTank(dt, t); updateRain(dt, t); updateBubbles(dt);
+  updateCollapse(dt); updateDebris(dt); updateNpcs(dt, t); updateChairs(dt, t); updateHoles(dt, t); updateMeteors(dt); updateBoss(dt, t); updateUfo(dt, t); updateSausages(dt, t); updateMoon(dt, t); updateHand(dt, t); updateWave(dt, t); updateTod(dt); updateDay(dt, t); updateGiant(dt); updateTank(dt, t); updateRain(dt, t); updateTilt(dt); updateVoice(dt); updateBubbles(dt);
   if (world.breath) { const s = 1 + Math.sin(t * 2.2) * 0.07; for (const m of cityMeshes) m.scale.y = s; }
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('eventBanner').classList.remove('on'); }
   if (state !== 'play') return;

@@ -164,6 +164,7 @@ function say(n, text, dur) {
   let b = bubbles.find((x) => x.n === n && x.t > 0) || bubbles.find((x) => x.t <= 0);
   if (!b) return;
   b.n = n; b.t = dur; b.el.textContent = text; b.el.style.display = 'block';
+  if (voice.chat <= 0 && state === 'play') { voice.chat = 10 + Math.random() * 10; denpaSay(text); }
 }
 let chatT = 1;
 const _bp = new V3();
