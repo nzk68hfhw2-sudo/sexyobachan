@@ -31,7 +31,7 @@ let rankIdx = 0, best = 0;
 try { best = +localStorage.getItem('gc_best') || 0; } catch (e) { /* ignore */ }
 function addChaos(pts, msg) {
   if (world.quiet) { pts *= 0.2; msg = null; } // disasters wreck things without handing out much score
-  else if (tod.cur === 1) pts *= 1.5; // night shift allowance
+  else { if (tod.cur === 1) pts *= 1.5; if (world.fri) pts *= 2; } // night shift allowance, and Friday
   world.chaos += pts; if (!world.quiet) world.heat = Math.min(6, (world.heat || 0) + pts / 450);
   if (msg) toast(msg);
   while (rankIdx + 1 < RANKS.length && world.chaos >= RANKS[rankIdx + 1][0]) { rankIdx++; banner(`称号：${RANKS[rankIdx][1]}`, 'おめでとうございます（？）'); chime(); }
@@ -74,7 +74,7 @@ function startEvent(k) {
 }
 let hud2T = 0, tickT = 0;
 function updateChaos(dt, t) {
-  updateCollapse(dt); updateDebris(dt); updateNpcs(dt, t); updateChairs(dt, t); updateHoles(dt, t); updateMeteors(dt); updateBoss(dt, t); updateUfo(dt, t); updateSausages(dt, t); updateMoon(dt, t); updateHand(dt, t); updateWave(dt, t); updateTod(dt); updateBubbles(dt);
+  updateCollapse(dt); updateDebris(dt); updateNpcs(dt, t); updateChairs(dt, t); updateHoles(dt, t); updateMeteors(dt); updateBoss(dt, t); updateUfo(dt, t); updateSausages(dt, t); updateMoon(dt, t); updateHand(dt, t); updateWave(dt, t); updateTod(dt); updateDay(dt, t); updateBubbles(dt);
   if (world.breath) { const s = 1 + Math.sin(t * 2.2) * 0.07; for (const m of cityMeshes) m.scale.y = s; }
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('eventBanner').classList.remove('on'); }
   if (state !== 'play') return;

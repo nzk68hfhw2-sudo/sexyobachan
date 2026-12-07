@@ -1003,7 +1003,7 @@ function step() {
     if (joy.id !== null || joy.x || joy.y) { ix += joy.x; iz -= joy.y; }
     const il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
     const dash = keys.ShiftLeft || keys.ShiftRight || dashTouch;
-    const maxV = (dash ? 14 : 7) * world.speedMul * (sgRide ? 1.8 : 1);
+    const maxV = (dash ? 14 : 7) * world.speedMul * (sgRide ? 1.8 : 1) * world.slow;
     if (ufo.ride) { flyUfo(dt, ix, iz, dash); speedH = ufo.sp; } else if (drive.car) { driveCar(dt, ix, iz, dash); speedH = Math.abs(drive.v); } else {
     const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
     const tx = (fx * iz + rx * ix) * maxV, tz = (fz * iz + rz * ix) * maxV;
