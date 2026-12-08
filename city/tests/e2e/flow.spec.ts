@@ -1,0 +1,102 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// The Phase-1 acceptance flow: boot → title → start → move for 30 s → collect a star → save → restart → load.
+
+interface GC { state: string; player: { pos: { x: number; y: number; z: number; set(x: number, y: number, z: number): void }; vel: { set(x: number, y: number, z: number): void } }; stars: { p: { x: number; z: number }; got: boolean }[]; world: { chaos: number }; setCam(yaw: number, pitch: number): void; snapToRoad(x: number, z: number): [number, number]; npcs: { x: number }[]; daruma: { next: number }; bowl: { next: number } }
+declare global { interface Window { __gc: GC } }
+
+function watchErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
+  return errors;
+}
+async function toSelectScreen(page: Page): Promise<void> {
+  await page.goto('/');
+  await expect(page.locator('#gate')).toBeVisible();
+  await page.locator('#gate').click();
+  await expect(page.locator('#loginBtn')).toBeEnabled({ timeout: 120_000 }); // models and city finished loading
+  await page.locator('#loginBtn').click();
+  await expect(page.locator('#startBtn')).toBeVisible();
+}
+const pos = (page: Page) => page.evaluate(() => { const p = window.__gc.player.pos; return { x: p.x, y: p.y, z: p.z }; });
+
+test('boot → title → play → move 30 s → star → save → restart → load', async ({ page }) => {
+  const errors = watchErrors(page);
+
+  // --- boot, title, start
+  await toSelectScreen(page);
+  await expect(page.locator('#continueBtn')).toHaveCount(0); // fresh profile: nothing to continue
+  await page.locator('#startBtn').click();
+  await expect.poll(() => page.evaluate(() => window.__gc.state)).toBe('play');
+  await expect(page.locator('#hud')).toBeVisible();
+  await expect(page.locator('#stars')).toHaveText('★ 0');
+
+  // --- move for 30 seconds with real keyboard input: back out of the plaza to the road, then run along it
+  const start = await pos(page);
+  let last = start, path = 0;
+  const t0 = Date.now();
+  await page.keyboard.down('ShiftLeft'); await page.keyboard.down('KeyS');
+  let onRoad = false;
+  while (Date.now() - t0 < 30_000) {
+    await page.waitForTimeout(500);
+    const p = await pos(page); path += Math.hypot(p.x - last.x, p.z - last.z); last = p;
+    if (!onRoad && p.z >= 43) { onRoad = true; await page.keyboard.up('KeyS'); await page.keyboard.down('KeyD'); } // reached the street south of the plaza
+  }
+  await page.keyboard.up('KeyS'); await page.keyboard.up('KeyD'); await page.keyboard.up('ShiftLeft');
+  expect(onRoad, 'the player should have reached the street').toBe(true);
+  expect(path, 'distance travelled in 30 s').toBeGreaterThan(30);
+
+  // --- collect a star: stand a few metres from one (test hook), then walk into it (real input)
+  await page.evaluate(() => {
+    const g = window.__gc, s = g.stars.find((o) => !o.got)!;
+    g.daruma.next = 1e9; g.bowl.next = 1e9; for (const n of g.npcs) n.x += 3000; // keep the street empty so nothing shoves the player
+    const [rx, rz] = g.snapToRoad(s.p.x, s.p.z), dx = s.p.x - rx, dz = s.p.z - rz, d = Math.hypot(dx, dz) || 1;
+    // approach along the line from the road centre to the star, 4 m short of it
+    const ax = d > 0.5 ? dx / d : 1, az = d > 0.5 ? dz / d : 0;
+    g.player.pos.set(s.p.x - ax * 4, 0.3, s.p.z - az * 4); g.player.vel.set(0, 0, 0);
+    g.setCam(Math.atan2(-ax, -az), 0.3); // camera looks along the approach direction; W walks that way
+  });
+  await page.keyboard.down('KeyW');
+  await expect(page.locator('#stars')).toHaveText('★ 1', { timeout: 60_000 });
+  await page.keyboard.up('KeyW');
+  await page.waitForTimeout(1500);
+
+  // --- save from the pause menu
+  const before = await page.evaluate(() => { const g = window.__gc; return { x: g.player.pos.x, z: g.player.pos.z, chaos: Math.floor(g.world.chaos) }; });
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pause')).toBeVisible();
+  const frozen = await pos(page); await page.waitForTimeout(1500);
+  expect(await pos(page), 'the game is frozen while the menu is open').toEqual(frozen);
+  await page.locator('#pSave').click();
+  await page.locator('#pause .pslot[data-slot="1"]').click();
+  await expect(page.locator('#pause .pnote')).toHaveText('スロット1にセーブしました');
+  await page.locator('#pResume').click();
+  await expect(page.locator('#pause')).toBeHidden();
+
+  // --- restart (reload the page: a fresh run of the game with the same storage)
+  await page.reload();
+  await toSelectScreen(page);
+  await expect(page.locator('#continueBtn')).toBeVisible();
+  await expect(page.locator('#continueBtn')).toContainText('★1');
+
+  // --- load
+  await page.locator('#continueBtn').click();
+  await expect.poll(() => page.evaluate(() => window.__gc.state)).toBe('play');
+  await expect(page.locator('#stars')).toHaveText('★ 1');
+  const after = await page.evaluate(() => { const g = window.__gc; return { x: g.player.pos.x, z: g.player.pos.z, chaos: Math.floor(g.world.chaos) }; });
+  expect(Math.hypot(after.x - before.x, after.z - before.z), 'restored close to where the game was saved').toBeLessThan(6);
+  expect(after.chaos).toBeGreaterThanOrEqual(before.chaos); // the autosave on leaving may be a moment newer, never older
+
+  // --- and the explicit slot loads from the pause menu too
+  await page.keyboard.press('Escape');
+  await page.locator('#pLoad').click();
+  await expect(page.locator('#pause .pslot[data-slot="1"]')).toBeEnabled();
+  await expect(page.locator('#pause .pslot[data-slot="2"]')).toBeDisabled();
+  await page.locator('#pause .pslot[data-slot="1"]').click();
+  await expect(page.locator('#pause')).toBeHidden();
+  const slot1 = await pos(page);
+  expect(Math.hypot(slot1.x - before.x, slot1.z - before.z)).toBeLessThan(3);
+
+  expect(errors, 'no script errors during the whole flow').toEqual([]);
+});

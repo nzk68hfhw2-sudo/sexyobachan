@@ -1011,6 +1011,7 @@ const curLook = new V3(0, 1.5, 26);
 const tmp = new V3(), tmp2 = new V3();
 let hudT = 0;
 function step() {
+  if (bridge.paused) { clock.elapsedTime -= clock.getDelta(); renderer.render(scene, camera); requestAnimationFrame(step); return; } // paused: the picture stays, time does not move
   const dt = Math.min(0.05, clock.getDelta());
   const t = clock.elapsedTime;
   let speedH = 0, airborne = false;

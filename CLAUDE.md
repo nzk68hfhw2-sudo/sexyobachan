@@ -15,11 +15,13 @@
 - `npm run dev` … 開発サーバー（http://localhost:5173）
 - `npm run build` … `dist/` に `index.html` + `game.js` + `assets/`
 - `npm run typecheck` … TypeScript の型検査
-- `npm run test:e2e` … Playwright の自動テスト（ビルド済みの `dist/` を使う）
-- `npm run check` … 上の3つをまとめて
+- `npm run test:unit` … 単体テスト（vitest）
+- `npm run test:e2e` … Playwright の自動テスト（ビルド済みの `dist/` を使う。約2分）
+- `npm run check` … 上の4つをまとめて
 
 ## 既存コードの決まり（変換が終わるまで）
-- 48ファイルは1つのモジュールスコープを共有する（`vite.config.ts` の `legacyGame`）。トップレベルの名前は全ファイルで共通なので重複させない。
+- 41ファイル（main.js + 番号つき40本）は1つのモジュールスコープを共有する（`vite.config.ts` の `legacyGame`）。トップレベルの名前は全ファイルで共通なので重複させない。
 - 後ろのファイルの `let/const` は、前のファイルからは関数の中（実行時）でしか使えない。
+- TypeScript 側から既存コードへは `src/98_bridge.js`（`window.GC`）だけを通す。型は `src/game/bridge.ts`。
 - ヘッドレス確認は `window.__gc`（`city/src/99_start.js`）経由で状態を操作する。ソフトウェア描画ではゲーム内時間が実時間の約 1/4 になる。
 - 文言は日本語の電波系・キャラ崩壊テイスト。すべてオリジナルで書く（既存作品の名前・キャラ・台詞を使わない）。

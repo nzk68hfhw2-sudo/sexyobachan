@@ -6,7 +6,7 @@ const SRC = resolve(__dirname, 'src');
 const LEGACY_ID = 'virtual:legacy-game';
 
 /**
- * The original game is 48 plain-JS files that share ONE module scope (they were concatenated by build.js).
+ * The original game is 41 plain-JS files (main.js + 40 numbered files) that share ONE module scope (they were concatenated by build.js).
  * Until each file is converted to a real TypeScript module, this plugin serves them, in the same order,
  * as a single virtual module — so behaviour is identical to the pre-Vite build.
  * Converted files leave this list (see STATE.md for progress).
@@ -39,8 +39,11 @@ function classicScript(): Plugin {
   };
 }
 
+const pkg = JSON.parse(readFileSync(resolve(__dirname, 'package.json'), 'utf8')) as { version: string };
+
 export default defineConfig({
   base: './',
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [legacyGame(), classicScript()],
   build: {
     target: 'es2019',

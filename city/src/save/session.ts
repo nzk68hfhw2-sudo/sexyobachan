@@ -1,0 +1,45 @@
+// Glue between the save store and the running game: manual saves, autosave, play time.
+import { getBridge } from '../game/bridge';
+import { SaveStore, browserStorage, type Save, type Slot } from './save';
+
+declare const __APP_VERSION__: string;
+const AUTOSAVE_SEC = 30;
+
+export class Session {
+  readonly store = new SaveStore(browserStorage());
+  playSec = 0;
+  private last = performance.now();
+  private sinceAuto = 0;
+
+  constructor() {
+    setInterval(() => this.tick(), 1000);
+    addEventListener('pagehide', () => { if (this.playing()) this.save('auto'); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && this.playing()) this.save('auto'); });
+  }
+  private playing(): boolean { const g = getBridge(); return g.state === 'play'; }
+  private tick(): void {
+    const now = performance.now(), dt = Math.min(2, (now - this.last) / 1000); this.last = now;
+    const g = getBridge();
+    if (g.state !== 'play' || g.paused) return;
+    this.playSec += dt; this.sinceAuto += dt;
+    if (this.sinceAuto >= AUTOSAVE_SEC) { this.sinceAuto = 0; this.save('auto'); }
+  }
+  /** Writes the current game into a slot. False if storage refused (private mode, sandbox, full). */
+  save(slot: Slot, force = false): boolean {
+    const s = getBridge().capture();
+    const data: Save = { v: 1, app: __APP_VERSION__, savedAt: Date.now(), playSec: Math.floor(this.playSec), ...s };
+    return this.store.write(slot, data, force);
+  }
+  /** Puts a stored game back. False if the slot is empty or unreadable. */
+  load(slot: Slot): boolean {
+    const d = this.store.read(slot); if (!d) return false;
+    getBridge().apply({ name: d.name, char: d.char, player: d.player, cam: d.cam, stars: d.stars, chaos: d.chaos, heat: d.heat });
+    this.playSec = d.playSec; this.sinceAuto = 0;
+    return true;
+  }
+}
+
+export function describe(d: Save): string {
+  const t = new Date(d.savedAt), p = (n: number) => String(n).padStart(2, '0');
+  return `★${d.stars} ・ カオス度 ${Math.floor(d.chaos).toLocaleString('ja-JP')} ・ ${Math.floor(d.playSec / 60)}分 ・ ${t.getMonth() + 1}/${t.getDate()} ${p(t.getHours())}:${p(t.getMinutes())}`;
+}

@@ -1,0 +1,32 @@
+// =====================================================================
+// BRIDGE — the only surface the TypeScript side (src/**/*.ts) talks to. Small and explicit on purpose:
+// each entry becomes a normal typed import once the file that owns the data is converted to a module.
+// =====================================================================
+const bridge = {
+  api: 1,
+  paused: false, // while true the main loop renders but nothing advances
+  get state() { return state; },
+  inVehicle() { return !!(drive.car || tank.ride || ufo.ride); },
+  // a snapshot of the play session (see src/save/save.ts for the stored shape)
+  capture() {
+    const v = tank.ride ? tank : drive.car || null; // in a vehicle, save where the vehicle is: you load on foot at that spot
+    return {
+      name: $('hudName').textContent || '', char: player.seated ? 'B' : 'A',
+      player: { x: v ? v.x : player.pos.x, y: v || ufo.ride ? 0 : player.pos.y, z: v ? v.z : player.pos.z, facing: player.facing },
+      cam: { yaw: camYaw, pitch: camPitch }, stars: starGot, chaos: Math.floor(world.chaos), heat: world.heat || 0,
+    };
+  },
+  apply(s) {
+    if (drive.car || tank.ride || ufo.ride) toggleCar(); // get out first
+    player.seated = s.char === 'B';
+    player.pos.set(s.player.x, Math.max(0, s.player.y), s.player.z); player.vel.set(0, 0, 0); player.vy = 0; player.onGround = false; player.roof = null; player.facing = s.player.facing;
+    pushOut(player.pos, 0.42); // a building may have grown back over the spot
+    camYaw = s.cam.yaw; camPitch = s.cam.pitch;
+    starGot = s.stars; updateStarHud(); // collected stars reappear elsewhere by themselves (14_missions.js), so only the count is restored
+    for (const st of stars) if (!st.got && Math.hypot(st.p.x - player.pos.x, st.p.z - player.pos.z) < 4) st.got = true; // a star sitting on the load spot would be collected a second time: treat it as taken, it comes back elsewhere
+    world.chaos = s.chaos; world.heat = s.heat;
+  },
+  toast(m) { toast(m); },
+  banner(a, b) { banner(a, b); },
+};
+window.GC = bridge;

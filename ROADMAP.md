@@ -6,7 +6,7 @@
 ## フェーズ1 土台づくり
 - [~] Vite + TypeScript + three.js（npm 版）のモジュール構成へ、挙動を変えずに移行
   - [x] Vite でビルド、エントリは TypeScript（`city/src/boot.ts`）。移行前後のスクリーンショット比較済み（STATE.md に数値）
-  - [ ] 既存48ファイルを1つずつ TypeScript モジュールへ変換（0 / 48）
+  - [ ] 既存41ファイルを1つずつ TypeScript モジュールへ変換（0 / 41）
 - [ ] デスクトップ化（Electron）：フルスクリーン、解像度変更、VSync、終了メニュー
 - [ ] 自動テスト（Playwright）：起動→タイトル→ゲーム開始→30秒移動→スター取得→セーブ→再起動→ロード
 - [ ] CI（GitHub Actions）：毎コミットでビルドとテスト、Windows / Linux / macOS の実行ファイル
