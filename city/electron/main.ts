@@ -31,7 +31,9 @@ function applyWindow(): void {
 
 function createWindow(): void {
   win = new BrowserWindow({
-    width: settings.width, height: settings.height, useContentSize: true, fullscreen: settings.fullscreen,
+    width: settings.width, height: settings.height, useContentSize: true,
+    // macOS: passing `fullscreen: false` turns fullscreen off for good, so the option is only given when it is true
+    fullscreenable: true, ...(settings.fullscreen ? { fullscreen: true } : {}),
     minWidth: 640, minHeight: 360, backgroundColor: '#0d0a16', title: 'GRAND CITY', autoHideMenuBar: true, show: false,
     webPreferences: { preload: join(here, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
