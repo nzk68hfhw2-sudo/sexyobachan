@@ -4,6 +4,7 @@ city/node_modules
 city/.build
 city/dist
 city/release
+city/dist-electron
 city/test-results
 city/playwright-report
 *.log

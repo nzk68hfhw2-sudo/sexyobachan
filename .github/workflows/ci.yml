@@ -48,3 +48,51 @@ jobs:
             city/playwright-report
             city/test-results
           retention-days: 14
+
+  desktop:
+    name: Desktop build and launch test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: city
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: city/package-lock.json
+      - run: npm ci
+      - run: npm run build:desktop
+      - name: Launch test (Electron)
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a npm run test:desktop; else npm run test:desktop; fi
+      - name: Package (unsigned)
+        run: npx electron-builder --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Upload the packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ runner.os }}
+          path: |
+            city/release/*.AppImage
+            city/release/*.tar.gz
+            city/release/*.exe
+            city/release/*.zip
+            city/release/*.dmg
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload the test output
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-test-${{ runner.os }}
+          path: city/test-results
+          retention-days: 14

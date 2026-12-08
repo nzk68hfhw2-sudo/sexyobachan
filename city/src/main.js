@@ -1013,6 +1013,7 @@ let hudT = 0;
 function step() {
   if (bridge.paused) { clock.elapsedTime -= clock.getDelta(); renderer.render(scene, camera); requestAnimationFrame(step); return; } // paused: the picture stays, time does not move
   const dt = Math.min(0.05, clock.getDelta());
+  bridge.simSec += dt; // simulated seconds: slower than real time when the frame rate drops under 20
   const t = clock.elapsedTime;
   let speedH = 0, airborne = false;
 

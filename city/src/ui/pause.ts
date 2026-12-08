@@ -1,5 +1,6 @@
 // Pause menu (Esc / メニュー button): resume, save, load, back to title. While open the game is frozen.
 import { $id, getBridge } from '../game/bridge';
+import { desktop, type DesktopInfo } from '../platform/desktop';
 import { SLOTS, type Slot } from '../save/save';
 import { describe, type Session } from '../save/session';
 
@@ -28,6 +29,10 @@ export class PauseMenu {
     if (document.body.classList.contains('touch')) { // phones: the voice toggle lives here, its HUD button gave its place to メニュー
       const v = document.getElementById('btnVoice');
       if (v) { const b = btn('pVoice', v.textContent || 'ボイス', () => { v.click(); b.textContent = v.textContent || 'ボイス'; }); this.main.append(b); }
+    }
+    const dk = desktop();
+    if (dk) { // desktop build only: display settings and a real quit
+      this.main.append(btn('pDisplay', '画面設定', () => { void this.showDisplay(); }), btn('pQuit', 'ゲームを終了', () => { this.session.save('auto'); void dk.quit(); }));
     }
     box.append(this.title, this.main, this.slots, this.note);
     this.root.append(box);
@@ -60,6 +65,27 @@ export class PauseMenu {
       this.slots.append(b);
     }
     const back = el('button', 'pill', 'もどる'); back.id = 'pBack'; back.addEventListener('click', (e) => { e.stopPropagation(); this.showMain(''); }); this.slots.append(back);
+  }
+  /** Desktop: fullscreen, resolution, VSync. Each button shows the current value and changes it when pressed. */
+  private async showDisplay(): Promise<void> {
+    const dk = desktop(); if (!dk) return;
+    let info: DesktopInfo = await dk.get();
+    this.title.textContent = '画面設定'; this.main.classList.add('hide'); this.slots.classList.remove('hide'); this.note.textContent = '';
+    const draw = () => {
+      const s = info.settings, add = (id: string, label: string, fn: () => Promise<void>, off = false) => { const b = el('button', 'pill', label); b.id = id; b.disabled = off; b.addEventListener('click', (e) => { e.stopPropagation(); void fn().then(draw); }); this.slots.append(b); };
+      this.slots.replaceChildren();
+      add('dFull', `フルスクリーン：${s.fullscreen ? 'ON' : 'OFF'}`, async () => { info = { ...info, ...(await dk.set({ fullscreen: !s.fullscreen })) }; });
+      add('dRes', `解像度：${s.width}×${s.height}`, async () => {
+        const i = info.resolutions.findIndex(([w, h]) => w === s.width && h === s.height), [w, h] = info.resolutions[(i + 1) % info.resolutions.length];
+        info = { ...info, ...(await dk.set({ width: w, height: h })) };
+      }, s.fullscreen);
+      add('dVsync', `垂直同期（VSync）：${s.vsync ? 'ON' : 'OFF'}`, async () => {
+        const r = await dk.set({ vsync: !s.vsync }); info = { ...info, ...r };
+        this.note.textContent = r.restartNeeded ? '垂直同期の変更は、次に起動した時から有効です' : '';
+      });
+      const back = el('button', 'pill', 'もどる'); back.id = 'pBack'; back.addEventListener('click', (e) => { e.stopPropagation(); this.showMain(''); }); this.slots.append(back);
+    };
+    draw();
   }
   private pick(slot: Slot, unreadable: boolean): void {
     if (this.mode === 'save') {

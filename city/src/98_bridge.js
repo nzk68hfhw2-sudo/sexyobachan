@@ -5,6 +5,7 @@
 const bridge = {
   api: 1,
   paused: false, // while true the main loop renders but nothing advances
+  simSec: 0, // simulated seconds since the page loaded (main.js adds each frame's dt)
   get state() { return state; },
   inVehicle() { return !!(drive.car || tank.ride || ufo.ride); },
   // a snapshot of the play session (see src/save/save.ts for the stored shape)

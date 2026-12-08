@@ -14,6 +14,8 @@ export type GameState = 'gate' | 'login' | 'select' | 'play';
 export interface Bridge {
   readonly api: number;
   paused: boolean;
+  /** simulated seconds since the page loaded; runs slower than real time when frames take longer than 50 ms */
+  readonly simSec: number;
   readonly state: GameState;
   inVehicle(): boolean;
   capture(): Snapshot;
