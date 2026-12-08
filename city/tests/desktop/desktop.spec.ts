@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 // The desktop shell: starts, serves the game over app://, and the window controls work
 // (fullscreen, resolution, VSync setting, quit). Each run uses its own empty user-data folder.
 
-const root = fileURLToPath(new URL('../..', import.meta.url));
+// no trailing separator: on Windows a path ending in a backslash swallows the closing quote of its argument
+const root = fileURLToPath(new URL('../..', import.meta.url)).replace(/[\\/]+$/, '');
 async function launch(userData: string): Promise<{ app: ElectronApplication; page: Page }> {
   const app = await electron.launch({ args: [root, '--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', `--user-data-dir=${userData}`], cwd: root });
   const page = await app.firstWindow();
@@ -40,15 +41,22 @@ test('desktop shell: boots, display settings, save survives a restart, quit', as
   await expect(page.locator('#dRes')).toHaveText('解像度：1280×720');
   await page.locator('#dRes').click();
   await expect(page.locator('#dRes')).toHaveText('解像度：1280×800');
-  await expect.poll(async () => (await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getContentSize()))[1]).toBe(800);
+  // the window follows, as far as the screen allows (CI machines for Windows and macOS have a 1024x768 screen)
+  const area = await app.evaluate(({ screen }) => screen.getPrimaryDisplay().workAreaSize);
+  const height = async () => (await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getContentSize()))[1];
+  if (area.width >= 1300 && area.height >= 860) await expect.poll(height).toBe(800);
+  else await expect.poll(height).toBeLessThanOrEqual(area.height);
   await page.locator('#dVsync').click();
   await expect(page.locator('#dVsync')).toHaveText('垂直同期（VSync）：OFF');
   await expect(page.locator('#pause .pnote')).toHaveText('垂直同期の変更は、次に起動した時から有効です');
   await page.locator('#dFull').click();
   await expect(page.locator('#dFull')).toHaveText('フルスクリーン：ON');
   await expect(page.locator('#dRes')).toBeDisabled();
+  const isFull = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isFullScreen());
+  await expect.poll(isFull, 'the window really went fullscreen').toBe(true); // macOS animates the change: wait for it like a player would
   await page.locator('#dFull').click();
   await expect(page.locator('#dFull')).toHaveText('フルスクリーン：OFF');
+  await expect.poll(isFull).toBe(false);
   expect(JSON.parse(readFileSync(join(userData, 'settings.json'), 'utf8'))).toMatchObject({ fullscreen: false, width: 1280, height: 800, vsync: false });
 
   // save, then quit from the menu
