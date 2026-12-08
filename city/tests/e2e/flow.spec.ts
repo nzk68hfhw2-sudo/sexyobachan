@@ -13,7 +13,7 @@ function watchErrors(page: Page): string[] {
 }
 async function toSelectScreen(page: Page): Promise<void> {
   await page.goto('/');
-  await expect(page.locator('#gate')).toBeVisible();
+  await expect(page.locator('#gate:not(.wait)')).toBeVisible({ timeout: 60_000 }); // the gate takes taps once the game code has run
   await page.locator('#gate').click();
   await expect(page.locator('#loginBtn')).toBeEnabled({ timeout: 120_000 }); // models and city finished loading
   await page.locator('#loginBtn').click();

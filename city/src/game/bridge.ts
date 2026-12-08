@@ -17,6 +17,11 @@ export interface Bridge {
   /** simulated seconds since the page loaded; runs slower than real time when frames take longer than 50 ms */
   readonly simSec: number;
   readonly state: GameState;
+  /** running totals since load: frames drawn, ms spent in the game update, ms spent submitting the render */
+  readonly perf: { frames: number; updMs: number; renMs: number };
+  renderInfo(): { calls: number; triangles: number; geometries: number; textures: number; programs: number };
+  /** seconds until the next random city event */
+  holdEvents(sec: number): void;
   inVehicle(): boolean;
   capture(): Snapshot;
   apply(s: Snapshot): void;

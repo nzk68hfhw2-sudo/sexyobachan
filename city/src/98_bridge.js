@@ -6,6 +6,10 @@ const bridge = {
   api: 1,
   paused: false, // while true the main loop renders but nothing advances
   simSec: 0, // simulated seconds since the page loaded (main.js adds each frame's dt)
+  perf: { frames: 0, updMs: 0, renMs: 0 }, // running totals per frame: game update and render submission, in ms
+  // what the last frame drew (three.js counters), plus what is alive on the GPU
+  renderInfo() { const i = renderer.info; return { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, programs: i.programs ? i.programs.length : 0 }; },
+  holdEvents(sec) { eventT = sec; }, // seconds until the next random city event (the benchmark keeps them away)
   get state() { return state; },
   inVehicle() { return !!(drive.car || tank.ride || ufo.ride); },
   // a snapshot of the play session (see src/save/save.ts for the stored shape)

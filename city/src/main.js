@@ -706,6 +706,8 @@ $('gate').addEventListener('click', () => {
   state = 'login';
   try { const nm = localStorage.getItem('gc_name'); if (nm) $('pname').value = nm; } catch (e) { /* ignore */ }
 });
+// The gate is on screen before this code has arrived, and a tap in that gap did nothing: it shows "じゅんび中…" until now.
+$('gate').classList.remove('wait'); $('tapTxt').textContent = 'タップしてスタート';
 
 // login -> character select -> play
 let transT = 0, chosen = 'A';
@@ -1014,6 +1016,7 @@ function step() {
   if (bridge.paused) { clock.elapsedTime -= clock.getDelta(); renderer.render(scene, camera); requestAnimationFrame(step); return; } // paused: the picture stays, time does not move
   const dt = Math.min(0.05, clock.getDelta());
   bridge.simSec += dt; // simulated seconds: slower than real time when the frame rate drops under 20
+  const pf0 = performance.now();
   const t = clock.elapsedTime;
   let speedH = 0, airborne = false;
 
@@ -1120,7 +1123,9 @@ function step() {
     }
     drawMini();
   }
+  const pf1 = performance.now();
   renderer.render(scene, camera);
+  const pf = bridge.perf; pf.frames++; pf.updMs += pf1 - pf0; pf.renMs += performance.now() - pf1; // totals for the benchmark (tools/bench)
   requestAnimationFrame(step);
 }
 function onResize() {

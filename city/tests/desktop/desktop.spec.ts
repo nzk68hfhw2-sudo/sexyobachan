@@ -9,13 +9,31 @@ import { fileURLToPath } from 'node:url';
 
 // no trailing separator: on Windows a path ending in a backslash swallows the closing quote of its argument
 const root = fileURLToPath(new URL('../..', import.meta.url)).replace(/[\\/]+$/, '');
+// What the app said and the state of its window, printed when the test fails (CI has no screen to look at).
+const logs: string[] = [];
+let current: ElectronApplication | null = null;
+test.afterEach(async ({}, info) => {
+  if (info.status !== info.expectedStatus && current) {
+    const state = await current.evaluate(({ BrowserWindow, app }) => {
+      const w = BrowserWindow.getAllWindows()[0]; if (!w) return 'no window';
+      return { url: w.webContents.getURL(), loading: w.webContents.isLoading(), crashed: w.webContents.isCrashed(), visible: w.isVisible(), focused: w.isFocused(), fullscreen: w.isFullScreen(), fullscreenable: w.isFullScreenable(), bounds: w.getBounds(), gpu: app.getGPUFeatureStatus() };
+    }).catch((e) => `main process not answering: ${e}`);
+    console.log('--- window state at failure\n' + JSON.stringify(state, null, 1) + '\n--- last output of the app\n' + logs.slice(-60).join('\n'));
+  }
+  await current?.close().catch(() => {});
+});
 async function launch(userData: string): Promise<{ app: ElectronApplication; page: Page }> {
   const app = await electron.launch({ args: [root, '--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', `--user-data-dir=${userData}`], cwd: root });
+  current = app;
+  app.process().stderr?.on('data', (d) => logs.push('[main] ' + String(d).trim()));
   const page = await app.firstWindow();
+  page.on('console', (m) => logs.push(`[console.${m.type()}] ${m.text()}`));
+  page.on('crash', () => logs.push('[page] crashed'));
+  page.on('pageerror', (e) => logs.push('[pageerror] ' + e.message));
   return { app, page };
 }
 async function startGame(page: Page): Promise<void> {
-  await expect(page.locator('#gate')).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('#gate:not(.wait)')).toBeVisible({ timeout: 60_000 }); // the gate takes taps once the game code has run
   await page.locator('#gate').click();
   await expect(page.locator('#loginBtn')).toBeEnabled({ timeout: 120_000 });
   await page.locator('#loginBtn').click();
@@ -74,6 +92,7 @@ test('desktop shell: boots, display settings, save survives a restart, quit', as
   const info = await page.evaluate(() => window.gcDesktop!.get());
   expect(info.settings).toMatchObject({ width: 1280, height: 800, vsync: false });
   expect(info.vsyncActive, 'VSync off takes effect after the restart').toBe(false);
+  await expect(page.locator('#gate:not(.wait)')).toBeVisible({ timeout: 60_000 }); // the gate takes taps once the game code has run
   await page.locator('#gate').click();
   await expect(page.locator('#loginBtn')).toBeEnabled({ timeout: 120_000 });
   await page.locator('#loginBtn').click();

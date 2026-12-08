@@ -18,6 +18,7 @@
 - `npm run test:unit` … 単体テスト（vitest）
 - `npm run test:e2e` … Playwright の自動テスト（ビルド済みの `dist/` を使う。約2分）
 - `npm run check` … 上の4つをまとめて
+- `npm run bench` … ベンチマーク（ビルド後に実行。前回の記録より10%以上悪いと失敗。`-- --record` で `PERF.md` に記録）
 - `npm run build:desktop` … デスクトップ版（Electron）のビルド。`xvfb-run -a npm run test:desktop` で起動テスト、`npm run package` で配布物（`release/`）
 
 ## 既存コードの決まり（変換が終わるまで）

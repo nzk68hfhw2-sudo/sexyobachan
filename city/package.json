@@ -15,7 +15,8 @@
     "build:desktop": "npm run build && node tools/build-electron.mjs",
     "desktop": "electron .",
     "test:desktop": "playwright test --config playwright.desktop.config.ts --trace off",
-    "package": "npm run build:desktop && electron-builder --publish never"
+    "package": "npm run build:desktop && electron-builder --publish never",
+    "bench": "node tools/bench/bench.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",

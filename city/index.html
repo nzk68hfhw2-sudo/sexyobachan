@@ -23,6 +23,8 @@ button{font:inherit;cursor:pointer}
 #gate h1{margin:0;font-size:clamp(44px,9vw,96px);letter-spacing:.06em;line-height:1;font-weight:900;background:linear-gradient(180deg,#fff 20%,#ffb27a 70%,#ff6f7d);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 24px rgba(255,120,90,.45))}
 #gate .tap{font-size:clamp(18px,3.4vw,26px);font-weight:800;padding:16px 34px;border-radius:999px;background:#ffcf4a;color:#2a1a08;box-shadow:0 8px 30px rgba(255,190,60,.45);animation:pulse 1.4s ease-in-out infinite}
 #gate .sub{opacity:.85;font-size:15px}
+#gate.wait{cursor:wait}
+#gate.wait .tap{animation:none;filter:grayscale(.8);opacity:.6}
 @keyframes pulse{50%{transform:scale(1.06)}}
 .bar{width:min(320px,70vw);height:6px;border-radius:9px;background:rgba(255,255,255,.15);overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffcf4a,#ff7b6b);transition:width .2s}
@@ -161,9 +163,9 @@ button{font:inherit;cursor:pointer}
 <body>
 <div id="app"></div>
 
-<div id="gate">
+<div id="gate" class="wait">
   <h1>GRAND CITY</h1>
-  <div class="tap" id="tapTxt">タップしてスタート</div>
+  <div class="tap" id="tapTxt">じゅんび中…</div>
   <div class="sub">♪ 音楽が流れます（音量にご注意ください）</div>
   <div class="bar"><i id="loadBar"></i></div>
   <div class="sub" id="loadTxt">読み込み中… 0%</div>
