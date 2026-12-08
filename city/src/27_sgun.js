@@ -1,6 +1,15 @@
 // =====================================================================
 // SAUSAGE GUN — the ammunition is alive and has opinions
 // =====================================================================
+import './26_giant.js'; // load order: the previous file first
+import { GUNS, player, spark, toast } from './main.js';
+import { blast, pickNow, rectAt, setShake, shake, world } from './10_destroy.js';
+import { _cp } from './11_cars.js';
+import { boing, say } from './12_npc.js';
+import { addChaos } from './13_chaos.js';
+import { buildGunMesh } from './16_weapons2.js';
+import { sausages } from './19_sausage.js';
+import { ACH } from './21_ach.js';
 world.sgShot = 0;
 const SGUN_LINES = ['発射されました（同意なし）', 'いってきます', '弾の気持ちを考えたことは', '直線は苦手です', '着弾したら起こして', '労災おりますか', '銃口、あったかかった'];
 const SGUN_HIT = ['着弾しました（本人談）', 'ビルは固い', 'ただいま', '焼き目がつきました', '今のは事故です', '皮がパリッとした'];
@@ -15,9 +24,9 @@ function launchSausage(mz, dir) {
   s.x = mz.x + dir.x * 2.6; s.y = Math.max(0.4, mz.y - 1 + dir.y * 2.6); s.z = mz.z + dir.z * 2.6;
   s.vx = dir.x * 58; s.vy = dir.y * 58 + 4; s.vz = dir.z * 58; s.yaw = Math.atan2(dir.x, dir.z); s.wx = 17;
   world.sgShot++; addChaos(15); if (Math.random() < 0.45) say(s, pickNow(SGUN_LINES), 2);
-  boing(); shake = Math.max(shake, 0.12);
+  boing(); setShake(Math.max(shake, 0.12));
 }
-function sgShell(s, dt) { // called while a fired sausage is in the air
+export function sgShell(s, dt) { // called while a fired sausage is in the air
   s.shot -= dt;
   const hr = s.y > 0.5 ? rectAt(s.x, s.y + 0.8, s.z, 0.6) : null;
   if (!hr && !(s.y <= 0.25 && s.vy < 0)) return;

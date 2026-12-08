@@ -1,9 +1,14 @@
 // =====================================================================
 // DENPA SHOP — lifetime chaos is also money. Spend it on permanent upgrades (kept across reloads).
 // =====================================================================
-const perk = { spd: 1, bla: 1, kia: 1, fan: 0, tax: 1, cmb: 0, luk: 0, dmg: 1 };
+import './42_taxi.js'; // load order: the previous file first
+import { $, GUNS, chime, isTouch, state, toast } from './main.js';
+import { NEWS } from './13_chaos.js';
+import { ACH, achLabel, toggleAch } from './21_ach.js';
+import { fwN, life, saveLife, setFwN } from './30_life.js';
+export const perk = { spd: 1, bla: 1, kia: 1, fan: 0, tax: 1, cmb: 0, luk: 0, dmg: 1 };
 const PERK_COST = [2000, 5000, 12000, 30000, 70000];
-const PERKS = [
+export const PERKS = [
   ['spd', '足腰', '足・車・戦車・UFOの最高速', (n) => `+${n * 6}%`, '足が、あなたより先に着きます'],
   ['dmg', '握力', '銃の威力', (n) => `+${n * 15}%`, '握ると、だいたい壊れます'],
   ['bla', '火薬（多め）', '爆発の広さ', (n) => `+${n * 8}%`, '近所迷惑の半径が広がります'],
@@ -13,24 +18,24 @@ const PERKS = [
   ['cmb', '集中力', '連鎖が切れるまでの時間', (n) => `+${(n * 0.5).toFixed(1)}秒`, '気が散るまでが長くなります'],
   ['luk', '強運', '自販機で「あたり」が出る確率', (n) => `+${n * 5}%`, 'もう一本は、出ません'],
 ];
-const shop = { spent: 0, lv: {}, n: 0, t: 1, told: false };
+export const shop = { spent: 0, lv: {}, n: 0, t: 1, told: false };
 try { const s = JSON.parse(localStorage.getItem('gc_shop') || 'null'); if (s && Number.isFinite(s.spent) && s.lv) { shop.spent = Math.max(0, s.spent); for (const p of PERKS) { const v = s.lv[p[0]]; if (Number.isInteger(v) && v > 0) shop.lv[p[0]] = Math.min(PERK_COST.length, v); } } } catch (e) { /* ignore */ }
 const perkLv = (id) => shop.lv[id] || 0;
-const shopPts = () => Math.max(0, Math.floor(life.chaos) - shop.spent);
+export const shopPts = () => Math.max(0, Math.floor(life.chaos) - shop.spent);
 function perkApply() {
   perk.spd = 1 + perkLv('spd') * 0.06; perk.dmg = 1 + perkLv('dmg') * 0.15; perk.bla = 1 + perkLv('bla') * 0.08; perk.kia = 1 + perkLv('kia') * 0.3;
   perk.fan = perkLv('fan') * 8; perk.tax = 1 + perkLv('tax') * 0.2; perk.cmb = perkLv('cmb') * 0.5; perk.luk = perkLv('luk') * 0.05;
   for (const g of GUNS) { if (g.dmg0 === undefined) g.dmg0 = g.dmg; g.dmg = g.dmg0 * perk.dmg; }
   shop.n = 0; for (const p of PERKS) shop.n += perkLv(p[0]);
 }
-function shopAfford() { const pts = shopPts(); for (const p of PERKS) { const n = perkLv(p[0]); if (n < PERK_COST.length && PERK_COST[n] <= pts) return true; } return false; }
+export function shopAfford() { const pts = shopPts(); for (const p of PERKS) { const n = perkLv(p[0]); if (n < PERK_COST.length && PERK_COST[n] <= pts) return true; } return false; }
 function shopLabel() { const dot = shopAfford() ? ' ●' : ''; $('btnShop').textContent = isTouch ? `電波ショップ（強化）${dot}` : `強化${dot} (U)`; if (isTouch) achLabel(); }
-function buyPerk(id) {
+export function buyPerk(id) {
   const n = perkLv(id), p = PERKS.find((x) => x[0] === id);
   if (!p || n >= PERK_COST.length || PERK_COST[n] > shopPts()) return false;
   shop.spent += PERK_COST[n]; shop.lv[id] = n + 1; perkApply();
   try { localStorage.setItem('gc_shop', JSON.stringify({ spent: shop.spent, lv: shop.lv })); } catch (e) { /* ignore */ }
-  chime(); toast(`${p[1]} Lv.${n + 1}：${p[2]} ${p[3](n + 1)}（${p[4]}）`); fwN = Math.max(fwN, 2);
+  chime(); toast(`${p[1]} Lv.${n + 1}：${p[2]} ${p[3](n + 1)}（${p[4]}）`); setFwN(Math.max(fwN, 2));
   drawShop(); shopLabel(); return true;
 }
 function drawShop() {
@@ -47,11 +52,11 @@ function drawShop() {
     c.append(b, pp, s, j, bt); el.appendChild(c);
   }
 }
-function toggleShop(force) {
+export function toggleShop(force) {
   const el = $('shopPanel'), show = force !== undefined ? force : el.classList.contains('hide');
   el.classList.toggle('hide', !show); if (show) { saveLife(); drawShop(); }
 }
-function updateShop(dt) {
+export function updateShop(dt) {
   shop.t -= dt; if (shop.t > 0) return; shop.t = 1;
   shopLabel();
   if (!$('shopPanel').classList.contains('hide')) drawShop();

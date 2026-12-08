@@ -1,6 +1,16 @@
 // =====================================================================
 // THE WEEK — seven bosses, one per weekday. Monday comes first. Monday always comes.
 // =====================================================================
+import './24_time.js'; // load order: the previous file first
+import * as THREE from 'three';
+import { $, chime, forRectsNear, player, scene, snapToRoad, spark, state, toast } from './main.js';
+import { _dp, blast, debrisBurst, pickNow, rr2, rumble, setShake, shake, world } from './10_destroy.js';
+import { npcs, say } from './12_npc.js';
+import { addChaos, banner } from './13_chaos.js';
+import { dropMeteor, holes, liftAll } from './16_weapons2.js';
+import { ufo } from './18_ufo.js';
+import { growRect } from './20_weapons3.js';
+import { ACH } from './21_ach.js';
 Object.assign(world, { dayKills: 0, weeks: 0, slow: 1, fri: false });
 const DAYS = [
   { k: '月', col: '#27408b', ink: '#cfd8ff', sp: 6, hp: 1.2, say: ['月曜日です。逃げても来ます', 'おはようございます（絶望）', '週の始まりです。終わりの始まりです', '出社してください。概念でもいいので'], aura: '月曜日が近い：やる気（速度）が出ません' },
@@ -11,7 +21,7 @@ const DAYS = [
   { k: '土', col: '#7a5a3a', ink: '#ffe9c8', sp: 0, hp: 1.6, say: ['Zzz……', '起こさないでください。土曜なので', '……昼まで寝る……'], aura: '土曜日は寝ています（今のうち）' },
   { k: '日', col: '#e06a1b', ink: '#fff4d8', sp: 7, hp: 1.3, say: ['日曜日です。明日が来ます', 'もう夕方ですよ', '月曜日が、すぐそこに'], aura: '日曜日が近い：終わり（隕石）が降ります' },
 ];
-const day = { on: false, k: 0, x: 0, y: 0, z: 0, hp: 0, max: 0, t: 100, flash: 0, dying: 0, fx: 0, talkT: 3, auraT: 0, sc: 0, ty: 0, st: 0, m: null, cv: null, tex: null, bar: null };
+export const day = { on: false, k: 0, x: 0, y: 0, z: 0, hp: 0, max: 0, t: 100, flash: 0, dying: 0, fx: 0, talkT: 3, auraT: 0, sc: 0, ty: 0, st: 0, m: null, cv: null, tex: null, bar: null };
 {
   day.cv = document.createElement('canvas'); day.cv.width = day.cv.height = 256;
   day.tex = new THREE.CanvasTexture(day.cv); day.tex.colorSpace = THREE.SRGBColorSpace;
@@ -28,7 +38,7 @@ function drawDay() {
   g.strokeStyle = d.ink; g.lineWidth = 8; g.strokeRect(6, 6, 244, 244);
   day.tex.needsUpdate = true;
 }
-function spawnDay() {
+export function spawnDay() {
   const a = Math.random() * 6.283, d = DAYS[day.k];
   const [x, z] = snapToRoad(player.pos.x + Math.cos(a) * 130, player.pos.z + Math.sin(a) * 130);
   day.x = x; day.z = z; day.y = 11.5; day.on = true; day.dying = 0; day.flash = 0;
@@ -36,7 +46,7 @@ function spawnDay() {
   drawDay(); day.m.visible = true; day.m.scale.setScalar(1); day.m.position.set(x, 11.5, z);
   banner(`${d.k}曜日が来ます`, d.say[0]); rumble(0.6); day.bar.style.display = 'block';
 }
-function hurtDay(dmg) {
+export function hurtDay(dmg) {
   if (!day.on || day.dying) return;
   day.hp -= dmg; day.flash = 0.1;
   if (day.hp > 0) return;
@@ -44,16 +54,16 @@ function hurtDay(dmg) {
   day.dying = 0.001; world.dayKills++;
   const reward = Math.round((last ? 12000 : 2500) * Math.pow(1.3, world.weeks));
   if (last) world.weeks++;
-  addChaos(reward); chime(); rumble(0.9); shake = Math.max(shake, 1.2);
+  addChaos(reward); chime(); rumble(0.9); setShake(Math.max(shake, 1.2));
   banner(last ? '一週間を倒した' : `${d.k}曜日を倒した`, last ? `来週が来ます（強くなって）　+${reward.toLocaleString()}` : `次は${DAYS[day.k + 1].k}曜日です　+${reward.toLocaleString()}`);
   debrisBurst(day.x, day.y, day.z, 30, 8, 10);
 }
-function hitDay(q, dmg) {
+export function hitDay(q, dmg) {
   if (!day.on || day.dying || Math.abs(q.x - day.x) > 8.4 || Math.abs(q.z - day.z) > 8.4 || Math.abs(q.y - day.y) > 8.4) return false;
   hurtDay(Math.max(1, dmg)); return true;
 }
 let dayHudT = 0;
-function updateDay(dt, t) {
+export function updateDay(dt, t) {
   world.slow = 1; world.fri = false;
   if (state !== 'play') return;
   if (!day.on) { day.t -= dt; if (day.t <= 0) spawnDay(); return; }

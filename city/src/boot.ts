@@ -1,7 +1,7 @@
-// Entry point. Everything new is TypeScript and lives in real modules; the original game is still one
-// concatenated legacy module (see vite.config.ts). It is imported first: it builds the world and exposes
-// the bridge (window.GC) that the modules below use.
-import 'virtual:legacy-game';
+// Entry point. The original game (src/main.js and the numbered files) is imported first: each of those files
+// imports the one before it, so importing the last one loads them all in order. That builds the world and
+// exposes the bridge (window.GC) that the TypeScript modules below use.
+import './99_start.js';
 import { Session } from './save/session';
 import { addContinueButton } from './ui/continue';
 import { PauseMenu } from './ui/pause';

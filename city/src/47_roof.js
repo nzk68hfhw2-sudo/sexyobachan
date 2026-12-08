@@ -2,18 +2,31 @@
 // ROOFTOPS — roofs are solid now (see roofUnder in main.js). Manholes point upward and deliver you there,
 // and everybody's lost motivation turns out to have been lying around on top the whole time
 // =====================================================================
+import './46_patrol.js'; // load order: the previous file first
+import * as THREE from 'three';
+import { C, CURB, N, blocks, chime, forRectsNear, groundY, miniMarks, player, roadCenter, scene, spark, state, toast, whoosh } from './main.js';
+import { blast, pickNow, rr2, rumble, setShake, shake, world } from './10_destroy.js';
+import { _cp, _o, drive } from './11_cars.js';
+import { boing } from './12_npc.js';
+import { EVENTS, NEWS, addChaos, banner } from './13_chaos.js';
+import { ufo } from './18_ufo.js';
+import { ACH } from './21_ach.js';
+import { starPower } from './26_giant.js';
+import { tank } from './29_tank.js';
+import { kiai } from './36_fly.js';
+import { bowlCovers } from './48_bowl.js';
 Object.assign(world, { manhole: 0, mhCar: 0, roofT: 0, roofMax: 0, roofLift: 0, roofChain: 0, yaruki: 0 });
 const MH_R = 1.8, YARUKI_N = 90;
 const MH_LINES = ['マンホール（上向き）', '下水道から、推薦されました', '蓋は、あとから来ます', '行き先：上（各階には止まりません）', '地面が「どうぞ」と言いました', '噴射の理由は、区役所で聞いてください', '上へまいります（下はありません）'];
 const MH_CAR = ['車でも、上がります', '車検には通りません', 'マンホールを踏みました（車ごと）'];
 const ROOF_LINES = ['屋上に着きました', '屋上、空いてます', 'ここは誰の屋上でもありません', '着地。室外機が見ています', '屋上は、道路です（今日から）'];
 const YARUKI_LINES = ['やる気を拾いました（誰のかは不明）', 'やる気、屋上に置き忘れられていた', '月曜のぶんのやる気です', 'やる気（個体）を回収', 'これは部長のやる気かもしれない', 'やる気が、少し湿っています', 'やる気は、高いところに溜まります'];
-const roofSave = { got: '', lap: 0, tot: 0 };
+export const roofSave = { got: '', lap: 0, tot: 0 };
 try { const s = JSON.parse(localStorage.getItem('gc_roof') || 'null'); if (s) { if (typeof s.got === 'string') roofSave.got = s.got; if (Number.isFinite(s.lap)) roofSave.lap = s.lap; if (Number.isFinite(s.tot)) roofSave.tot = s.tot; } } catch (e) { /* ignore */ }
 function saveRoof() { roofSave.got = yarukis.map((y) => (y.got ? '1' : '0')).join(''); try { localStorage.setItem('gc_roof', JSON.stringify(roofSave)); } catch (e) { /* ignore */ } }
 
 // ---- manholes: every other crossing, plus one in the park where you start
-const manholes = [], mhGrid = new Map(), mhLids = [];
+export const manholes = [], mhGrid = new Map(), mhLids = [];
 let mhMesh = null, mhRing = null, mhRingMat = null, mhAuto = 9, mhStorm = 0, mhStormT = 0;
 const mhKey = (x, z) => (Math.floor(x / 8) + 512) * 1024 + Math.floor(z / 8) + 512;
 {
@@ -41,7 +54,7 @@ const mhKey = (x, z) => (Math.floor(x / 8) + 512) * 1024 + Math.floor(z / 8) + 5
   const lg = new THREE.CylinderGeometry(1.25, 1.25, 0.14, 16), lm = new THREE.MeshStandardMaterial({ color: 0x3a3f48, roughness: 0.6, metalness: 0.5 });
   for (let k = 0; k < 5; k++) { const mesh = new THREE.Mesh(lg, lm); mesh.visible = false; scene.add(mesh); mhLids.push({ m: mesh, on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, wx: 0, wz: 0 }); }
 }
-function mhNear(x, z) { const L = mhGrid.get(mhKey(x, z)); if (!L) return null; for (const m of L) if (Math.hypot(m.x - x, m.z - z) < MH_R) return m; return null; }
+export function mhNear(x, z) { const L = mhGrid.get(mhKey(x, z)); if (!L) return null; for (const m of L) if (Math.hypot(m.x - x, m.z - z) < MH_R) return m; return null; }
 function mhFx(m) { // steam, and the lid leaves first
   _cp.set(m.x, m.y + 1.2, m.z); spark(_cp, 2.2, 0xffffff, 0.35); _cp.y = m.y + 5; spark(_cp, 3, 0xcff4ff, 0.5); _cp.y = m.y + 11; spark(_cp, 3.8, 0xffffff, 0.7);
   const l = mhLids.find((o) => !o.on);
@@ -49,9 +62,9 @@ function mhFx(m) { // steam, and the lid leaves first
   if (Math.hypot(m.x - player.pos.x, m.z - player.pos.z) < 90) whoosh();
 }
 function mhQuietBlast(x, y, z, R) { const q = world.quiet; world.quiet = true; blast(x, y, z, R, 0, true); world.quiet = q; }
-function mhErupt(m) { m.cd = 1.5; mhFx(m); mhQuietBlast(m.x, 1, m.z, 4.5); }
-function mhLaunch(m, veh) { // veh 0: on foot, 1: car, 2: tank
-  m.cd = 1.2; mhFx(m); boing(); shake = Math.max(shake, 0.35);
+export function mhErupt(m) { m.cd = 1.5; mhFx(m); mhQuietBlast(m.x, 1, m.z, 4.5); }
+export function mhLaunch(m, veh) { // veh 0: on foot, 1: car, 2: tank
+  m.cd = 1.2; mhFx(m); boing(); setShake(Math.max(shake, 0.35));
   if (veh === 2) { tank.vy = 21; world.mhCar++; toast('戦車も、上がります'); return; }
   if (veh === 1) { drive.vy = 27; world.mhCar++; toast(pickNow(MH_CAR)); return; }
   let H = 26;
@@ -62,7 +75,7 @@ function mhLaunch(m, veh) { // veh 0: on foot, 1: car, 2: tank
 }
 
 // ---- motivation: 90 pieces on fixed roofs (the city is the same every time, so progress carries over)
-const yarukis = [];
+export const yarukis = [];
 let yMesh = null, yBeam = null, yLeft = 0, yMarkT = 0, yHintT = 0, roofSeen = false, roofLast = null, roofWas = false;
 const yMark = { x: 0, z: 0, c: '#ffd23a', on: false };
 {
@@ -81,7 +94,7 @@ const yMark = { x: 0, z: 0, c: '#ffd23a', on: false };
   yMesh.frustumCulled = yBeam.frustumCulled = false; scene.add(yMesh, yBeam); miniMarks.push(yMark);
   yLeft = yarukis.filter((y) => !y.got).length;
 }
-function yarukiGet(y) {
+export function yarukiGet(y) {
   y.got = true; yLeft--; world.yaruki++; roofSave.tot++;
   _cp.set(y.x, y.y, y.z); spark(_cp, 3, 0xffe27a, 0.4); spark(_cp, 1.5, 0xffffff, 0.25); chime();
   kiai.fuel = 1; kiai.lock = false; // motivation is fuel
@@ -92,7 +105,7 @@ function yarukiGet(y) {
   }
   saveRoof(); yMarkT = 0;
 }
-function updateRoof(dt, t) {
+export function updateRoof(dt, t) {
   const P = player.pos, play = state === 'play';
   mhRingMat.opacity = 0.42 + Math.sin(t * 4) * 0.22;
   for (const l of mhLids) {

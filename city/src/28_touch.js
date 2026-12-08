@@ -1,6 +1,9 @@
 // =====================================================================
 // PHONE LAYOUT — weapon switcher + grid, stacked status column, UFO descend button
 // =====================================================================
+import './27_sgun.js'; // load order: the previous file first
+import { $, equip, isTouch, keys, state, weapon } from './main.js';
+import { ufo } from './18_ufo.js';
 let touchUfo = false;
 if (isTouch) {
   document.body.classList.add('touch');
@@ -24,7 +27,7 @@ if (isTouch) {
   dn.addEventListener('pointerdown', (e) => { e.stopPropagation(); keys.KeyX = true; dn.classList.add('on'); });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) dn.addEventListener(ev, () => { keys.KeyX = false; dn.classList.remove('on'); });
 }
-function updateTouchUi() {
+export function updateTouchUi() {
   if (!isTouch) return;
   const u = !!ufo.ride;
   if (u === touchUfo) return;

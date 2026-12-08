@@ -2,6 +2,17 @@
 // THE MEGAPHONE — shout at residents and they join you (pink jacket, arms up). With nobody left to
 // convince, shout at a building and the whole fan club throws itself at it.
 // =====================================================================
+import './39_queue.js'; // load order: the previous file first
+import * as THREE from 'three';
+import { GUNS, player, spark, toast, whoosh } from './main.js';
+import { blast, pickNow, setShake, shake, world } from './10_destroy.js';
+import { _nc, _p, flingNpc, npcTorso, npcs, say, setNpcColorDirty } from './12_npc.js';
+import { EVENTS, NEWS, addChaos } from './13_chaos.js';
+import { aimTarget } from './14_missions.js';
+import { buildGunMesh } from './16_weapons2.js';
+import { ACH } from './21_ach.js';
+import { denpaSay } from './32_voice.js';
+import { perk } from './43_shop.js';
 world.fans = 0; world.fanMax = 0; world.fanCharge = 0; world.fanHit = 0;
 const fanCap = () => 40 + perk.fan;
 const FAN_JOIN = ['ついていきます！（どこへ？）', '賛成です（内容は聞いてない）', '感動しました（声量に）', '一生ついていく（3分）', '入会します。会費は？', '目が覚めました（寝てない）'];
@@ -10,15 +21,15 @@ const FAN_IDLE = ['万歳！（何に？）', '次の指示をください', '�
 const MEGA_SLOGANS = ['みなさーん！！', 'ご清聴、ありがとうございます！', '特に言いたいことは、ありません！', '本日は、お日柄もよく！', 'わたしが、わたしです！'];
 const _mt = new THREE.Vector3();
 let fanT = 0, fanTalk = 5;
-function recruit(n) {
+export function recruit(n) {
   if (n.fan || n.st !== 0 || n.ty === 12) return false;
   n.fan = true; n.ty = 7; n.sp = 7 + Math.random() * 2;
   const a = Math.random() * 6.283, d = 2.2 + Math.random() * 4.8; n.fx = Math.cos(a) * d; n.fz = Math.sin(a) * d;
-  _nc.setHex(0xff3d8a); npcTorso.setColorAt(n.i, _nc); npcColorDirty = true;
+  _nc.setHex(0xff3d8a); npcTorso.setColorAt(n.i, _nc); setNpcColorDirty(true);
   return true;
 }
-function countFans() { let k = 0; for (const n of npcs) if (n.fan) k++; world.fans = k; if (k > world.fanMax) world.fanMax = k; return k; }
-function megaphone(mz, dir) {
+export function countFans() { let k = 0; for (const n of npcs) if (n.fan) k++; world.fans = k; if (k > world.fanMax) world.fanMax = k; return k; }
+export function megaphone(mz, dir) {
   const px = player.pos.x, pz = player.pos.z, hl = Math.hypot(dir.x, dir.z) || 1, ux = dir.x / hl, uz = dir.z / hl;
   _p.set(mz.x + dir.x * 2, mz.y + dir.y * 2, mz.z + dir.z * 2); spark(_p, 3.5, 0xff3d8a, 0.25);
   const have = countFans(); let got = 0, first = null;
@@ -36,7 +47,7 @@ function megaphone(mz, dir) {
   if (have >= 3) { aimTarget(_mt); fanCharge(_mt); return; }
   toast(have ? `支持者があと ${3 - have} 人いれば突撃できる（住人に向けて叫ぶ）` : 'だれも聞いていない（住人に向けて叫ぶ）');
 }
-function fanCharge(tg) {
+export function fanCharge(tg) {
   let k = 0; const g = world.grav;
   world.quiet = true;
   for (const n of npcs) {
@@ -50,14 +61,14 @@ function fanCharge(tg) {
   }
   world.quiet = false;
   if (!k) { toast('支持者がまだ起き上がっていない'); return; }
-  world.fanCharge++; shake = Math.max(shake, 0.45); whoosh(); denpaSay('突撃ー！', true);
+  world.fanCharge++; setShake(Math.max(shake, 0.45)); whoosh(); denpaSay('突撃ー！', true);
   addChaos(150 + 25 * k, `突撃ー！！（支持者 ${k} 人が飛んでいきました）`);
 }
-function fanLand(n, gy) { // a fan who missed everything still arrives with some force
+export function fanLand(n, gy) { // a fan who missed everything still arrives with some force
   if (Math.hypot(n.x - player.pos.x, n.z - player.pos.z) < 9) return;
   _p.set(n.x, gy + 0.6, n.z); spark(_p, 3, 0xff3d8a, 0.3); blast(n.x, gy + 0.6, n.z, 4.5, 35, true);
 }
-function updateFans(dt) {
+export function updateFans(dt) {
   fanT -= dt; if (fanT > 0) return; fanT = 0.4;
   const k = countFans(); if (!k) return;
   fanTalk -= 0.4;

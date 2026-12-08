@@ -1,9 +1,23 @@
 // =====================================================================
 // KIAI — hold jump in the air and willpower keeps you up, until it runs out
 // =====================================================================
+import './35_deadline.js'; // load order: the previous file first
+import * as THREE from 'three';
+import { $, GUNS, V3, keys, player, scene, spark, state, toast, whoosh } from './main.js';
+import { pickNow, rr2, world } from './10_destroy.js';
+import { _cp, drive } from './11_cars.js';
+import { flingNpc, npcs } from './12_npc.js';
+import { aimTarget } from './14_missions.js';
+import { buildGunMesh } from './16_weapons2.js';
+import { ufo } from './18_ufo.js';
+import { ACH } from './21_ach.js';
+import { giantS } from './26_giant.js';
+import { tank } from './29_tank.js';
+import { law } from './38_law.js';
+import { perk } from './43_shop.js';
 Object.assign(world, { kiaiT: 0, udon: 0 });
-const kiai = { fuel: 1, on: false, lock: false, fx: 0, hinted: false };
-function kiaiStep(dt) { // on foot only, called from the movement code right after gravity
+export const kiai = { fuel: 1, on: false, lock: false, fx: 0, hinted: false };
+export function kiaiStep(dt) { // on foot only, called from the movement code right after gravity
   const want = keys.Space && !player.onGround && !kiai.lock && player.vy < 3;
   kiai.on = want;
   if (want) {
@@ -17,7 +31,7 @@ function kiaiStep(dt) { // on foot only, called from the movement code right aft
   }
   if (player.onGround) { kiai.fuel = Math.min(1, kiai.fuel + dt / 2.2); if (kiai.fuel > 0.3) kiai.lock = false; }
 }
-function updateKiaiHud() {
+export function updateKiaiHud() {
   const el = $('hudKiai'), n = Math.ceil(kiai.fuel * 5), txt = kiai.fuel < 0.999 ? `気合い ${'▮'.repeat(n)}${'▯'.repeat(5 - n)}` : '';
   if (el.textContent !== txt) el.textContent = txt;
 }
@@ -27,20 +41,20 @@ ACH.push(['ki1', '気合い（物理）', '気合いで合計30秒浮く（空�
 // UDON WIRE — a noodle grapple. Aim, fire, get slurped to wherever it stuck
 // =====================================================================
 const UDON_LINES = ['うどんで移動しています', 'コシが強い', '麺がのびる前に着いて', 'ずるずる（移動音）', '空にうどんが刺さった', 'すすられているのは、あなたです'];
-const udon = { t: 0, ax: 0, ay: 0, az: 0, m: null };
+export const udon = { t: 0, ax: 0, ay: 0, az: 0, m: null };
 const _ut = new V3();
 {
   udon.m = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 1, 6).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xfff3d6, roughness: 0.55, emissive: 0x554a30 }));
   udon.m.visible = false; udon.m.frustumCulled = false; scene.add(udon.m);
 }
-function fireUdon() {
+export function fireUdon() {
   if (drive.car || ufo.ride || tank.ride) { toast('乗り物の中ではすすれません'); return; }
   aimTarget(_ut);
   if (Math.hypot(_ut.x - player.pos.x, _ut.y - player.pos.y, _ut.z - player.pos.z) < 4) return;
   udon.ax = _ut.x; udon.ay = _ut.y; udon.az = _ut.z; udon.t = 2.4;
   world.udon++; whoosh(); if (Math.random() < 0.5) toast(pickNow(UDON_LINES));
 }
-function updateUdon(dt, t) {
+export function updateUdon(dt, t) {
   if (udon.t <= 0) return;
   udon.t -= dt;
   const hx = player.pos.x, hy = player.pos.y + 1.2 * giantS, hz = player.pos.z;

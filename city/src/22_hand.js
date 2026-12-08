@@ -1,10 +1,19 @@
 // =====================================================================
 // THE HAND — someone "from above" comes to fix the city by poking it
 // =====================================================================
+import './21_ach.js'; // load order: the previous file first
+import * as THREE from 'three';
+import { HALF, camPitch, camYaw, camera, chime, look, player, scene, setCamPitch, spark, toast } from './main.js';
+import { _dp, blast, damage, debrisBurst, pickNow, rectAt, rr2, rumble, setShake, shake, world } from './10_destroy.js';
+import { drive } from './11_cars.js';
+import { say } from './12_npc.js';
+import { EVENTS, addChaos, banner } from './13_chaos.js';
+import { ufo } from './18_ufo.js';
+import { ACH } from './21_ach.js';
 const HAND_LINES = ['手「ここ、バグってますね」', '手「直します（こわします）」', '手「仕様です」', '手「デバッグ中です。動かないで」', '手「このビル、消し忘れ」', '手「上の者です」', '手「再現性がないので押します」', '手「保存せずに終了しますか？」'];
 Object.assign(world, { poked: 0, handRep: 0 });
 // x/y/z is the speech-bubble anchor; the fingertip is grp.position
-const hand = { ph: 0, t: 0, x: 0, y: 0, z: 0, tx: 0, tz: 0, hp: 0, max: 0, n: 0, pokes: 0, k: 0, flash: 0, sc: 0, ty: 0, st: 0, grp: new THREE.Group(), mat: null, ring: null, own: null, hov: 24, cp: null, assist: true };
+export const hand = { ph: 0, t: 0, x: 0, y: 0, z: 0, tx: 0, tz: 0, hp: 0, max: 0, n: 0, pokes: 0, k: 0, flash: 0, sc: 0, ty: 0, st: 0, grp: new THREE.Group(), mat: null, ring: null, own: null, hov: 24, cp: null, assist: true };
 {
   hand.mat = new THREE.MeshStandardMaterial({ color: 0xf1c9a5, roughness: 0.65 });
   const mk = (sx, sy, sz, x, y, z, rz) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), hand.mat); m.position.set(x, y, z); if (rz) m.rotation.z = rz; m.castShadow = true; hand.grp.add(m); return m; };
@@ -30,13 +39,13 @@ function handTarget() {
   } else { hand.tx = player.pos.x; hand.tz = player.pos.z; } // ...and sometimes it fixes you
   hand.ph = 1; hand.t = 0;
 }
-function startHand(pokes) {
+export function startHand(pokes) {
   if (hand.ph !== 0) { hand.pokes += pokes; return; }
   hand.n++; hand.max = hand.hp = 170 * Math.pow(1.3, hand.n - 1); hand.pokes = pokes; hand.k = 0;
   hand.grp.visible = true; hand.grp.position.set(player.pos.x, 300, player.pos.z); hand.assist = true;
   handTarget();
 }
-function hitHand(q, dmg) {
+export function hitHand(q, dmg) {
   if (hand.ph === 0 || hand.ph === 5) return false;
   const p = hand.grp.position;
   if (q.y < p.y || q.y > p.y + 170 || Math.hypot(q.x - p.x, q.z - p.z) > (q.y < p.y + 14 ? 3 : 9)) return false;
@@ -48,12 +57,12 @@ function hitHand(q, dmg) {
   }
   return true;
 }
-function updateHand(dt, t) {
+export function updateHand(dt, t) {
   // level the camera so the thing in the sky is in frame (hands off once the player steers)
   const watch = hand.ph >= 1 && hand.ph <= 4;
   if (look.id !== null) hand.assist = false;
-  if (watch && hand.assist) { if (hand.cp === null) hand.cp = camPitch; camPitch += (-0.08 - camPitch) * Math.min(1, dt * 1.4); }
-  else if (!watch && hand.cp !== null) { if (hand.assist) camPitch += (hand.cp - camPitch) * Math.min(1, dt * 1.4); if (!hand.assist || Math.abs(camPitch - hand.cp) < 0.01) hand.cp = null; }
+  if (watch && hand.assist) { if (hand.cp === null) hand.cp = camPitch; setCamPitch(camPitch + ((-0.08 - camPitch) * Math.min(1, dt * 1.4))); }
+  else if (!watch && hand.cp !== null) { if (hand.assist) setCamPitch(camPitch + ((hand.cp - camPitch) * Math.min(1, dt * 1.4))); if (!hand.assist || Math.abs(camPitch - hand.cp) < 0.01) hand.cp = null; }
   if (hand.ph === 0) return;
   const p = hand.grp.position;
   hand.t += dt;
@@ -72,7 +81,7 @@ function updateHand(dt, t) {
       const r = rectAt(hand.tx, 4, hand.tz, 2.5); if (r && !r.tower) damage(r, 99999);
       blast(hand.tx, 1, hand.tz, 14, 220); debrisBurst(hand.tx, 1, hand.tz, 18, 8, 12);
       _dp.set(hand.tx, 1.5, hand.tz); spark(_dp, 12, 0xfff0c0, 0.4);
-      shake = Math.max(shake, 1.1); rumble(0.8); addChaos(120);
+      setShake(Math.max(shake, 1.1)); rumble(0.8); addChaos(120);
       if (!drive.car && !ufo.ride && Math.hypot(player.pos.x - hand.tx, player.pos.z - hand.tz) < 6) { player.vy = 27; player.onGround = false; world.poked++; toast('つつかれた（修正された）'); }
       say(hand, pickNow(HAND_LINES), 2.6);
     }

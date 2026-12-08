@@ -2,10 +2,18 @@
 // CARS — traffic, drivable cars, flying wrecks
 // mode: 0 traffic, 1 driven by player, 2 flying, 3 wreck/parked (respawns)
 // =====================================================================
-const cars = [];
+import './10_destroy.js'; // load order: the previous file first
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { $, HALF, N, SIZE, V3, camYaw, clock, col, jumpReq, look, pick, player, pushOut, rand, roadCenter, rr, scene, setCamYaw, setJumpReq, spark, toast, whoosh } from './main.js';
+import { blast, damage, rectAt, rr2, rumble, setShake, shake, world } from './10_destroy.js';
+import { flingNpc, npcs } from './12_npc.js';
+import { addChaos } from './13_chaos.js';
+import { perk } from './43_shop.js';
+export const cars = [];
 let carBody, carLights;
-const _o = new THREE.Object3D();
-const _cp = new V3();
+export const _o = new THREE.Object3D();
+export const _cp = new V3();
 const BURNT = new THREE.Color(0x1c1a19);
 {
   const paint = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let k = 0; k < n; k++) { a[k * 3] = c.r; a[k * 3 + 1] = c.g; a[k * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
@@ -32,7 +40,7 @@ const BURNT = new THREE.Color(0x1c1a19);
   scene.add(carBody, carLights);
   _o.rotation.order = 'YXZ';
 }
-function explodeCar(c, ix, iz, soft) {
+export function explodeCar(c, ix, iz, soft) {
   if (c.mode === 1) return;
   if (c.mode !== 2) { addChaos(soft ? 60 : 150); world.carBoom++; }
   c.mode = 2; c.vx = ix + rr2(-3, 3); c.vz = iz + rr2(-3, 3); c.vy = (soft ? 6 : 10) + Math.random() * 9;
@@ -45,7 +53,7 @@ function respawnCar(c) {
   for (let k = 0; k < 6; k++) { c.s = rr2(-HALF, HALF); const px = c.axis === 0 ? c.s : c.lane, pz = c.axis === 0 ? c.lane : c.s; if (Math.hypot(px - player.pos.x, pz - player.pos.z) > 120) break; }
   if (c.burnt) { c.burnt = false; carBody.setColorAt(c.i, c.color); carBody.instanceColor.needsUpdate = true; }
 }
-function updateCars(dt) {
+export function updateCars(dt) {
   const px = player.pos.x, pz = player.pos.z, onFoot = !drive.car;
   for (let i = 0; i < cars.length; i++) {
     const c = cars[i];
@@ -69,7 +77,7 @@ function updateCars(dt) {
       if (c.shell && (hr || (c.y <= 0 && c.vy < 0))) { c.shell = false; _cp.set(c.x, Math.max(1, c.y), c.z); spark(_cp, 8, 0xff8a30, 0.5); spark(_cp, 4, 0xffe9a0, 0.3); blast(c.x, Math.max(1, c.y), c.z, 10, 75); }
       if (c.y <= 0 && c.vy < 0) {
         c.y = 0;
-        if (c.vy < -7) { c.vy *= -0.35; c.vx *= 0.6; c.vz *= 0.6; c.wx *= 0.5; c.wz *= 0.5; if (Math.hypot(c.x - px, c.z - pz) < 60) { rumble(0.25); shake = Math.max(shake, 0.2); } }
+        if (c.vy < -7) { c.vy *= -0.35; c.vx *= 0.6; c.vz *= 0.6; c.wx *= 0.5; c.wz *= 0.5; if (Math.hypot(c.x - px, c.z - pz) < 60) { rumble(0.25); setShake(Math.max(shake, 0.2)); } }
         else { c.mode = 3; c.timer = 9 + Math.random() * 8; c.rx = Math.round(c.rx / Math.PI) * Math.PI; c.rz = Math.round(c.rz / Math.PI) * Math.PI; }
       }
     } else if (c.mode === 3) {
@@ -82,7 +90,7 @@ function updateCars(dt) {
   carBody.instanceMatrix.needsUpdate = true; carLights.instanceMatrix.needsUpdate = true;
 }
 // on-foot player vs cars: parked cars block, moving wild cars send you flying
-function playerVsCars() {
+export function playerVsCars() {
   if (player.pos.y > 1.8) return;
   for (const c of cars) {
     if (c.mode === 2) continue;
@@ -92,20 +100,20 @@ function playerVsCars() {
     if (d < 1.9) {
       if (c.mode === 0 && c.cur > 6) {
         player.vy = 12; player.onGround = false; player.vel.x = Math.sin(c.yaw) * c.cur * 1.3; player.vel.z = Math.cos(c.yaw) * c.cur * 1.3;
-        addChaos(100, 'はねられた（軽傷）（無傷）（むしろ元気）'); shake = 0.6;
+        addChaos(100, 'はねられた（軽傷）（無傷）（むしろ元気）'); setShake(0.6);
       } else { player.pos.x = c.x + dx / (d || 1) * 1.9; player.pos.z = c.z + dz / (d || 1) * 1.9; }
     }
   }
 }
 
 // ---------- driving ----------
-const drive = { car: null, v: 0, vy: 0, lastLook: 0 };
-function nearestCar(maxD) {
+export const drive = { car: null, v: 0, vy: 0, lastLook: 0 };
+export function nearestCar(maxD) {
   let best = null, bd = maxD;
   for (const c of cars) { if (c.mode === 2) continue; const d = Math.hypot(c.x - player.pos.x, c.z - player.pos.z); if (d < bd) { bd = d; best = c; } }
   return best;
 }
-let toggleCar = function () {
+export let toggleCar = function () {
   if (drive.car) {
     const c = drive.car; drive.car = null; c.mode = 3; c.timer = 30;
     player.pos.set(c.x + Math.cos(c.yaw) * 2.4, 0, c.z - Math.sin(c.yaw) * 2.4); player.vel.set(0, 0, 0); player.vy = 4; player.onGround = false;
@@ -119,7 +127,8 @@ let toggleCar = function () {
   }
   $('tCar').classList.toggle('on', !!drive.car);
 };
-function driveCar(dt, ix, iz, dash) {
+export function setToggleCar(v) { return (toggleCar = v); } // toggleCar is assigned from other files
+export function driveCar(dt, ix, iz, dash) {
   const c = drive.car;
   const maxV = (dash ? 56 : 36) * world.speedMul * perk.spd;
   if (iz > 0) drive.v += 22 * iz * dt * (dash ? 1.6 : 1);
@@ -131,7 +140,7 @@ function driveCar(dt, ix, iz, dash) {
   c.x += sx * drive.v * dt; c.z += sz * drive.v * dt;
   // hop
   if (jumpReq && c.y <= 0.01) drive.vy = 11;
-  jumpReq = false;
+  setJumpReq(false);
   drive.vy -= world.grav * dt; c.y += drive.vy * dt; if (c.y <= 0) { c.y = 0; drive.vy = 0; }
   // buildings: ram them
   _cp.set(c.x, c.y, c.z); const bx = c.x, bz = c.z;
@@ -139,7 +148,7 @@ function driveCar(dt, ix, iz, dash) {
   if (Math.abs(_cp.x - bx) + Math.abs(_cp.z - bz) > 0.001) {
     const hr = rectAt(bx + sx * 2.2 * Math.sign(drive.v || 1), c.y + 0.5, bz + sz * 2.2 * Math.sign(drive.v || 1), 1.2);
     const sp = Math.abs(drive.v);
-    if (sp > 7) { if (hr) damage(hr, sp * 1.3); shake = Math.max(shake, sp / 60); rumble(Math.min(0.5, sp / 80)); drive.v *= -0.3; }
+    if (sp > 7) { if (hr) damage(hr, sp * 1.3); setShake(Math.max(shake, sp / 60)); rumble(Math.min(0.5, sp / 80)); drive.v *= -0.3; }
     c.x = _cp.x; c.z = _cp.z;
   }
   c.x = Math.max(-HALF + 2, Math.min(HALF - 2, c.x)); c.z = Math.max(-HALF + 2, Math.min(HALF - 2, c.z));
@@ -149,7 +158,7 @@ function driveCar(dt, ix, iz, dash) {
     if (o === c || o.mode === 2) continue;
     const dx = o.x - c.x, dz = o.z - c.z;
     if (Math.abs(dx) < 3.4 && Math.abs(dz) < 3.4 && Math.hypot(dx, dz) < 3.2 && Math.abs(o.y - c.y) < 2) {
-      if (sp > 5) { explodeCar(o, sx * drive.v * 0.9, sz * drive.v * 0.9, sp < 20); drive.v *= 0.8; shake = Math.max(shake, 0.3); }
+      if (sp > 5) { explodeCar(o, sx * drive.v * 0.9, sz * drive.v * 0.9, sp < 20); drive.v *= 0.8; setShake(Math.max(shake, 0.3)); }
       else { const d = Math.hypot(dx, dz) || 1; c.x = o.x - dx / d * 3.2; c.z = o.z - dz / d * 3.2; }
     }
   }
@@ -165,6 +174,6 @@ function driveCar(dt, ix, iz, dash) {
   // camera swings behind the car unless the player is looking around
   if (look.id === null && sp > 2 && clock.elapsedTime - drive.lastLook > 1.2) {
     const want = c.yaw + Math.PI + (drive.v < 0 ? Math.PI : 0);
-    camYaw += Math.atan2(Math.sin(want - camYaw), Math.cos(want - camYaw)) * Math.min(1, dt * 3);
+    setCamYaw(camYaw + (Math.atan2(Math.sin(want - camYaw), Math.cos(want - camYaw)) * Math.min(1, dt * 3)));
   }
 }

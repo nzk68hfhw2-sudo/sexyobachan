@@ -1,18 +1,30 @@
 // =====================================================================
 // COMBO — things flung or flattened in quick succession chain up and multiply the score
 // =====================================================================
+import './33_tilt.js'; // load order: the previous file first
+import { $, GUNS, V3, chime, spark, toast, whoosh } from './main.js';
+import { blast, pickNow, rectAt, rr2, world } from './10_destroy.js';
+import { _cp } from './11_cars.js';
+import { say } from './12_npc.js';
+import { aimTarget } from './14_missions.js';
+import { chairs } from './15_chairs.js';
+import { buildGunMesh } from './16_weapons2.js';
+import { ACH } from './21_ach.js';
+import { denpaSay } from './32_voice.js';
+import { law } from './38_law.js';
+import { perk } from './43_shop.js';
 world.comboMax = 0;
 const COMBO_TIERS = [[5, 'やや連鎖'], [10, '連鎖（故意）'], [20, 'やりすぎ'], [35, '災害の自覚あり'], [50, 'もはや天気'], [75, '運営が見ています'], [100, '概念が割れました'], [150, '街「もういいです」'], [250, '数えるのをやめました']];
-const combo = { n: 0, t: 0, tier: -1, pulse: 0, ann: null };
+export const combo = { n: 0, t: 0, tier: -1, pulse: 0, ann: null };
 const comboMul = () => 1 + Math.min(combo.n, 100) * 0.02;
-function comboHit() { // called from addChaos for every real hit; returns the multiplier
+export function comboHit() { // called from addChaos for every real hit; returns the multiplier
   combo.n++; combo.t = law.combo + perk.cmb; combo.pulse = 1;
   if (combo.n > world.comboMax) world.comboMax = combo.n;
   let k = -1; for (let i = 0; i < COMBO_TIERS.length; i++) if (combo.n >= COMBO_TIERS[i][0]) k = i;
   if (k > combo.tier) { combo.tier = k; combo.ann = COMBO_TIERS[k]; }
   return comboMul();
 }
-function updateCombo(dt) {
+export function updateCombo(dt) {
   if (combo.ann) { toast(`${combo.ann[0]}連鎖：${combo.ann[1]}`); denpaSay(combo.ann[1]); chime(); combo.ann = null; }
   if (combo.n > 0) {
     combo.t -= dt;
@@ -36,7 +48,7 @@ ACH.push(['cb3', '街「もういいです」', '200連鎖する', () => world.c
 world.chairBomb = 0;
 const WHISTLE_LINES = ['呼ばれたので飛びます', '着席のまま参ります', '集合場所、空なんですね', '笛の音がした気がして', 'すーーーーっ（上方向）'];
 const _wt = new V3();
-function callChairs(q) {
+export function callChairs(q) {
   if (!chairs.length) { toast('イスがまだ出勤していません'); return; }
   let n = 0;
   for (const c of chairs) {
@@ -50,7 +62,7 @@ function callChairs(q) {
   }
   if (n) { toast(`イス、集合（${n}脚・空から）`); whoosh(); } else toast('イスは全員、空にいます');
 }
-function chairBomb(c, dt) { // a summoned chair is about to land
+export function chairBomb(c, dt) { // a summoned chair is about to land
   const hr = c.y > 0.5 && c.vy < 0 ? rectAt(c.x, c.y + 0.5, c.z, 0.4) : null;
   if (!hr && !(c.y <= 0.3 && c.vy < 0)) return;
   c.bomb = false; world.chairBomb++;

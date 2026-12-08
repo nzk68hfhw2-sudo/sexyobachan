@@ -3,9 +3,19 @@
 // They are concepts, so buildings do not apply to them: they drive straight through.
 // On foot they stop you for questioning (you fly). In a car they ram you. The tank flattens them.
 // =====================================================================
+import './45_daruma.js'; // load order: the previous file first
+import * as THREE from 'three';
+import { actx, groundY, miniMarks, player, scene, snapToRoad, spark, state, toast } from './main.js';
+import { debrisBurst, pickNow, rumble, setShake, shake, world } from './10_destroy.js';
+import { _cp, drive } from './11_cars.js';
+import { say } from './12_npc.js';
+import { NEWS, addChaos, banner } from './13_chaos.js';
+import { ufo } from './18_ufo.js';
+import { ACH } from './21_ach.js';
+import { tank } from './29_tank.js';
 world.patrolKill = 0; world.shokushitsu = 0;
 const PATROL_N = 6;
-const patrols = [];
+export const patrols = [];
 const PATROL_TALK = ['止まりなさい（概念）', '前の人、止まりなさい。後ろの人も', 'ここは道路ではありません（ビルの中）', 'サイレンは口で言っています。ウー', '免許を見せなさい。なければ描きなさい', '逃げても無駄です。概念なので', 'そこの人間、たぶん人間、止まりなさい'];
 const PATROL_Q = ['好きな食べ物', '昨日の夢', 'いま何時か', '座右の銘', '最後に泣いた日', 'ソーセージとの関係'];
 const patRed = new THREE.MeshBasicMaterial({ color: 0xff2020 }), patBlue = new THREE.MeshBasicMaterial({ color: 0x2060ff });
@@ -29,7 +39,7 @@ function sirenBlip() {
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.045, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
   o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.36);
 }
-function patrolSpawn(p) {
+export function patrolSpawn(p) {
   const a = Math.random() * 6.283, d = 70 + Math.random() * 25;
   const [x, z] = snapToRoad(player.pos.x + Math.sin(a) * d, player.pos.z + Math.cos(a) * d);
   if (Math.hypot(x - player.pos.x, z - player.pos.z) < 45) return;
@@ -45,7 +55,7 @@ function patrolGone(p, boom) {
   else spark(_cp, 3, 0x5a8cff, 0.3);
   patSpawnT = Math.max(patSpawnT, 4);
 }
-function hitPatrol(q, dmg) {
+export function hitPatrol(q, dmg) {
   for (const p of patrols) {
     if (!p.on || Math.abs(q.x - p.x) > 2.5 || Math.abs(q.z - p.z) > 2.5 || q.y > p.y + 2.3 || q.y < p.y - 0.2) continue;
     p.hp -= Math.max(1, dmg); spark(q, 1.5, 0x9ab8ff, 0.2); if (p.hp <= 0) patrolGone(p, true);
@@ -53,8 +63,8 @@ function hitPatrol(q, dmg) {
   }
   return false;
 }
-function patrolBlast(x, y, z, R) { for (const p of patrols) if (p.on && Math.hypot(p.x - x, p.z - z) < R + 2.5 && Math.abs(p.y - y) < R + 3) patrolGone(p, true); }
-function updatePatrol(dt, t) {
+export function patrolBlast(x, y, z, R) { for (const p of patrols) if (p.on && Math.hypot(p.x - x, p.z - z) < R + 2.5 && Math.abs(p.y - y) < R + 3) patrolGone(p, true); }
+export function updatePatrol(dt, t) {
   const w = Math.min(6, Math.floor(world.heat || 0)), want = state !== 'play' ? 0 : w >= 6 ? 6 : w === 5 ? 4 : w === 4 ? 2 : w === 3 ? 1 : 0;
   let act = 0, near = 1e9; for (const p of patrols) if (p.on) act++;
   patSpawnT -= dt;
@@ -76,7 +86,7 @@ function updatePatrol(dt, t) {
     if (p.cd > 0) { p.cd -= dt; continue; }
     if (d < 3.4 && Math.abs((tank.ride ? tank.y : player.pos.y) - p.y) < 3.2) {
       if (tank.ride) { patrolGone(p, true); toast('概念を、物理で轢いた'); continue; }
-      shake = Math.max(shake, 0.45); world.heat = Math.max(0, world.heat - (inCar ? 0.5 : 1)); p.cd = 1.5; p.back = 1.3;
+      setShake(Math.max(shake, 0.45)); world.heat = Math.max(0, world.heat - (inCar ? 0.5 : 1)); p.cd = 1.5; p.back = 1.3;
       if (inCar) { drive.v *= 0.3; drive.vy = 9; toast('追突されました（概念に）'); }
       else if (!ufo.ride) {
         world.shokushitsu++; player.vel.x += Math.sin(p.yaw) * 14; player.vel.z += Math.cos(p.yaw) * 14; player.vy = 15; player.onGround = false;

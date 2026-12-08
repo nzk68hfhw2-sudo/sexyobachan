@@ -2,9 +2,24 @@
 // VENDING MACHINES — they stand on every other kerb, take bullets instead of coins,
 // and hand out things nobody ordered. Four servings each, then "sold out" (it explodes).
 // =====================================================================
+import './40_mega.js'; // load order: the previous file first
+import * as THREE from 'three';
+import { BLOCK, C, N, blockMin, chime, groundY, player, scene, solidAt, spark, state } from './main.js';
+import { blast, debrisBurst, pickNow, world } from './10_destroy.js';
+import { _o } from './11_cars.js';
+import { _nc, flingNpc, npcs, say } from './12_npc.js';
+import { EVENTS, NEWS, addChaos } from './13_chaos.js';
+import { chairs, flingChair } from './15_chairs.js';
+import { flingSausage, sausages } from './19_sausage.js';
+import { launchCar } from './20_weapons3.js';
+import { ACH } from './21_ach.js';
+import { starPower } from './26_giant.js';
+import { fwN, setFwN } from './30_life.js';
+import { startRain } from './31_rain.js';
+import { perk } from './43_shop.js';
 world.vend = 0; world.vendSold = 0; world.vendWin = 0;
 const VEND_N = 260, VEND_USES = 4;
-const vends = [], vendGrid = new Map(), vendAnim = [];
+export const vends = [], vendGrid = new Map(), vendAnim = [];
 const _vp = new THREE.Vector3(), _vd = new THREE.Vector3();
 const VEND_TALK = ['いらっしゃいませ（撃ってください）', 'つめた〜い', 'あったか〜い', 'お金は要りません。弾をください', '当たりが出たら、もう一本（出ない）', '売り切れたら、爆発します', '中に人はいません（います）', '蹴っても出ます。蹴らないで'];
 let vendMesh = null, vendT = 0, vendTalk = 4;
@@ -58,8 +73,8 @@ for (let i = 0; i < VEND_N; i++) {
 }
 vendPut(vends[0], 6.5, 15, 0); vendPut(vends[1], -10, 20.5, 0.45); // two in plain sight at the start
 vendMesh.instanceColor.needsUpdate = true;
-function farIdle(list, ok) { let best = null, bd = -1; for (const o of list) { if (!ok(o)) continue; const d = Math.hypot(o.x - player.pos.x, o.z - player.pos.z); if (d > bd) { bd = d; best = o; } } return best; }
-function vendPop(v, slow) {
+export function farIdle(list, ok) { let best = null, bd = -1; for (const o of list) { if (!ok(o)) continue; const d = Math.hypot(o.x - player.pos.x, o.z - player.pos.z); if (d > bd) { bd = d; best = o; } } return best; }
+export function vendPop(v, slow) {
   if (!v.on || v.cd > 0) return false;
   v.cd = slow ? 1.3 : 0.35; v.n++; world.vend++;
   if (v.sq <= 0) vendAnim.push(v); v.sq = 1;
@@ -78,7 +93,7 @@ function vendPop(v, slow) {
   } else if (r < 0.66) {
     _vd.set(ox, 0.28, oz).normalize(); _vp.set(X, Y + 1.7, Z); launchCar(_vp, _vd); addChaos(80, 'ガコン。車が出てきた（缶のサイズではない）');
   } else if (r < 0.76) {
-    world.vendWin++; fwN = Math.max(fwN, 4); addChaos(777, 'あたり！ もう一本（出ない）');
+    world.vendWin++; setFwN(Math.max(fwN, 4)); addChaos(777, 'あたり！ もう一本（出ない）');
   } else if (r < 0.84) {
     starPower(); addChaos(60, '巨大化ドリンクだった（用法・用量は守れない）');
   } else if (r < 0.92) {
@@ -89,20 +104,20 @@ function vendPop(v, slow) {
   if (v.n >= VEND_USES) vendBoom(v);
   return true;
 }
-function vendBoom(v) {
+export function vendBoom(v) {
   if (!v.on) return;
   vendReg(v, false); v.on = false; v.t = 40 + Math.random() * 20; world.vendSold++;
   vendDraw(v, 0.0001, 0.0001);
   _vp.set(v.x, v.y + 1, v.z); spark(_vp, 9, 0xff8a30, 0.5); debrisBurst(v.x, v.y + 1, v.z, 10, 1.2, 2);
   addChaos(200, '売り切れです（爆発でお知らせ）'); blast(v.x, v.y + 1, v.z, 9, 90);
 }
-function hitVend(q) {
+export function hitVend(q) {
   const L = vendGrid.get(vkey(q.x, q.z)); if (!L) return false;
   for (const v of L) if (v.on && Math.abs(q.x - v.x) < 1.5 && Math.abs(q.z - v.z) < 1.5 && q.y < v.y + 2.7 && q.y > v.y - 0.3) { vendPop(v); return true; }
   return false;
 }
-function vendBlast(x, y, z, R) { for (const v of vends) if (v.on && Math.abs(v.x - x) < R && Math.abs(v.z - z) < R && Math.abs(v.y + 1 - y) < R + 2) vendPop(v); }
-function updateVend(dt) {
+export function vendBlast(x, y, z, R) { for (const v of vends) if (v.on && Math.abs(v.x - x) < R && Math.abs(v.z - z) < R && Math.abs(v.y + 1 - y) < R + 2) vendPop(v); }
+export function updateVend(dt) {
   for (let k = vendAnim.length - 1; k >= 0; k--) { // the "ga-kon" squash
     const v = vendAnim[k]; v.sq -= dt * 3.4;
     if (v.sq <= 0 || !v.on) { v.sq = 0; vendAnim.splice(k, 1); if (v.on) vendDraw(v, 1, 1); continue; }

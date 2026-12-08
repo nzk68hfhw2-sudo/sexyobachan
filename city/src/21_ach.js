@@ -1,10 +1,22 @@
 // =====================================================================
 // ACHIEVEMENTS — saved in the browser, so the city remembers what you did to it
 // =====================================================================
+import './20_weapons3.js'; // load order: the previous file first
+import { $, chime, isTouch, starGot, state } from './main.js';
+import { world } from './10_destroy.js';
+import { flungCount } from './12_npc.js';
+import { addChaos, banner, bannerT } from './13_chaos.js';
+import { curSpeedKmh, mission } from './14_missions.js';
+import { holes } from './16_weapons2.js';
+import { boss } from './17_boss.js';
+import { ufo } from './18_ufo.js';
+import { moon } from './19_sausage.js';
+import { lifeText } from './30_life.js';
+import { shopAfford } from './43_shop.js';
 Object.assign(world, { sgHit: 0, chairHit: 0, arrests: 0, moonRep: 0, sprout: 0, carShot: 0, towerDown: false });
 let playT = 0;
 const bossKills = () => boss.gen - (boss.on ? 1 : 0);
-const ACH = [
+export const ACH = [
   ['d1', 'はじめての退職届', 'ビルを1棟、退職させる', () => world.destroyed >= 1],
   ['d50', '解体業（無免許）', 'ビルを50棟こわす', () => world.destroyed >= 50],
   ['d300', '更地の王', 'ビルを300棟こわす', () => world.destroyed >= 300],
@@ -36,11 +48,11 @@ const ACH = [
   ['t30', 'この街に住んでいる', '30分あそび続ける', () => playT >= 1800],
 ];
 ACH.push(['np1', '鼓膜（概念）', '「声がでかい人」の叫びで吹き飛ばされる', () => world.shouted >= 1]);
-const achGot = new Set();
+export const achGot = new Set();
 try { for (const id of JSON.parse(localStorage.getItem('gc_ach') || '[]')) achGot.add(id); } catch (e) { /* ignore */ }
 const achQ = [];
 let achT = 1;
-function achLabel() {
+export function achLabel() {
   if (!isTouch) { $('btnAch').textContent = `実績 ${achGot.size} / ${ACH.length} (B)`; return; }
   let dot = ''; try { if (shopAfford()) dot = ' ●'; } catch (e) { /* the shop loads later */ } // phones: the shop lives inside this panel, so the button carries its "you can buy something" dot
   $('btnAch').textContent = `実績・強化${dot}`;
@@ -55,11 +67,11 @@ function drawAch() {
   $('achHead').textContent = `実績 ${achGot.size} / ${ACH.length}（このブラウザに保存されます）`;
   $('lifeStat').textContent = lifeText();
 }
-function toggleAch(force) {
+export function toggleAch(force) {
   const el = $('achPanel'), show = force !== undefined ? force : el.classList.contains('hide');
   el.classList.toggle('hide', !show); if (show) drawAch();
 }
-function updateAch(dt) {
+export function updateAch(dt) {
   playT += dt; achT -= dt;
   if (achT <= 0) {
     achT = 0.5;

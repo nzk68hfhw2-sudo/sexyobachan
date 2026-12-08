@@ -2,8 +2,20 @@
 // DENPA TAXI — while you drive (a car or the tank), residents hail you and ask to be taken
 // to places that do not exist. Pull up slowly, then get to the pink light before they lose patience.
 // =====================================================================
+import './41_vend.js'; // load order: the previous file first
+import * as THREE from 'three';
+import { $, HALF, chime, groundY, isTouch, miniMarks, player, scene, snapToRoad, solidAt, toast, whoosh } from './main.js';
+import { pickNow, rr2, world } from './10_destroy.js';
+import { drive } from './11_cars.js';
+import { flingNpc, npcs, say, spawnNpc } from './12_npc.js';
+import { NEWS, addChaos, banner } from './13_chaos.js';
+import { ACH } from './21_ach.js';
+import { tank } from './29_tank.js';
+import { fwN, setFwN } from './30_life.js';
+import { farIdle } from './41_vend.js';
+import { perk } from './43_shop.js';
 world.taxi = 0; world.taxiBest = 0;
-const taxi = { st: 0, t: 7, left: 0, dx: 0, dz: 0, fare: 0, dest: '', streak: 0, cust: null, talk: 0, vx: 0, vz: 0, vyaw: 0, vsp: 0, told: false,
+export const taxi = { st: 0, t: 7, left: 0, dx: 0, dz: 0, fare: 0, dest: '', streak: 0, cust: null, talk: 0, vx: 0, vz: 0, vyaw: 0, vsp: 0, told: false,
   bub: { x: 0, y: 0, z: 0, sc: 1.5 }, beam: null, bar: null, mark: { x: 0, z: 0, c: '#ffe14a', on: false } };
 const TAXI_HAIL = ['タクシー！（それは何でもいい）', 'のせてー！', '急いでます（理由はない）', 'こっちこっち！', '止まって！ゆっくり止まって！'];
 const TAXI_IN = ['お願いします。屋根で大丈夫です', '急いでください。急いでません', 'メーターは気持ちでお願いします', 'どこでもいいです（よくない）'];
@@ -23,7 +35,7 @@ const TAXI_DEST = ['来世', '部長のいないところ', '実家（概念）'
 const taxiVeh = () => (drive.car ? drive.car : tank.ride ? tank : null);
 function taxiPoint(x, z, c) { taxi.beam.position.set(x, 65, z); taxi.beam.material.color.setHex(c); taxi.beam.visible = true; taxi.mark.x = x; taxi.mark.z = z; taxi.mark.c = c === 0xffe14a ? '#ffe14a' : '#ff5ac8'; taxi.mark.on = true; }
 function taxiEnd(msg, wait) { taxi.st = 0; taxi.t = wait; taxi.cust = null; taxi.beam.visible = false; taxi.mark.on = false; taxi.bar.style.display = 'none'; taxi.bar.classList.remove('hot'); if (msg) toast(msg); }
-function taxiOffer(v) {
+export function taxiOffer(v) {
   for (let k = 0; k < 10; k++) { // somewhere on a road ahead
     const d = 50 + Math.random() * 45, a = v.yaw + (Math.random() - 0.5) * 1.3;
     const [x, z] = snapToRoad(v.x + Math.sin(a) * d, v.z + Math.cos(a) * d);
@@ -58,7 +70,7 @@ function taxiDrop(line) { // the passenger gets off the only way anyone gets off
   world.quiet = true; flingNpc(n, Math.sin(taxi.vyaw) * (6 + taxi.vsp * 0.5) + rr2(-3, 3), 9, Math.cos(taxi.vyaw) * (6 + taxi.vsp * 0.5) + rr2(-3, 3)); world.quiet = false;
   say(n, line, 2.8);
 }
-function updateTaxi(dt, t) {
+export function updateTaxi(dt, t) {
   const v = taxiVeh();
   if (taxi.st === 0) { if (!v) { taxi.t = Math.max(taxi.t, 3); return; } taxi.t -= dt; if (taxi.t <= 0) { taxi.t = 5; taxiOffer(v); } return; }
   taxi.beam.material.opacity = 0.36 + Math.sin(t * 4) * 0.13; taxi.left -= dt;
@@ -78,7 +90,7 @@ function updateTaxi(dt, t) {
   if (d < 12) {
     const k = ++taxi.streak; world.taxi++; if (k > world.taxiBest) world.taxiBest = k;
     const pay = Math.round((taxi.fare + Math.max(0, taxi.left) * 12) * (1 + (k - 1) * 0.25) * perk.tax);
-    taxiDrop(pickNow(TAXI_OUT)); addChaos(pay); chime(); fwN = Math.max(fwN, 2);
+    taxiDrop(pickNow(TAXI_OUT)); addChaos(pay); chime(); setFwN(Math.max(fwN, 2));
     banner(`到着：「${taxi.dest}」`, `運賃 +${pay}（${k} 人連続）お客さんは飛び降りました`);
     taxiEnd(null, 4); return;
   }

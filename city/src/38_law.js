@@ -1,9 +1,16 @@
 // =====================================================================
 // LAW OF THE DAY — every launch picks one rule that bends the whole session
 // =====================================================================
-const base = { grav: 26, npcScale: 1, speedMul: 1, chair: 1, sg: 1 };
-const law = { k: 0, mul: 1, combo: 2.6, kiai: false, night: false, told: false, t: 4, seen: new Set() };
-const LAWS = [
+import './37_big.js'; // load order: the previous file first
+import { world } from './10_destroy.js';
+import { NEWS, banner } from './13_chaos.js';
+import { setChairScale } from './15_chairs.js';
+import { setSgScale } from './19_sausage.js';
+import { ACH } from './21_ach.js';
+import { setTod } from './24_time.js';
+export const base = { grav: 26, npcScale: 1, speedMul: 1, chair: 1, sg: 1 };
+export const law = { k: 0, mul: 1, combo: 2.6, kiai: false, night: false, told: false, t: 4, seen: new Set() };
+export const LAWS = [
   ['重力は半額です', 'よく跳び、よく飛びます', () => { base.grav = 13; }],
   ['住人は、ふだんより大きい', '理由は聞かないでください', () => { base.npcScale = 1.7; }],
   ['足が速い日です', '全員ではなく、あなただけ', () => { base.speedMul = 1.5; }],
@@ -15,10 +22,10 @@ const LAWS = [
   ['連鎖が切れにくい日です', '5秒まで待ってくれます', () => { law.combo = 5; }],
   ['気合いが無限です', '浮いたまま暮らせます', () => { law.kiai = true; }],
 ];
-function setLaw(k) { // also used by tests; resets everything a law can touch first
+export function setLaw(k) { // also used by tests; resets everything a law can touch first
   Object.assign(base, { grav: 26, npcScale: 1, speedMul: 1, chair: 1, sg: 1 }); world.blastMul = 1; law.mul = 1; law.combo = 2.6; law.kiai = false; law.night = false;
   law.k = k; LAWS[k][2]();
-  world.grav = base.grav; world.npcScale = base.npcScale; world.speedMul = base.speedMul; chairScale = base.chair; sgScale = base.sg;
+  world.grav = base.grav; world.npcScale = base.npcScale; world.speedMul = base.speedMul; setChairScale(base.chair); setSgScale(base.sg);
 }
 {
   let last = -1;
@@ -28,7 +35,7 @@ function setLaw(k) { // also used by tests; resets everything a law can touch fi
   try { localStorage.setItem('gc_law', String(k)); localStorage.setItem('gc_laws', JSON.stringify([...law.seen])); } catch (e) { /* ignore */ }
   NEWS.push(`【法則】本日の法則は「${LAWS[k][0]}」です。開き直すと変わります`);
 }
-function updateLaw(dt) {
+export function updateLaw(dt) {
   if (law.told) return;
   if (law.night && law.t === 4) setTod(1, true);
   law.t -= dt;

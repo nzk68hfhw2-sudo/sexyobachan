@@ -1,9 +1,24 @@
 // =====================================================================
 // SAUSAGE TRIBE (former runners) + THE MOON (it wants a closer look)
 // =====================================================================
+import './18_ufo.js'; // load order: the previous file first
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { $, HALF, V3, camPitch, camYaw, camera, chime, forRectsNear, groundY, isTouch, look, player, scene, setCamPitch, snapToRoad, solidAt, state, toast } from './main.js';
+import { blast, damage, debrisBurst, hurtList, pickNow, rectAt, rr2, rumble, setShake, shake, world } from './10_destroy.js';
+import { _o, cars, drive, explodeCar, setToggleCar, toggleCar } from './11_cars.js';
+import { boing, flingNpc, npcs, say } from './12_npc.js';
+import { EVENTS, HIT_LINES, addChaos, banner } from './13_chaos.js';
+import { chairs, flingChair } from './15_chairs.js';
+import { ufo } from './18_ufo.js';
+import { sgShell } from './27_sgun.js';
+import { tank } from './29_tank.js';
+import { base } from './38_law.js';
 const SG_N = isTouch ? 8 : 16;
-const sausages = [];
-let sgScale = 1, sgStampede = false, sgBumpT = 0, sgChat = 4, sgRide = null, rideH = 0;
+export const sausages = [];
+export let sgScale = 1, sgStampede = false, sgBumpT = 0, sgChat = 4, sgRide = null, rideH = 0;
+export function setRideH(v) { return (rideH = v); } // rideH is assigned from other files
+export function setSgScale(v) { return (sgScale = v); } // sgScale is assigned from other files
 world.sgSmash = 0;
 const SG_LINES = ['わたしは走る人です（ソーセージ）', '加工されました', '皮がパリッとしています', '手足？　最初からなかったが？', '走る人だった記憶がある……うっすら', 'ボイルしないで', '粗挽きです（性格が）', 'モデルの読み込みに失敗した者の末路', '魚肉じゃない。信じて', 'ケチャップは血ではありません', '賞味期限は昨日です', '腸詰めの誇りを忘れるな'];
 const SG_HIT = ['パリッ', '中身が出る！！（出ない）', '焼かれるよりマシ', 'ジューシーに飛びます', '弁当に入りたかった', '皮一枚でつながってます'];
@@ -29,12 +44,12 @@ function spawnSausage(s, first) {
   }
 }
 let sgInit = false;
-function flingSausage(s, vx, vy, vz) {
+export function flingSausage(s, vx, vy, vz) {
   if (s.st === 1) return;
   s.st = 1; s.vx = vx; s.vy = vy; s.vz = vz; s.wx = rr2(-13, 13);
   world.sgHit++; addChaos(60); if (Math.random() < 0.7) say(s, pickNow(SG_HIT), 2.4); boing();
 }
-function hitSausages(q, v) {
+export function hitSausages(q, v) {
   for (const s of sausages) {
     if (s.st === 1 || s.st === 3) continue;
     const S = s.sc * sgScale;
@@ -42,11 +57,11 @@ function hitSausages(q, v) {
   }
   return false;
 }
-function blastSausages(x, z, R) {
+export function blastSausages(x, z, R) {
   if (sgStampede) return; // the migration does not stop for explosions
   for (const s of sausages) { if (s.st === 1 || s.st === 3) continue; const dx = s.x - x, dz = s.z - z, d = Math.hypot(dx, dz); if (d < R + 1) flingSausage(s, dx / (d || 1) * 10, 10 + Math.random() * 9, dz / (d || 1) * 10); }
 }
-function updateSausages(dt, t) {
+export function updateSausages(dt, t) {
   if (!sgInit) { sgInit = true; for (const s of sausages) spawnSausage(s, true); }
   const px = player.pos.x, pz = player.pos.z, onFoot = !drive.car && !ufo.ride && !tank.ride;
   const pSpeed = onFoot ? Math.hypot(player.vel.x, player.vel.z) : 0;
@@ -68,7 +83,7 @@ function updateSausages(dt, t) {
         for (const o of sausages) if (o !== s && o.st !== 1 && Math.hypot(o.x - s.x, o.z - s.z) < rad + 0.6 * o.sc) flingSausage(o, dx * v, 10, dz * v);
         // any building it brushes against gets chewed
         forRectsNear(s.x, s.z, (r) => { if (r.tower || r.dead || s.y > r.h) return; const cx = Math.max(r.x0, Math.min(s.x, r.x1)), cz = Math.max(r.z0, Math.min(s.z, r.z1)); if (Math.hypot(s.x - cx, s.z - cz) < rad + 0.6) hurtList.push(r, v * 6 * dt); });
-        while (hurtList.length) { const dm = hurtList.pop(), r = hurtList.pop(); if (r.dead) continue; damage(r, dm); shake = Math.max(shake, 0.15); if (r.dead) { world.sgSmash++; say(s, pickNow(['ごちそうさまでした', 'ビルは飲み物', '腸詰めの力を思い知れ']), 2.2); } }
+        while (hurtList.length) { const dm = hurtList.pop(), r = hurtList.pop(); if (r.dead) continue; damage(r, dm); setShake(Math.max(shake, 0.15)); if (r.dead) { world.sgSmash++; say(s, pickNow(['ごちそうさまでした', 'ビルは飲み物', '腸詰めの力を思い知れ']), 2.2); } }
       }
     } else if (s.st === 1) {
       s.vy -= world.grav * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; s.rx += s.wx * dt; rx = s.rx;
@@ -105,7 +120,7 @@ function updateSausages(dt, t) {
         else if (onFoot && pSpeed > 9 && !sgStampede) flingSausage(s, player.vel.x, 9 + Math.random() * 5, player.vel.z);
         else if (onFoot && sgBumpT <= 0) {
           sgBumpT = 1.2; player.vy = 10 + S * 2; player.onGround = false; player.vel.x += Math.sin(s.yaw) * sp; player.vel.z += Math.cos(s.yaw) * sp;
-          shake = Math.max(shake, 0.4); boing(); toast(pickNow(['ソーセージに轢かれた（加工された）', 'ソーセージ「前を見て歩け（お前が）」', '腸詰めの体当たり']));
+          setShake(Math.max(shake, 0.4)); boing(); toast(pickNow(['ソーセージに轢かれた（加工された）', 'ソーセージ「前を見て歩け（お前が）」', '腸詰めの体当たり']));
         }
       }
     }
@@ -122,7 +137,7 @@ function dismountSausage() {
   sgRide = null; rideH = 0; s.st = 0; s.g = 1.5; s.t = 2; s.rx = 0; s.y = groundY(s.x, s.z); s.sp = 7 + Math.random() * 6; $('tCar').classList.remove('on');
 }
 const _toggleCar2 = toggleCar;
-toggleCar = function () {
+setToggleCar(function () {
   if (sgRide) { dismountSausage(); player.vy = 7; player.onGround = false; toast('ソーセージから降りた（友情は残った）'); return; }
   if (!ufo.ride && !drive.car) {
     let best = null, bd = 3.4;
@@ -134,7 +149,7 @@ toggleCar = function () {
     }
   }
   return _toggleCar2();
-};
+});
 EVENTS.push({ n: 'ソーセージの大移動', s: '元・走る人たちが通ります（ビルごと）', d: 15,
   on() {
     sgStampede = true; sgScale = 2.6; const a = Math.random() * 6.283;
@@ -146,7 +161,7 @@ EVENTS.push({ n: 'ソーセージの大移動', s: '元・走る人たちが通�
 // ---------- the moon ----------
 const MOON_LINES = ['月「近くで見たいって言ったよね？」', '月「さみしかったので来ました」', '月「うさぎは解雇しました」', '月「重力？　あれは私の趣味」', '月「この街、丸くないね。直すね」', '月「満ちたり欠けたり、情緒が」', '月「見てるよ。ずっと見てたよ」'];
 // x/y/z is where speech bubbles attach; tx/tz is where it intends to sit down
-const moon = { ph: 0, t: 0, x: 0, y: 0, z: 0, tx: 0, tz: 0, sx: 0, sy: 0, sz: 0, hp: 0, max: 0, R: 46, m: null, mat: null, talkT: 0, flash: 0, sc: 0, ty: 0, st: 0, n: 0, cp: null, assist: true };
+export const moon = { ph: 0, t: 0, x: 0, y: 0, z: 0, tx: 0, tz: 0, sx: 0, sy: 0, sz: 0, hp: 0, max: 0, R: 46, m: null, mat: null, talkT: 0, flash: 0, sc: 0, ty: 0, st: 0, n: 0, cp: null, assist: true };
 {
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const g = cv.getContext('2d');
   g.fillStyle = '#f3ecd0'; g.fillRect(0, 0, 512, 256);
@@ -162,7 +177,7 @@ const moon = { ph: 0, t: 0, x: 0, y: 0, z: 0, tx: 0, tz: 0, sx: 0, sy: 0, sz: 0,
 // ph: 0 hanging in the sky, 1 descending, 2 sitting on the city, 3 going home
 function moonSky(out) { return out.set(camera.position.x - 480, 620, camera.position.z - 860); }
 const _mv = new V3();
-function startMoon() {
+export function startMoon() {
   if (moon.ph !== 0) return;
   moon.ph = 1; moon.t = 0; moon.n++; moon.max = moon.hp = 200 * Math.pow(1.35, moon.n - 1);
   moonSky(_mv); moon.sx = _mv.x; moon.sy = _mv.y; moon.sz = _mv.z;
@@ -171,7 +186,7 @@ function startMoon() {
   moon.talkT = 1.5; moon.assist = true;
 }
 function moonLeave() { const p = moon.m.position; moon.ph = 3; moon.t = 0; moon.sx = p.x; moon.sy = p.y; moon.sz = p.z; }
-function hitMoon(q, dmg) {
+export function hitMoon(q, dmg) {
   if (moon.ph !== 1 && moon.ph !== 2) return false;
   const p = moon.m.position; if (Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) > moon.R + 0.5) return false;
   moon.hp -= Math.max(1, dmg); moon.flash = 0.1;
@@ -182,7 +197,7 @@ function hitMoon(q, dmg) {
   }
   return true;
 }
-function updateMoon(dt, t) {
+export function updateMoon(dt, t) {
   const m = moon.m, p = m.position;
   if (moon.flash > 0) { moon.flash -= dt; moon.mat.color.setHex(0xff8080); } else moon.mat.color.setHex(0xffffff);
   if (moon.ph === 0) moonSky(p);
@@ -192,10 +207,10 @@ function updateMoon(dt, t) {
     if (moon.ph === 1) {
       const k = Math.min(1, moon.t / 13), e = k * k;
       p.set(moon.sx + (moon.tx - moon.sx) * k, moon.sy + (moon.R * 0.72 - moon.sy) * e, moon.sz + (moon.tz - moon.sz) * k);
-      shake = Math.max(shake, k * 0.25);
+      setShake(Math.max(shake, k * 0.25));
       if (k >= 1) {
         moon.ph = 2; moon.t = 0; blast(moon.tx, 1, moon.tz, 62, 420); debrisBurst(moon.tx, 2, moon.tz, 40, 40, 30);
-        shake = 2; rumble(1); addChaos(1500); banner('月、着地', '月「おじゃまします（轟音）」');
+        setShake(2); rumble(1); addChaos(1500); banner('月、着地', '月「おじゃまします（轟音）」');
         if (!drive.car && !ufo.ride) { const dx = player.pos.x - moon.tx, dz = player.pos.z - moon.tz, d = Math.hypot(dx, dz) || 1; player.vy = 22; player.onGround = false; player.vel.x += dx / d * 24; player.vel.z += dz / d * 24; }
       }
     } else if (moon.ph === 2) { // sits there humming, squashing whatever is left
@@ -213,8 +228,8 @@ function updateMoon(dt, t) {
   // tilt the camera up so the visitor is actually in frame (hands off as soon as the player steers the camera)
   const watch = (moon.ph === 1 && moon.t > 3) || moon.ph === 2;
   if (look.id !== null) moon.assist = false;
-  if (watch && moon.assist) { if (moon.cp === null) moon.cp = camPitch; camPitch += (-0.17 - camPitch) * Math.min(1, dt * 1.4); }
-  else if (!watch && moon.cp !== null) { if (moon.assist) camPitch += (moon.cp - camPitch) * Math.min(1, dt * 1.4); if (!moon.assist || Math.abs(camPitch - moon.cp) < 0.01) moon.cp = null; }
+  if (watch && moon.assist) { if (moon.cp === null) moon.cp = camPitch; setCamPitch(camPitch + ((-0.17 - camPitch) * Math.min(1, dt * 1.4))); }
+  else if (!watch && moon.cp !== null) { if (moon.assist) setCamPitch(camPitch + ((moon.cp - camPitch) * Math.min(1, dt * 1.4))); if (!moon.assist || Math.abs(camPitch - moon.cp) < 0.01) moon.cp = null; }
   m.lookAt(camera.position); m.rotateZ(Math.sin(t * 0.7) * 0.12);
 }
 EVENTS.push({ n: '月が近いです', s: '撃てば帰ります。撃たないと来ます', d: 21, on() { startMoon(); }, off() {} });

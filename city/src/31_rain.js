@@ -1,12 +1,24 @@
 // =====================================================================
 // KANJI RAIN — the weather is text now. The gold 「金」 can be picked up
 // =====================================================================
+import './30_life.js'; // load order: the previous file first
+import * as THREE from 'three';
+import { camYaw, camera, chime, isTouch, player, pushOut, scene, spark, state, toast } from './main.js';
+import { pickNow, rr2, world } from './10_destroy.js';
+import { _cp, drive } from './11_cars.js';
+import { NPC_N, npcs, say } from './12_npc.js';
+import { EVENTS, NEWS, addChaos } from './13_chaos.js';
+import { ufo } from './18_ufo.js';
+import { ACH } from './21_ach.js';
+import { giantS } from './26_giant.js';
+import { tank } from './29_tank.js';
+import { life } from './30_life.js';
 world.kin = 0;
 const RAIN_CH = ['雨', '無', '電', '波', '虚', '税'];
 const RAIN_N = isTouch ? 26 : 56, KIN_N = 10;
 const RAIN_LINES = ['「税」が降ってきた。よけて', '読める雨、はじめて', '傘に「無」が積もる', '今日の降水確率は漢字です', '「虚」が目に入った', '洗濯物が文章になった', '雨だと思ったら文字。文字だと思ったら税', '「波」に打たれて受信感度が上がった'];
 const KIN_LINES = ['金を拾った（概念）', '「金」は読むものではない。拾うものだ', '金（きん）か金（かね）かは気分', '拾得物は届けましょう（届けない）', '財布が重い（気がする）'];
-const rain = { t: 0, k: 0, next: 55, say: 2, drops: [], kin: [], meshes: [], kinMesh: null };
+export const rain = { t: 0, k: 0, next: 55, say: 2, drops: [], kin: [], meshes: [], kinMesh: null };
 {
   const mk = (ch, col, glow, n, size) => {
     const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d');
@@ -21,8 +33,8 @@ const rain = { t: 0, k: 0, next: 55, say: 2, drops: [], kin: [], meshes: [], kin
   for (let k = 0; k < KIN_N; k++) rain.kin.push({ x: 0, y: 0, z: 0, t: 0, on: false });
 }
 const _ro = new THREE.Object3D();
-function startRain(sec) { rain.t = Math.max(rain.t, sec); }
-function updateRain(dt, t) {
+export function startRain(sec) { rain.t = Math.max(rain.t, sec); }
+export function updateRain(dt, t) {
   rain.t -= dt;
   if (state === 'play') { rain.next -= dt; if (rain.next <= 0) { rain.next = 150 + Math.random() * 150; startRain(35); toast('天気：漢字（ところにより金）'); } }
   rain.k += ((rain.t > 0 ? 1 : 0) - rain.k) * Math.min(1, dt * 0.8);

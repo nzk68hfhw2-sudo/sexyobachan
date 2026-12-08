@@ -2,18 +2,39 @@
 // RESIDENTS — a large crowd of unstable citizens (instanced box people)
 // st: 0 alive, 1 flung through the air, 2 lying down
 // =====================================================================
-const NPC_N = isTouch ? 110 : 240;
-const npcs = [];
+import './11_cars.js'; // load order: the previous file first
+import * as THREE from 'three';
+import { $, HALF, V3, actx, camera, groundY, isTouch, player, scene, solidAt, spark, state, toast } from './main.js';
+import { damage, pickNow, rectAt, rr2, setShake, world } from './10_destroy.js';
+import { cars, drive, explodeCar } from './11_cars.js';
+import { HIT_LINES, NPC_LINES, RISE_LINES, addChaos } from './13_chaos.js';
+import { COP_LINES, chairScale, chairs, flingChair } from './15_chairs.js';
+import { hitBoss } from './17_boss.js';
+import { ufo } from './18_ufo.js';
+import { hitMoon, hitSausages } from './19_sausage.js';
+import { hitHand } from './22_hand.js';
+import { hitDay } from './25_week.js';
+import { tank } from './29_tank.js';
+import { denpaSay, voice } from './32_voice.js';
+import { hitDl } from './35_deadline.js';
+import { hitBig } from './37_big.js';
+import { fanLand } from './40_mega.js';
+import { hitVend } from './41_vend.js';
+import { hitSign } from './44_neon.js';
+import { hitDaruma } from './45_daruma.js';
+import { hitPatrol } from './46_patrol.js';
+export const NPC_N = isTouch ? 110 : 240;
+export const npcs = [];
 const npcMat = () => new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });
-const npcTorso = new THREE.InstancedMesh(new THREE.BoxGeometry(0.52, 0.62, 0.3), npcMat(), NPC_N);
-const npcHead = new THREE.InstancedMesh(new THREE.BoxGeometry(0.36, 0.36, 0.36), npcMat(), NPC_N);
-const npcLimb = new THREE.InstancedMesh(new THREE.BoxGeometry(0.17, 0.72, 0.17).translate(0, -0.36, 0), npcMat(), NPC_N * 4);
+export const npcTorso = new THREE.InstancedMesh(new THREE.BoxGeometry(0.52, 0.62, 0.3), npcMat(), NPC_N);
+export const npcHead = new THREE.InstancedMesh(new THREE.BoxGeometry(0.36, 0.36, 0.36), npcMat(), NPC_N);
+export const npcLimb = new THREE.InstancedMesh(new THREE.BoxGeometry(0.17, 0.72, 0.17).translate(0, -0.36, 0), npcMat(), NPC_N * 4);
 for (const m of [npcTorso, npcHead, npcLimb]) { m.frustumCulled = false; m.castShadow = true; scene.add(m); }
 // type: 0 walker 1 screamer 2 spinner 3 T-pose slider 4 giant 5 tiny 6 floater 7 follower 8 dancer 9 dogeza 10 moonwalker 11 vibrator
 const NPC_W = [0, 0, 0, 0, 0, 1, 1, 2, 3, 3, 4, 5, 5, 6, 7, 7, 8, 8, 9, 10, 11, 13, 13, 14, 14, 15, 16]; // 13 handstand 14 crab-walker 15 queue 16 shouter
 const SKIN = [0xf1c9a5, 0xe0ac7e, 0xc68642, 0x8d5524, 0xffe0bd, 0x7fd67f, 0x8fb8ff, 0xffffff, 0xff9ad5];
-const _nc = new THREE.Color();
-function spawnNpc(n, first) {
+export const _nc = new THREE.Color();
+export function spawnNpc(n, first) {
   for (let k = 0; k < 6; k++) {
     const a = Math.random() * 6.283, d = first ? 8 + Math.random() * 125 : 45 + Math.random() * 85;
     n.x = Math.max(-HALF + 3, Math.min(HALF - 3, player.pos.x + Math.cos(a) * d));
@@ -37,17 +58,19 @@ function spawnNpc(n, first) {
   npcLimb.setColorAt(i * 4, _nc); npcLimb.setColorAt(i * 4 + 1, _nc); npcLimb.setColorAt(i * 4 + 2, arm); npcLimb.setColorAt(i * 4 + 3, arm);
   npcColorDirty = true;
 }
-let npcColorDirty = false, forceCop = false;
+export let npcColorDirty = false, forceCop = false;
+export function setForceCop(v) { return (forceCop = v); } // forceCop is assigned from other files
+export function setNpcColorDirty(v) { return (npcColorDirty = v); } // npcColorDirty is assigned from other files
 for (let i = 0; i < NPC_N; i++) { const n = { i, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, wx: 0, b: 0 }; npcs.push(n); }
 let npcInit = false;
-function boing() {
+export function boing() {
   if (!actx) return; const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
   o.type = 'square'; o.frequency.setValueAtTime(180 + Math.random() * 200, t); o.frequency.exponentialRampToValueAtTime(700 + Math.random() * 600, t + 0.18);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
   o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.3);
 }
-let flungCount = 0, boingT = 0;
-function flingNpc(n, vx, vy, vz) {
+export let flungCount = 0, boingT = 0;
+export function flingNpc(n, vx, vy, vz) {
   if (n.st === 1) return;
   n.st = 1; n.vx = vx; n.vy = vy; n.vz = vz; n.wx = rr2(-14, 14); n.b = 2;
   flungCount++; addChaos(30);
@@ -55,7 +78,7 @@ function flingNpc(n, vx, vy, vz) {
   if (boingT <= 0) { boing(); boingT = 0.06; }
 }
 // bullets vs cars and residents
-function hitEntities(q, g, v) {
+export function hitEntities(q, g, v) {
   if (hitBoss(q, g.dmg) || hitMoon(q, g.dmg) || hitHand(q, g.dmg) || hitDay(q, g.dmg) || hitDl(q, g.dmg) || hitBig(q, g.dmg) || hitPatrol(q, g.dmg) || hitDaruma(q) || hitVend(q) || hitSign(q) || hitSausages(q, v)) return true;
   for (const c of cars) {
     if (c.mode === 1 || c.mode === 2) continue;
@@ -82,12 +105,12 @@ function hitEntities(q, g, v) {
   }
   return false;
 }
-const _root = new THREE.Matrix4(), _loc = new THREE.Object3D(), _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _s = new V3(), _p = new V3();
+export const _root = new THREE.Matrix4(), _loc = new THREE.Object3D(), _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _s = new V3(), _p = new V3();
 function limb(idx, px, py, rx, rz) {
   _loc.position.set(px, py, 0); _loc.rotation.set(rx, 0, rz); _loc.scale.set(1, py > 1 ? 0.86 : 1, 1); _loc.updateMatrix();
   _m4.multiplyMatrices(_root, _loc.matrix); npcLimb.setMatrixAt(idx, _m4);
 }
-function updateNpcs(dt, t) {
+export function updateNpcs(dt, t) {
   if (!npcInit) { npcInit = true; for (const n of npcs) spawnNpc(n, true); }
   boingT -= dt;
   const px = player.pos.x, pz = player.pos.z, S = world.npcScale;
@@ -134,7 +157,7 @@ function updateNpcs(dt, t) {
         if (Math.random() < dt * 0.25 && dp < 30) say(n, pickNow(COP_LINES), 2.6);
         if (dp < 1.3 && !drive.car && Math.abs(player.pos.y - n.y) < 2) {
           player.vy = 15; player.onGround = false; player.vel.x = rr2(-8, 8); player.vel.z = rr2(-8, 8);
-          world.heat = Math.max(0, world.heat - 1.5); shake = 0.5; toast('逮捕されました → 釈放されました（0.2秒）'); world.arrests++;
+          world.heat = Math.max(0, world.heat - 1.5); setShake(0.5); toast('逮捕されました → 釈放されました（0.2秒）'); world.arrests++;
           flingNpc(n, rr2(-5, 5), 12, rr2(-5, 5));
         }
       }
@@ -192,7 +215,7 @@ function shout(n, dxp, dzp, dp) {
 // ---------- speech bubbles ----------
 const bubbles = [];
 for (let k = 0; k < 6; k++) { const d = document.createElement('div'); d.className = 'bub'; $('bubbles').appendChild(d); bubbles.push({ el: d, n: null, t: 0 }); }
-function say(n, text, dur) {
+export function say(n, text, dur) {
   let b = bubbles.find((x) => x.n === n && x.t > 0) || bubbles.find((x) => x.t <= 0);
   if (!b) return;
   b.n = n; b.t = dur; b.el.textContent = text; b.el.style.display = 'block';
@@ -200,7 +223,7 @@ function say(n, text, dur) {
 }
 let chatT = 1;
 const _bp = new V3();
-function updateBubbles(dt) {
+export function updateBubbles(dt) {
   chatT -= dt;
   if (chatT <= 0 && state === 'play') {
     chatT = 0.5 + Math.random() * 1.1;

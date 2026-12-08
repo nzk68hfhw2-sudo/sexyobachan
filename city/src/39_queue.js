@@ -1,10 +1,20 @@
 // =====================================================================
 // THE QUEUE — residents line up for nothing. Stand in it long enough and you receive... something.
 // =====================================================================
+import './38_law.js'; // load order: the previous file first
+import { chime, player, toast } from './main.js';
+import { pickNow, world } from './10_destroy.js';
+import { drive } from './11_cars.js';
+import { npcs, say } from './12_npc.js';
+import { NEWS, addChaos, banner } from './13_chaos.js';
+import { ufo } from './18_ufo.js';
+import { ACH } from './21_ach.js';
+import { tank } from './29_tank.js';
+import { fwN, setFwN } from './30_life.js';
 world.queued = 0;
-const queue = { t: 0, cd: 0, told: false };
+export const queue = { t: 0, cd: 0, told: false };
 const QUEUE_GIFTS = ['整理券（何の）', '「最後尾」の札', '並んだという事実', 'ぬるい水', '次の列の案内', '番号札 4,096番', '達成感（偽物）', '前の人の体温', 'なにも（でも満足）'];
-function updateQueue(dt) {
+export function updateQueue(dt) {
   if (queue.cd > 0) { queue.cd -= dt; return; }
   let near = null;
   if (!drive.car && !ufo.ride && !tank.ride && player.onGround && Math.hypot(player.vel.x, player.vel.z) < 1.2) {
@@ -17,7 +27,7 @@ function updateQueue(dt) {
     queue.t = 0; queue.cd = 14; queue.told = false; world.queued++;
     const g = pickNow(QUEUE_GIFTS);
     world.quiet = false; addChaos(450, `並びきった。もらったもの：${g}`); banner('順番がきました', `${g} を受け取った。列は、まだ続いている`);
-    fwN = Math.max(fwN, 3); chime();
+    setFwN(Math.max(fwN, 3)); chime();
   }
 }
 ACH.push(['qu1', '最後尾', '住人の行列に、最後まで並びきる', () => world.queued >= 1], ['qu2', '並ぶのが仕事', '行列に5回並びきる', () => world.queued >= 5]);

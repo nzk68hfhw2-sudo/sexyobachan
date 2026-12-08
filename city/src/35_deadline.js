@@ -1,10 +1,22 @@
 // =====================================================================
 // DEADLINE — a countdown that follows you. Shoot it to postpone it; at zero it gets delivered
 // =====================================================================
+import './34_combo.js'; // load order: the previous file first
+import * as THREE from 'three';
+import { $, camYaw, camera, chime, forRectsNear, player, scene, state, toast } from './main.js';
+import { blast, damage, debrisBurst, hurtList, pickNow, rr2, rumble, setShake, shake, world } from './10_destroy.js';
+import { drive } from './11_cars.js';
+import { say } from './12_npc.js';
+import { EVENTS, NEWS, addChaos, banner } from './13_chaos.js';
+import { ufo } from './18_ufo.js';
+import { ACH } from './21_ach.js';
+import { tank } from './29_tank.js';
+import { setFwN } from './30_life.js';
+import { denpaSay } from './32_voice.js';
 Object.assign(world, { dlKill: 0, dlDue: 0, dlGen: 0 });
 const DL_LINES = ['進捗どうですか', '今日中って言いましたよね', '仕様が変わりました', '「できました」以外は聞きたくない', '見積もりは気持ちで出しました', '納期は生き物です', 'あと少しです（こちらが）', '巻きでお願いします', '確認ですが、やってますよね'];
 const DL_POST = ['延期になりました（一時的に）', '関係各所と調整中です', 'リスケしました。怒ってます', '納期「いたい」', '納期が半歩さがりました'];
-const dl = { on: false, x: 0, y: 12, z: 0, hp: 0, max: 1, tm: 0, next: 150, dying: 0, flash: 0, talk: 2, lastS: -1, step: 0.8, sc: 2, dirty: false, redraw: 0, hudT: 0, m: null, face: null, cv: null, tex: null, bar: null };
+export const dl = { on: false, x: 0, y: 12, z: 0, hp: 0, max: 1, tm: 0, next: 150, dying: 0, flash: 0, talk: 2, lastS: -1, step: 0.8, sc: 2, dirty: false, redraw: 0, hudT: 0, m: null, face: null, cv: null, tex: null, bar: null };
 {
   dl.cv = document.createElement('canvas'); dl.cv.width = 384; dl.cv.height = 224;
   dl.tex = new THREE.CanvasTexture(dl.cv); dl.tex.colorSpace = THREE.SRGBColorSpace;
@@ -24,20 +36,20 @@ function drawDl() {
   g.fillStyle = '#5a1a22'; g.fillRect(40, 186, 304, 14); g.fillStyle = '#ff5a7a'; g.fillRect(40, 186, 304 * Math.max(0, dl.hp / dl.max), 14);
   dl.tex.needsUpdate = true;
 }
-function spawnDl() {
+export function spawnDl() {
   const a = camYaw + Math.PI + rr2(-0.7, 0.7); // from where you are looking, so you see it coming
   dl.x = player.pos.x + Math.sin(a) * 90; dl.z = player.pos.z + Math.cos(a) * 90; dl.y = player.pos.y + 8;
   dl.on = true; dl.dying = 0; dl.tm = 45; dl.max = dl.hp = 500 * Math.pow(1.35, world.dlGen); dl.step = 0.8; dl.lastS = -1; dl.talk = 2;
   dl.m.visible = true; dl.m.scale.setScalar(1); dl.m.rotation.set(0, 0, 0); dl.bar.style.display = 'block';
   banner('納期が来ます', '撃つと延期できます。0になると納品されます'); rumble(0.5);
 }
-function hurtDl(dmg) {
+export function hurtDl(dmg) {
   if (!dl.on || dl.dying) return;
   dl.hp -= dmg; dl.flash = 0.1; dl.dirty = true;
   if (dl.hp <= 0) {
     dl.dying = 0.001; world.dlKill++; world.dlGen++;
     const reward = Math.round(4000 * Math.pow(1.3, world.dlGen - 1));
-    addChaos(reward); chime(); rumble(0.8); shake = Math.max(shake, 1); fwN = 9;
+    addChaos(reward); chime(); rumble(0.8); setShake(Math.max(shake, 1)); setFwN(9);
     banner('納期、消滅', `自由です（次の納期が来るまで）　+${reward.toLocaleString()}`);
     debrisBurst(dl.x, dl.y, dl.z, 30, 8, 10);
   } else if (dl.hp < dl.max * dl.step) { // every fifth of its health: postponed, and it backs off
@@ -46,14 +58,14 @@ function hurtDl(dmg) {
     const line = pickNow(DL_POST); toast(`${line}　+7秒`); say(dl, line, 2.4);
   }
 }
-function hitDl(q, dmg) {
+export function hitDl(q, dmg) {
   if (!dl.on || dl.dying || Math.abs(q.y - dl.y) > 4.4 || Math.hypot(q.x - dl.x, q.z - dl.z) > 6.8) return false;
   hurtDl(Math.max(1, dmg) * 1.5); return true;
 }
 function deliverDl() {
   const px = player.pos.x, pz = player.pos.z;
   world.dlDue++; dl.on = false; dl.m.visible = false; dl.bar.style.display = 'none'; dl.next = 120 + Math.random() * 90;
-  banner('納品されました', 'おつかれさまでした（街が）'); rumble(1); shake = Math.max(shake, 1.4);
+  banner('納品されました', 'おつかれさまでした（街が）'); rumble(1); setShake(Math.max(shake, 1.4));
   world.quiet = true;
   forRectsNear(px, pz, (r) => { if (r.tower || r.dead) return; const cx = Math.max(r.x0, Math.min(px, r.x1)), cz = Math.max(r.z0, Math.min(pz, r.z1)); if (Math.hypot(px - cx, pz - cz) < 70) hurtList.push(r, 99999); });
   while (hurtList.length) { const dm = hurtList.pop(), r = hurtList.pop(); damage(r, dm); }
@@ -61,7 +73,7 @@ function deliverDl() {
   world.quiet = false;
   if (!drive.car && !ufo.ride && !tank.ride) { player.vy = 60; player.onGround = false; toast('あなたも納品されました（上空に）'); }
 }
-function updateDl(dt, t) {
+export function updateDl(dt, t) {
   if (state !== 'play') return;
   if (!dl.on) { dl.next -= dt; if (dl.next <= 0) spawnDl(); return; }
   const m = dl.m;

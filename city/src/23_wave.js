@@ -1,9 +1,20 @@
 // =====================================================================
 // TSUNAMI (conceptual) — a wall of water crosses the city. Jump to surf it.
 // =====================================================================
+import './22_hand.js'; // load order: the previous file first
+import * as THREE from 'three';
+import { CELL, HALF, N, ROAD, SIZE, blocks, camYaw, chime, player, scene, toast, whoosh } from './main.js';
+import { damage, hurtList, pickNow, rr2, rumble, setShake, shake, world } from './10_destroy.js';
+import { cars, drive } from './11_cars.js';
+import { npcs, say } from './12_npc.js';
+import { EVENTS, addChaos, banner } from './13_chaos.js';
+import { chairs } from './15_chairs.js';
+import { ufo } from './18_ufo.js';
+import { sausages } from './19_sausage.js';
+import { ACH } from './21_ach.js';
 Object.assign(world, { surfed: 0, washed: 0 });
 const WAVE_H = 55, WAVE_SP = 46;
-const wave = { on: false, axis: 0, dir: 1, w: 0, end: 0, id: 0, surf: 0, hitP: false, m: new THREE.Group() };
+export const wave = { on: false, axis: 0, dir: 1, w: 0, end: 0, id: 0, surf: 0, hitP: false, m: new THREE.Group() };
 {
   const L = SIZE + 500;
   const body = new THREE.Mesh(new THREE.BoxGeometry(14, WAVE_H, L), new THREE.MeshStandardMaterial({ color: 0x2a8cff, transparent: true, opacity: 0.74, roughness: 0.15, metalness: 0.2, emissive: 0x1050b0, emissiveIntensity: 0.9 }));
@@ -13,7 +24,7 @@ const wave = { on: false, axis: 0, dir: 1, w: 0, end: 0, id: 0, surf: 0, hitP: f
   const lip = new THREE.Mesh(new THREE.BoxGeometry(8, 3, L), new THREE.MeshBasicMaterial({ color: 0xffffff })); lip.position.set(-9, WAVE_H - 3, 0); // curls forward
   wave.m.add(body, foam, lip); wave.m.visible = false; scene.add(wave.m);
 }
-function startWave() {
+export function startWave() {
   if (wave.on) return;
   const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
   wave.axis = Math.abs(fx) > Math.abs(fz) ? 0 : 1;
@@ -24,7 +35,7 @@ function startWave() {
   wave.m.visible = true; wave.m.rotation.y = (wave.axis === 0 ? 0 : -Math.PI / 2) + (wave.dir > 0 ? Math.PI : 0);
   rumble(0.7);
 }
-function updateWave(dt, t) {
+export function updateWave(dt, t) {
   if (!wave.on) return;
   const ax = wave.axis, w0 = wave.w; wave.w += wave.dir * WAVE_SP * dt; const w1 = wave.w;
   const lo = Math.min(w0, w1) - 6, hi = Math.max(w0, w1) + 6;
@@ -50,7 +61,7 @@ function updateWave(dt, t) {
   // the player
   const pc = ax === 0 ? player.pos.x : player.pos.z;
   if (!wave.hitP && pc > lo && pc < hi) {
-    wave.hitP = true; whoosh(); rumble(0.8); shake = Math.max(shake, 0.9); world.quiet = true; addChaos(1500); world.quiet = false;
+    wave.hitP = true; whoosh(); rumble(0.8); setShake(Math.max(shake, 0.9)); world.quiet = true; addChaos(1500); world.quiet = false;
     if (ufo.ride) toast(ufo.y > WAVE_H ? 'UFOから津波を見下ろした（優越感）' : 'UFOごと洗われた');
     else if (drive.car) { drive.vy = 15; toast('車ごと流された（洗車無料）'); world.washed++; }
     else if (!player.onGround && player.pos.y < WAVE_H + 8) { wave.surf = 3.6; world.surfed++; addChaos(2000); banner('波に乗った', 'サーフィン協会が困惑しています　+2,000'); chime(); }

@@ -1,8 +1,16 @@
 // =====================================================================
 // BOSS — the Mayor (a building that insists it is not a building)
 // =====================================================================
+import './16_weapons2.js'; // load order: the previous file first
+import * as THREE from 'three';
+import { $, MATS, chime, player, scene, snapToRoad, spark, state } from './main.js';
+import { _dp, blast, damage, debrisBurst, pickNow, rectAt, rr2, rumble, setShake, shake } from './10_destroy.js';
+import { drive } from './11_cars.js';
+import { say } from './12_npc.js';
+import { addChaos, banner, carRain } from './13_chaos.js';
+import { holes } from './16_weapons2.js';
 const MAYOR_LINES = ['わたしはビルではない。市長だ。ビルだが', '市民のみなさん、落ち着いて崩壊してください', '増税します（物理）', '公約：全部こわす。全部なおす。全部こわす', '遺憾の意（ストンプ）', 'この街はわたしだ。つまりわたしは渋滞だ', '記者会見をひらきます（足で）', '撃つな。固定資産だぞ', '窓からあなたを見ています。全部の窓から'];
-const boss = { on: false, x: 0, y: 0, z: 0, yaw: 0, hp: 0, max: 0, gen: 0, t: 55, stompT: 3, crushT: 0, talkT: 2, flash: 0, dying: 0, ph: 0, sc: 27, ty: 0, st: 0, grp: null };
+export const boss = { on: false, x: 0, y: 0, z: 0, yaw: 0, hp: 0, max: 0, gen: 0, t: 55, stompT: 3, crushT: 0, talkT: 2, flash: 0, dying: 0, ph: 0, sc: 27, ty: 0, st: 0, grp: null };
 function buildBoss() {
   const g = new THREE.Group();
   const bm = MATS.office.clone(); bm.vertexColors = false; bm.color.setHex(0xffe9d8);
@@ -23,30 +31,30 @@ function buildBoss() {
   const tie = new THREE.Mesh(new THREE.BoxGeometry(2.2, 9, 0.4), red); tie.position.set(0, 30, 7.1); g.add(tie);
   boss.body = body; boss.bm = bm; boss.grp = g; g.visible = false; scene.add(g);
 }
-function spawnBoss() {
+export function spawnBoss() {
   if (!boss.grp) buildBoss();
   const a = Math.random() * 6.283;
   const [x, z] = snapToRoad(player.pos.x + Math.cos(a) * 150, player.pos.z + Math.sin(a) * 150);
   boss.x = x; boss.z = z; boss.y = 0; boss.gen++; boss.max = boss.hp = 500 * Math.pow(1.45, boss.gen - 1); boss.on = true; boss.dying = 0;
   boss.grp.visible = true; boss.grp.rotation.set(0, 0, 0); boss.grp.position.set(x, 0, z);
-  banner(`第${boss.gen}代市長、出勤`, 'ビルに擬態しています（バレています）'); rumble(0.8); shake = Math.max(shake, 0.5);
+  banner(`第${boss.gen}代市長、出勤`, 'ビルに擬態しています（バレています）'); rumble(0.8); setShake(Math.max(shake, 0.5));
   $('bossBar').style.display = 'block';
 }
-function hitBoss(q, dmg) {
+export function hitBoss(q, dmg) {
   if (!boss.on || boss.dying || Math.abs(q.x - boss.x) > 8 || Math.abs(q.z - boss.z) > 8 || q.y > 62) return false;
   hurtBoss(Math.max(1, dmg)); return true;
 }
-function hurtBoss(d) {
+export function hurtBoss(d) {
   if (!boss.on || boss.dying) return;
   boss.hp -= d; boss.flash = 0.12;
   if (boss.hp <= 0) {
     boss.dying = 0.001; const reward = Math.round(6000 * Math.pow(1.3, boss.gen - 1));
     addChaos(reward); banner(`第${boss.gen}代市長、辞任（爆発）`, `+${reward.toLocaleString()}　祝賀の車が降ります`);
-    debrisBurst(boss.x, 4, boss.z, 40, 9, 50); rumble(1); shake = 1.6; carRain(12); chime();
+    debrisBurst(boss.x, 4, boss.z, 40, 9, 50); rumble(1); setShake(1.6); carRain(12); chime();
   }
 }
 let bossHudT = 0;
-function updateBoss(dt, t) {
+export function updateBoss(dt, t) {
   if (state !== 'play') return;
   if (!boss.on) { boss.t -= dt; if (boss.t <= 0) spawnBoss(); return; }
   const g = boss.grp, px = player.pos.x, pz = player.pos.z;
@@ -66,13 +74,13 @@ function updateBoss(dt, t) {
   if (boss.crushT <= 0) { boss.crushT = 0.45; const r = rectAt(boss.x, 3, boss.z, 7); if (r && !r.tower) damage(r, 90); blast(boss.x, 1, boss.z, 9, 0, true); }
   boss.stompT -= dt;
   if (d < 34 && boss.stompT <= 0) {
-    boss.stompT = 4.2; blast(boss.x, 1, boss.z, 28, 0); shake = Math.max(shake, 0.9); spark(_dp.set(boss.x, 1, boss.z), 20, 0xfff0c0, 0.5);
+    boss.stompT = 4.2; blast(boss.x, 1, boss.z, 28, 0); setShake(Math.max(shake, 0.9)); spark(_dp.set(boss.x, 1, boss.z), 20, 0xfff0c0, 0.5);
     if (!drive.car) { player.vy = 14; player.onGround = false; player.vel.x += dx / (d || 1) * 12; player.vel.z += dz / (d || 1) * 12; }
     say(boss, pickNow(MAYOR_LINES), 3);
   }
   boss.talkT -= dt; if (boss.talkT <= 0 && d < 140) { boss.talkT = 5 + Math.random() * 4; say(boss, pickNow(MAYOR_LINES), 3.2); }
   // rammed by the player's car
-  if (drive.car && d < 10 && Math.abs(drive.v) > 8) { hurtBoss(Math.abs(drive.v) * 1.6); drive.v *= -0.5; shake = Math.max(shake, 0.6); rumble(0.4); }
+  if (drive.car && d < 10 && Math.abs(drive.v) > 8) { hurtBoss(Math.abs(drive.v) * 1.6); drive.v *= -0.5; setShake(Math.max(shake, 0.6)); rumble(0.4); }
   for (const h of holes) if (h.t > 0 && Math.hypot(h.p.x - boss.x, h.p.z - boss.z) < 36) hurtBoss(40 * dt);
   const sw = Math.sin(boss.ph);
   boss.legL.rotation.x = sw * 0.6; boss.legR.rotation.x = -sw * 0.6; boss.armL.rotation.x = -sw * 0.5; boss.armR.rotation.x = sw * 0.5;

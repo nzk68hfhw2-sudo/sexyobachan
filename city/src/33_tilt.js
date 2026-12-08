@@ -1,11 +1,22 @@
 // =====================================================================
 // TILT — the ground is at an angle now. Everyone slides and the camera agrees
 // =====================================================================
+import './32_voice.js'; // load order: the previous file first
+import { HALF, camYaw, player, pushOut, state } from './main.js';
+import { pickNow, rr2, rumble, world } from './10_destroy.js';
+import { _cp, drive } from './11_cars.js';
+import { NPC_N, flingNpc, npcs, say } from './12_npc.js';
+import { EVENTS, NEWS } from './13_chaos.js';
+import { chairs, flingChair } from './15_chairs.js';
+import { ufo } from './18_ufo.js';
+import { flingSausage, sausages } from './19_sausage.js';
+import { ACH } from './21_ach.js';
+import { tank } from './29_tank.js';
 world.slid = 0;
 const TILT_LINES = ['地面が斜めです', 'すべる。全員すべる', '右に寄ってます（全員）', '水平という概念が辞任しました', '靴の裏が信用できない', '坂道発進の練習です', 'あ、あ、あ、あ（すべっている）', '街が首をかしげています'];
-const tilt = { t: 0, k: 0, dx: 1, dz: 0, slip: 0, say: 1, roll: 0 };
-function startTilt(sec) { const a = Math.random() * 6.283; tilt.dx = Math.sin(a); tilt.dz = Math.cos(a); tilt.t = Math.max(tilt.t, sec); }
-function updateTilt(dt) {
+export const tilt = { t: 0, k: 0, dx: 1, dz: 0, slip: 0, say: 1, roll: 0 };
+export function startTilt(sec) { const a = Math.random() * 6.283; tilt.dx = Math.sin(a); tilt.dz = Math.cos(a); tilt.t = Math.max(tilt.t, sec); }
+export function updateTilt(dt) {
   tilt.t -= dt;
   tilt.k += ((tilt.t > 0 ? 1 : 0) - tilt.k) * Math.min(1, dt * 1.6);
   if (tilt.k < 0.01) { tilt.roll = 0; return; }

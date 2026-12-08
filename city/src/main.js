@@ -1,11 +1,24 @@
 // GRAND CITY — open-world city runner (three.js)
+import { applyShake, blast, damage, rectAt, world } from './10_destroy.js';
+import { _o, drive, driveCar, playerVsCars, toggleCar, updateCars } from './11_cars.js';
+import { hitEntities } from './12_npc.js';
+import { addChaos, updateChaos } from './13_chaos.js';
+import { aimTarget } from './14_missions.js';
+import { flyUfo, ufo } from './18_ufo.js';
+import { rideH, sgRide } from './19_sausage.js';
+import { giantS, starPower } from './26_giant.js';
+import { driveTank, tank } from './29_tank.js';
+import { tilt } from './33_tilt.js';
+import { kiaiStep } from './36_fly.js';
+import { perk } from './43_shop.js';
+import { bridge } from './98_bridge.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-const $ = (id) => document.getElementById(id);
-const isTouch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
-const V3 = THREE.Vector3;
+export const $ = (id) => document.getElementById(id);
+export const isTouch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
+export const V3 = THREE.Vector3;
 
 window.addEventListener('error', (e) => {
   const d = document.createElement('div'); d.id = 'err';
@@ -26,7 +39,7 @@ const TRACKS = { title: mkTrack('assets/title.mp3', 0.9), game: mkTrack('assets/
 let curTrack = 'title';
 let bgm = TRACKS.title;
 let bgmOn = true;
-let actx = null;
+export let actx = null;
 function ensureCtx() {
   try {
     if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); }
@@ -54,7 +67,7 @@ document.addEventListener('visibilitychange', () => {
 });
 try { const p = bgm.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* autoplay attempt */ }
 
-function chime() {
+export function chime() {
   if (!actx) return;
   const t = actx.currentTime;
   [988, 1319, 1976].forEach((f, i) => {
@@ -67,7 +80,7 @@ function chime() {
     o.connect(g); g.connect(actx.destination); o.start(s); o.stop(s + 0.45);
   });
 }
-function whoosh() {
+export function whoosh() {
   if (!actx) return;
   const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
   o.type = 'sine'; o.frequency.setValueAtTime(200, t); o.frequency.exponentialRampToValueAtTime(1400, t + 0.35);
@@ -78,7 +91,7 @@ function whoosh() {
 // =====================================================================
 // RENDERER / SCENE
 // =====================================================================
-const renderer = new THREE.WebGLRenderer({ antialias: !isTouch, powerPreference: 'high-performance' });
+export const renderer = new THREE.WebGLRenderer({ antialias: !isTouch, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
@@ -87,10 +100,10 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.25;
 $('app').appendChild(renderer.domElement);
 
-const scene = new THREE.Scene();
+export const scene = new THREE.Scene();
 const HORIZON = new THREE.Color(0xf0a07e);
 scene.fog = new THREE.FogExp2(HORIZON.getHex(), 0.00085);
-const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 4000);
+export const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 4000);
 
 // sky dome
 {
@@ -110,7 +123,7 @@ const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerH
   scene.userData.sky = sky;
 }
 scene.add(new THREE.HemisphereLight(0xa9b8ee, 0x5a4540, 1.7));
-const sun = new THREE.DirectionalLight(0xffb98a, 2.6);
+export const sun = new THREE.DirectionalLight(0xffb98a, 2.6);
 const SUN_DIR = new V3(-0.7, 0.42, -0.58).normalize();
 sun.castShadow = true;
 sun.shadow.mapSize.set(isTouch ? 1024 : 2048, isTouch ? 1024 : 2048);
@@ -122,18 +135,18 @@ scene.add(sun, sun.target);
 // RNG
 // =====================================================================
 let seed = 20261207;
-function rand() { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
-const pick = (a) => a[Math.floor(rand() * a.length)];
-const rr = (a, b) => a + (b - a) * rand();
+export function rand() { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+export const pick = (a) => a[Math.floor(rand() * a.length)];
+export const rr = (a, b) => a + (b - a) * rand();
 
 // =====================================================================
 // CITY LAYOUT
 // =====================================================================
-const N = 21, BLOCK = 70, ROAD = 18, CELL = BLOCK + ROAD, SIZE = N * CELL + ROAD, HALF = SIZE / 2, C = (N - 1) / 2;
-const CURB = 0.25;
-const blockMin = (i) => -HALF + ROAD + i * CELL;
-const roadCenter = (k) => -HALF + ROAD / 2 + k * CELL;
-const blocks = [];
+export const N = 21, BLOCK = 70, ROAD = 18, CELL = BLOCK + ROAD, SIZE = N * CELL + ROAD, HALF = SIZE / 2, C = (N - 1) / 2;
+export const CURB = 0.25;
+export const blockMin = (i) => -HALF + ROAD + i * CELL;
+export const roadCenter = (k) => -HALF + ROAD / 2 + k * CELL;
+export const blocks = [];
 const KIND_NAME = { plaza: 'セントラルプラザ', down: 'ダウンタウン', mid: 'ミッドタウン', res: '住宅街', harbor: 'ハーバー地区', park: '公園' };
 for (let i = 0; i < N; i++) {
   blocks.push([]);
@@ -194,7 +207,7 @@ function facade(type) {
   return { map: mk(cv), emi: mk(ev) };
 }
 const FTYPES = ['glass', 'office', 'brick', 'ware'];
-const MATS = {};
+export const MATS = {};
 for (const t of FTYPES) {
   const f = facade(t);
   MATS[t] = new THREE.MeshStandardMaterial({
@@ -235,7 +248,7 @@ class Acc {
     return g;
   }
 }
-const col = (h) => new THREE.Color(h);
+export const col = (h) => new THREE.Color(h);
 
 // chunked accumulators for culling
 const CH = 4, NCH = Math.ceil(N / CH);
@@ -329,7 +342,7 @@ for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
 }
 
 // landmark tower in the plaza
-const towerGroup = new THREE.Group();
+export const towerGroup = new THREE.Group();
 {
   const pb = blocks[C][C];
   const mat = new THREE.MeshStandardMaterial({ color: 0xf4eee8, roughness: 0.5, metalness: 0.05, emissive: 0x3a2a30 });
@@ -355,7 +368,7 @@ const towerGroup = new THREE.Group();
 }
 
 // build chunk meshes
-const cityMeshes = [];
+export const cityMeshes = [];
 for (const ch of chunks) for (const t of FTYPES) {
   const a = ch[t]; if (!a.p.length) continue;
   const m = new THREE.Mesh(a.geometry(), MATS[t]);
@@ -430,8 +443,9 @@ for (const ch of chunks) for (const t of FTYPES) {
 // =====================================================================
 // STARS (collectibles)
 // =====================================================================
-const stars = [];
-let starMesh, starGot = 0;
+export const stars = [];
+export let starMesh, starGot = 0;
+export function setStarGot(v) { return (starGot = v); } // starGot is assigned from other files
 {
   for (let k = 0; k < 40; k++) {
     let x, z;
@@ -460,14 +474,14 @@ function updateStars(t) {
   _o.scale.setScalar(1); // shared helper: cars reuse it next frame
   starMesh.instanceMatrix.needsUpdate = true;
 }
-function updateStarHud() { $('stars').textContent = `★ ${starGot}`; }
+export function updateStarHud() { $('stars').textContent = `★ ${starGot}`; }
 let toastT = 0;
-function toast(m) { const e = $('toast'); e.textContent = m; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 1800); }
+export function toast(m) { const e = $('toast'); e.textContent = m; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 1800); }
 
 // =====================================================================
 // COLLISION
 // =====================================================================
-function forRectsNear(x, z, fn) {
+export function forRectsNear(x, z, fn) {
   const lx = x + HALF - ROAD, lz = z + HALF - ROAD;
   const i0 = Math.floor(lx / CELL), j0 = Math.floor(lz / CELL);
   for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) {
@@ -476,7 +490,7 @@ function forRectsNear(x, z, fn) {
     for (let k = 0; k < rs.length; k++) fn(rs[k]);
   }
 }
-function pushOut(p, rad) {
+export function pushOut(p, rad) {
   forRectsNear(p.x, p.z, (r) => {
     if (p.y > r.h - 0.3) return; // on or above the roof
     let x0 = r.x0, x1 = r.x1, z0 = r.z0, z1 = r.z1;
@@ -491,7 +505,7 @@ function pushOut(p, rad) {
     }
   });
 }
-function solidAt(x, y, z, pad) {
+export function solidAt(x, y, z, pad) {
   let hit = false;
   const lx = x + HALF - ROAD, lz = z + HALF - ROAD;
   const i = Math.floor(lx / CELL), j = Math.floor(lz / CELL);
@@ -502,7 +516,7 @@ function solidAt(x, y, z, pad) {
 }
 // the highest roof (or setback ledge) under x,z that is not above y0 — where something falling from y0 lands. -1: none
 let roofHit = null;
-function roofUnder(x, z, y0) {
+export function roofUnder(x, z, y0) {
   roofHit = null;
   const i = Math.floor((x + HALF - ROAD) / CELL), j = Math.floor((z + HALF - ROAD) / CELL);
   if (i < 0 || j < 0 || i >= N || j >= N) return -1;
@@ -514,13 +528,13 @@ function roofUnder(x, z, y0) {
   }
   return best;
 }
-function groundY(x, z) {
+export function groundY(x, z) {
   const q = blockAt(x, z);
   if (!q || !q.inside) return 0;
   if ((q.b.kind === 'park') && q.fx > 4 && q.fx < BLOCK - 4 && q.fz > 4 && q.fz < BLOCK - 4) return CURB + 0.06;
   return CURB;
 }
-function snapToRoad(x, z) {
+export function snapToRoad(x, z) {
   x = Math.max(-HALF + 3, Math.min(HALF - 3, x)); z = Math.max(-HALF + 3, Math.min(HALF - 3, z));
   const kx = Math.round((x + HALF - ROAD / 2) / CELL), kz = Math.round((z + HALF - ROAD / 2) / CELL);
   const rx = roadCenter(kx), rz = roadCenter(kz);
@@ -531,7 +545,7 @@ function snapToRoad(x, z) {
 // =====================================================================
 // PLAYER: load GLB, auto-rig it, procedural run animation
 // =====================================================================
-const player = { seated: false, seatMesh: null, pos: new V3(0, CURB, 26), vel: new V3(), vy: 0, onGround: true, facing: 0, phase: 0, amp: 0, rig: null, group: new THREE.Group() };
+export const player = { seated: false, seatMesh: null, pos: new V3(0, CURB, 26), vel: new V3(), vy: 0, onGround: true, facing: 0, phase: 0, amp: 0, rig: null, group: new THREE.Group() };
 scene.add(player.group);
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -666,7 +680,7 @@ function animatePlayer(dt, speed, airborne, t) {
 // =====================================================================
 // LOADING
 // =====================================================================
-let loaded = false, gateDone = false, state = 'gate';
+export let loaded = false, gateDone = false, state = 'gate';
 function setProgress(f) { const p = Math.round(f * 100); $('loadBar').style.width = p + '%'; $('loadTxt').textContent = p >= 100 ? '準備OK！' : `読み込み中… ${p}%`; }
 setProgress(0.05);
 function loadB64(url, ok, fail) {
@@ -747,8 +761,10 @@ $('startBtn').addEventListener('click', () => {
 // =====================================================================
 // INPUT
 // =====================================================================
-const keys = {};
-let camYaw = 0, camPitch = 0.28, camDist = 7, camDistCur = 7;
+export const keys = {};
+export let camYaw = 0, camPitch = 0.28, camDist = 7, camDistCur = 7;
+export function setCamYaw(v) { return (camYaw = v); } // camYaw is assigned from other files
+export function setCamPitch(v) { return (camPitch = v); } // camPitch is assigned from other files
 window.addEventListener('keydown', (e) => {
   if (e.target && e.target.tagName === 'INPUT') return;
   keys[e.code] = true;
@@ -761,9 +777,10 @@ window.addEventListener('keydown', (e) => {
 });
 window.addEventListener('keyup', (e) => { keys[e.code] = false; if (e.code === 'KeyF' || e.code === 'KeyG') weapon.firing = false; });
 window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
-let jumpReq = false, dashTouch = false;
+export let jumpReq = false, dashTouch = false;
+export function setJumpReq(v) { return (jumpReq = v); } // jumpReq is assigned from other files
 const joy = { id: null, x: 0, y: 0, cx: 0, cy: 0 };
-const look = { id: null, x: 0, y: 0 };
+export const look = { id: null, x: 0, y: 0 };
 const cvs = renderer.domElement;
 cvs.addEventListener('contextmenu', (e) => e.preventDefault());
 cvs.addEventListener('pointerdown', (e) => {
@@ -810,8 +827,8 @@ setInterval(() => { $('sound').classList.toggle('hide', !(gateDone && bgmOn && b
 // =====================================================================
 // MAP (minimap + big map with warp)
 // =====================================================================
-const MAPS = 1024, mapK = MAPS / SIZE;
-const mapCanvas = document.createElement('canvas'); mapCanvas.width = mapCanvas.height = MAPS;
+export const MAPS = 1024, mapK = MAPS / SIZE;
+export const mapCanvas = document.createElement('canvas'); mapCanvas.width = mapCanvas.height = MAPS;
 {
   const g = mapCanvas.getContext('2d');
   g.fillStyle = '#3b3d45'; g.fillRect(0, 0, MAPS, MAPS);
@@ -829,7 +846,7 @@ const mapCanvas = document.createElement('canvas'); mapCanvas.width = mapCanvas.
   g.fillStyle = '#ff3344'; g.beginPath(); g.arc(mx(0), mx(0), 7, 0, 7); g.fill();
 }
 const mini = $('mini'), mg = mini.getContext('2d');
-const miniMarks = []; // { x, z, c, on } — drawn as diamonds, pinned to the rim when out of range
+export const miniMarks = []; // { x, z, c, on } — drawn as diamonds, pinned to the rim when out of range
 function drawMini() {
   const W = mini.width, view = 300 * 1.6;
   const cx = (player.pos.x + HALF) * mapK, cz = (player.pos.z + HALF) * mapK;
@@ -888,7 +905,7 @@ big.addEventListener('click', (e) => {
 // =====================================================================
 // WEAPONS — 10 guns, all available from the start, infinite ammo
 // =====================================================================
-const GUNS = [
+export const GUNS = [
   { n: 'ピストル', rate: 0.2, auto: false, speed: 160, spread: 0.004, pel: 1, snd: [900, 0.12, 0.5], c: 0xffe27a, parts: [[.05, .07, .26, 0, .05, .1, 0], [.05, .13, .06, 0, -.04, .0, 1], [.035, .035, .1, 0, .03, .27, 0]], muz: .33 },
   { n: 'リボルバー', rate: 0.42, auto: false, speed: 170, spread: 0.003, pel: 1, snd: [500, 0.2, 0.9], c: 0xffd070, parts: [[.045, .06, .3, 0, .06, .12, 2], [.06, .07, .08, 0, .05, .06, 1], [.05, .14, .06, 0, -.04, .0, 1], [.03, .03, .16, 0, .05, .36, 2]], muz: .46 },
   { n: 'サブマシンガン', rate: 0.055, auto: true, speed: 150, spread: 0.03, pel: 1, snd: [1400, 0.07, 0.35], c: 0xffe27a, parts: [[.06, .1, .34, 0, .05, .12, 0], [.04, .2, .05, 0, -.12, .1, 1], [.05, .12, .06, 0, -.04, -.02, 1], [.03, .03, .14, 0, .06, .35, 2]], muz: .44 },
@@ -900,7 +917,7 @@ const GUNS = [
   { n: 'レーザーガン', rate: 0.13, auto: true, speed: 260, spread: 0.004, pel: 1, laser: true, snd: [1800, 0.15, 0.0], c: 0x40e8ff, parts: [[.06, .09, .4, 0, .05, .15, 3], [.04, .04, .22, 0, .05, .42, 4], [.05, .12, .06, 0, -.04, .0, 1]], muz: .55 },
   { n: 'プラズマキャノン', rate: 0.55, auto: false, speed: 80, spread: 0.01, pel: 1, plasma: true, snd: [260, 0.3, 0.0], c: 0xb050ff, parts: [[.1, .1, .5, 0, .06, .15, 3], [.14, .14, .12, 0, .06, .5, 4], [.05, .12, .06, 0, -.05, .0, 1]], muz: .62 },
 ];
-const GCOL = [new THREE.MeshStandardMaterial({ color: 0x2a2d34, roughness: 0.45, metalness: 0.7 }), new THREE.MeshStandardMaterial({ color: 0x5a3b26, roughness: 0.8 }), new THREE.MeshStandardMaterial({ color: 0x8e949e, roughness: 0.3, metalness: 0.9 }), new THREE.MeshStandardMaterial({ color: 0x3a3f4d, roughness: 0.3, metalness: 0.6 }), new THREE.MeshBasicMaterial({ color: 0x9ff8ff })];
+export const GCOL = [new THREE.MeshStandardMaterial({ color: 0x2a2d34, roughness: 0.45, metalness: 0.7 }), new THREE.MeshStandardMaterial({ color: 0x5a3b26, roughness: 0.8 }), new THREE.MeshStandardMaterial({ color: 0x8e949e, roughness: 0.3, metalness: 0.9 }), new THREE.MeshStandardMaterial({ color: 0x3a3f4d, roughness: 0.3, metalness: 0.6 }), new THREE.MeshBasicMaterial({ color: 0x9ff8ff })];
 GUNS.forEach((g) => {
   const grp = new THREE.Group();
   for (const [sx, sy, sz, x, y, z, ci] of g.parts) {
@@ -912,13 +929,14 @@ GUNS.forEach((g) => {
 });
 [2, 5, 1.2, 2.2, 1.6, 16, 1.4, 70, 2.6, 28].forEach((d, k) => { GUNS[k].dmg = d; });
 GUNS[7].splash = 11; GUNS[9].splash = 6;
-const weapon = { i: 0, cd: 0, kick: 0, firing: false, holder: new THREE.Group() };
+export const weapon = { i: 0, cd: 0, kick: 0, firing: false, holder: new THREE.Group() };
 player.group.add(weapon.holder);
 weapon.holder.position.set(0.28, 1.02, 0.32);
-const flash = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+export const flash = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
 flash.visible = false; scene.add(flash);
-let flashT = 0;
-function equip(k) {
+export let flashT = 0;
+export function setFlashT(v) { return (flashT = v); } // flashT is assigned from other files
+export function equip(k) {
   k = (k + GUNS.length) % GUNS.length;
   weapon.holder.remove(...weapon.holder.children);
   weapon.i = k; weapon.holder.add(GUNS[k].mesh); weapon.cd = 0.15;
@@ -935,14 +953,15 @@ function buildWeaponBar() {
   });
 }
 // projectiles + impact sparks
-const PJ = [], SP = [];
+export const PJ = [], SP = [];
 const pjGeo = new THREE.BoxGeometry(1, 1, 1), spGeo = new THREE.IcosahedronGeometry(1, 0);
 function mkMat(c) { return new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }); }
 for (let k = 0; k < 90; k++) { const m = new THREE.Mesh(pjGeo, mkMat(0xffe27a)); m.visible = false; scene.add(m); PJ.push({ m, v: new V3(), life: 0, type: '' }); }
 for (let k = 0; k < 40; k++) { const m = new THREE.Mesh(spGeo, mkMat(0xffc860)); m.visible = false; scene.add(m); SP.push({ m, life: 0, max: 0.3, r: 1 }); }
-function spark(p, r, c, life) { const s = SP.find((x) => x.life <= 0); if (!s) return; s.m.position.copy(p); s.m.material.color.setHex(c); s.life = s.max = life || 0.25; s.r = r; s.m.visible = true; }
-let noiseBuf = null;
-function gunSound(g) {
+export function spark(p, r, c, life) { const s = SP.find((x) => x.life <= 0); if (!s) return; s.m.position.copy(p); s.m.material.color.setHex(c); s.life = s.max = life || 0.25; s.r = r; s.m.visible = true; }
+export let noiseBuf = null;
+export function setNoiseBuf(v) { return (noiseBuf = v); } // noiseBuf is assigned from other files
+export function gunSound(g) {
   if (!actx) return;
   const t = actx.currentTime, [f, d, nz] = g.snd;
   if (!noiseBuf) { noiseBuf = actx.createBuffer(1, actx.sampleRate * 0.6, actx.sampleRate); const a = noiseBuf.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
@@ -1008,11 +1027,11 @@ function updateWeapons(dt) {
 // =====================================================================
 // LOOP
 // =====================================================================
-const clock = new THREE.Clock();
+export const clock = new THREE.Clock();
 const curLook = new V3(0, 1.5, 26);
 const tmp = new V3(), tmp2 = new V3();
 let hudT = 0;
-function step() {
+export function step() {
   if (bridge.paused) { clock.elapsedTime -= clock.getDelta(); renderer.render(scene, camera); requestAnimationFrame(step); return; } // paused: the picture stays, time does not move
   const dt = Math.min(0.05, clock.getDelta());
   bridge.simSec += dt; // simulated seconds: slower than real time when the frame rate drops under 20

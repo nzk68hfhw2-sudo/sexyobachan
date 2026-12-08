@@ -1,10 +1,20 @@
 // =====================================================================
 // THE DIRECTOR — a building-sized chair person who hops across the skyline and sits on things
 // =====================================================================
+import './36_fly.js'; // load order: the previous file first
+import * as THREE from 'three';
+import { $, camPitch, camYaw, chime, forRectsNear, groundY, look, player, scene, setCamPitch, state, toast, whoosh } from './main.js';
+import { blast, damage, debrisBurst, pickNow, rr2, rumble, setShake, shake, world } from './10_destroy.js';
+import { say } from './12_npc.js';
+import { EVENTS, NEWS, addChaos, banner } from './13_chaos.js';
+import { chairMesh } from './15_chairs.js';
+import { ACH } from './21_ach.js';
+import { setFwN } from './30_life.js';
+import { denpaSay } from './32_voice.js';
 Object.assign(world, { bigKill: 0, bigSat: 0, bigGen: 0 });
 const BIG_LINES = ['着席します', 'ここ、空いてますか', 'ビルは座布団', '失礼して（全壊）', '座り心地：鉄筋', '立ったら負けだと思っている（規模が違う）', '次の席に移ります', '部長です。座ります'];
 const BIG_S = 15, BIG_G = 38;
-const bucho = { on: false, m: null, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, st: 0, t: 0, T: 0, tx: 0, ty: 0, tz: 0, tr: null, hp: 0, max: 1, life: 0, next: 240, dying: 0, flash: 0, sat: 0, yaw: 0, sc: 5, hudT: 0, bar: null, look: 0, cp: 0 };
+export const bucho = { on: false, m: null, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, st: 0, t: 0, T: 0, tx: 0, ty: 0, tz: 0, tr: null, hp: 0, max: 1, life: 0, next: 240, dying: 0, flash: 0, sat: 0, yaw: 0, sc: 5, hudT: 0, bar: null, look: 0, cp: 0 };
 { bucho.bar = document.createElement('div'); bucho.bar.id = 'bigBar'; ($('dlBar') || $('bossBar')).after(bucho.bar); }
 function bigTarget() { // a standing building near the player, preferably where the camera is looking
   const px = player.pos.x, pz = player.pos.z, fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), front = [], any = [];
@@ -23,7 +33,7 @@ function bigJump(tx, ty, tz, r) {
   bucho.vx = dx / T; bucho.vz = dz / T; bucho.vy = (ty - bucho.y) / T + 0.5 * BIG_G * T; bucho.yaw = Math.atan2(dx, dz);
   whoosh();
 }
-function spawnBig() {
+export function spawnBig() {
   if (!chairMesh) return false;
   if (!bucho.m) { bucho.m = new THREE.Mesh(chairMesh.geometry, chairMesh.material); bucho.m.rotation.order = 'YXZ'; bucho.m.castShadow = true; bucho.m.frustumCulled = false; scene.add(bucho.m); }
   const a = camYaw + Math.PI + rr2(-0.5, 0.5);
@@ -33,17 +43,17 @@ function spawnBig() {
   banner('部長が着席します', 'ビルに座ります。座られたビルは、なくなります'); rumble(0.6);
   return true;
 }
-function hurtBig(dmg) {
+export function hurtBig(dmg) {
   if (!bucho.on || bucho.dying) return;
   bucho.hp -= dmg; bucho.flash = 0.1;
   if (bucho.hp > 0) return;
   bucho.dying = 0.001; world.bigKill++; world.bigGen++;
   const reward = Math.round(5000 * Math.pow(1.3, world.bigGen - 1));
-  addChaos(reward); chime(); rumble(0.9); shake = Math.max(shake, 1.1); fwN = 9;
+  addChaos(reward); chime(); rumble(0.9); setShake(Math.max(shake, 1.1)); setFwN(9);
   banner('部長、離席', `席は空きました（街も）　+${reward.toLocaleString()}`);
   debrisBurst(bucho.x, bucho.y + 10, bucho.z, 30, 10, 12);
 }
-function hitBig(q, dmg) {
+export function hitBig(q, dmg) {
   if (!bucho.on || bucho.dying) return false;
   const cy = bucho.y + 0.95 * BIG_S * 0.82;
   if (Math.abs(q.y - cy) > 0.85 * BIG_S || Math.hypot(q.x - bucho.x, q.z - bucho.z) > 0.6 * BIG_S) return false;
@@ -51,11 +61,11 @@ function hitBig(q, dmg) {
 }
 function bigLand() { // on a roof: the building does not survive the meeting
   const r = bucho.tr; bucho.x = bucho.tx; bucho.z = bucho.tz; bucho.y = bucho.ty; bucho.vx = bucho.vz = 0; bucho.vy = 0;
-  rumble(0.8); shake = Math.max(shake, 0.7);
+  rumble(0.8); setShake(Math.max(shake, 0.7));
   if (r && !r.dead) { world.quiet = true; damage(r, 99999); world.quiet = false; bucho.sat++; world.bigSat++; say(bucho, pickNow(BIG_LINES), 2.6); if (Math.random() < 0.4) denpaSay(pickNow(BIG_LINES)); }
   bucho.st = 2; // and down it goes with the rubble
 }
-function updateBig(dt, t) {
+export function updateBig(dt, t) {
   if (state !== 'play') return;
   if (!bucho.on) { bucho.next -= dt; if (bucho.next <= 0) { bucho.next = spawnBig() ? 0 : 20; } return; }
   const m = bucho.m, s = BIG_S * 0.82;
@@ -67,7 +77,7 @@ function updateBig(dt, t) {
   bucho.life -= dt;
   if (bucho.look > 0) { // tip the camera up for a moment so the arrival is on screen; any drag cancels it
     bucho.look -= dt; if (look.id !== null) bucho.look = 0;
-    else camPitch += ((bucho.look > 1.2 ? 0.02 : bucho.cp) - camPitch) * Math.min(1, dt * 1.6);
+    else setCamPitch(camPitch + (((bucho.look > 1.2 ? 0.02 : bucho.cp) - camPitch) * Math.min(1, dt * 1.6)));
   }
   if (bucho.st === 1) { // in the air, toward a roof
     bucho.T -= dt; bucho.vy -= BIG_G * dt; bucho.x += bucho.vx * dt; bucho.y += bucho.vy * dt; bucho.z += bucho.vz * dt;
@@ -77,7 +87,7 @@ function updateBig(dt, t) {
     bucho.vy -= BIG_G * dt; bucho.y += bucho.vy * dt;
     if (bucho.y <= gy) {
       bucho.y = gy; bucho.vy = 0; bucho.st = 0; bucho.t = 1.1 + Math.random() * 0.9;
-      world.quiet = true; blast(bucho.x, 1, bucho.z, 13, 0); world.quiet = false; shake = Math.max(shake, 0.5);
+      world.quiet = true; blast(bucho.x, 1, bucho.z, 13, 0); world.quiet = false; setShake(Math.max(shake, 0.5));
     }
   } else { // seated, thinking about the next seat
     bucho.t -= dt;

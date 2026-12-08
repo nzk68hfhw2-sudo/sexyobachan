@@ -1,8 +1,18 @@
 // =====================================================================
 // AIM (level shots + projected crosshair) and MISSIONS (denpa orders)
 // =====================================================================
+import './13_chaos.js'; // load order: the previous file first
+import { $, HALF, N, V3, camPitch, camYaw, camera, chime, player, roadCenter, solidAt, starGot, stars, state, whoosh } from './main.js';
+import { pickNow, rr2, world } from './10_destroy.js';
+import { drive } from './11_cars.js';
+import { flungCount } from './12_npc.js';
+import { addChaos, banner } from './13_chaos.js';
+import { ufo } from './18_ufo.js';
+import { rideH } from './19_sausage.js';
+import { giantS } from './26_giant.js';
+import { tank } from './29_tank.js';
 const _ao = new V3(), _ad = new V3();
-function aimTarget(out) {
+export function aimTarget(out) {
   const ap = -(camPitch - 0.3) * 1.15;
   _ad.set(-Math.sin(camYaw) * Math.cos(ap), Math.sin(ap), -Math.cos(camYaw) * Math.cos(ap));
   _ao.set(player.pos.x, player.pos.y + 1.25 * giantS + rideH, player.pos.z);
@@ -11,7 +21,7 @@ function aimTarget(out) {
   return out.copy(_ao).addScaledVector(_ad, hit);
 }
 const _ct = new V3();
-function updateCrosshair() {
+export function updateCrosshair() {
   aimTarget(_ct).project(camera);
   const el = $('cross');
   if (_ct.z > 1) { el.style.display = 'none'; return; }
@@ -19,7 +29,7 @@ function updateCrosshair() {
   el.style.transform = `translate(-50%,-50%) translate(${((_ct.x + 1) / 2 * window.innerWidth).toFixed(1)}px,${((1 - _ct.y) / 2 * window.innerHeight).toFixed(1)}px)`;
 }
 
-const curSpeedKmh = () => (tank.ride ? Math.abs(tank.v) : ufo.ride ? ufo.sp : drive.car ? Math.abs(drive.v) : Math.hypot(player.vel.x, player.vel.z)) * 3.6;
+export const curSpeedKmh = () => (tank.ride ? Math.abs(tank.v) : ufo.ride ? ufo.sp : drive.car ? Math.abs(drive.v) : Math.hypot(player.vel.x, player.vel.z)) * 3.6;
 let airT = 0;
 const MISSIONS = [
   { t: (n) => `ビルを${n}棟、退職させろ`, n: [2, 3, 5], time: 45, get: () => world.destroyed },
@@ -32,8 +42,8 @@ const MISSIONS = [
 ];
 const M_OK = ['お題クリア！えらい！こわい！', '達成。上司（概念）も喜んでいます', 'クリア！報酬は「たのしい」です', 'よくできました（花丸）（爆発）'];
 const M_NG = ['お題失敗（誰も怒ってない）', '時間切れ。時間のほうが悪い', '失敗。でも君は悪くない。街が悪い'];
-const mission = { cur: null, base: 0, goal: 0, left: 0, wait: 8, combo: 0, done: 0 };
-function updateMissions(dt) {
+export const mission = { cur: null, base: 0, goal: 0, left: 0, wait: 8, combo: 0, done: 0 };
+export function updateMissions(dt) {
   if (!player.onGround && !drive.car || (drive.car && drive.car.y > 0.4) || (ufo.ride && ufo.y > 6)) airT += dt;
   const el = $('mission');
   if (!mission.cur) {

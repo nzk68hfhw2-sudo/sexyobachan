@@ -1,7 +1,45 @@
 // =====================================================================
 // CHAOS — score, ranks, denpa text, random world events
 // =====================================================================
-const NPC_LINES = [
+import './12_npc.js'; // load order: the previous file first
+import { $, chime, cityMeshes, forRectsNear, player, scene, state, toast, whoosh } from './main.js';
+import { damage, hurtList, pickNow, rr2, updateCollapse, updateDebris, world } from './10_destroy.js';
+import { cars, drive, toggleCar } from './11_cars.js';
+import { boing, flungCount, npcs, updateBubbles, updateNpcs } from './12_npc.js';
+import { updateCrosshair, updateMissions } from './14_missions.js';
+import { updateChairs, updateHeat } from './15_chairs.js';
+import { updateHoles, updateMeteors } from './16_weapons2.js';
+import { updateBoss } from './17_boss.js';
+import { ufo, updateUfo } from './18_ufo.js';
+import { sgRide, updateMoon, updateSausages } from './19_sausage.js';
+import { updateAch } from './21_ach.js';
+import { updateHand } from './22_hand.js';
+import { updateWave } from './23_wave.js';
+import { tod, updateTod } from './24_time.js';
+import { updateDay } from './25_week.js';
+import { updateGiant } from './26_giant.js';
+import { updateTouchUi } from './28_touch.js';
+import { tank, updateTank } from './29_tank.js';
+import { life, updateLife } from './30_life.js';
+import { updateRain } from './31_rain.js';
+import { denpaSay, updateVoice } from './32_voice.js';
+import { updateTilt } from './33_tilt.js';
+import { comboHit, updateCombo } from './34_combo.js';
+import { updateDl } from './35_deadline.js';
+import { updateKiaiHud, updateUdon } from './36_fly.js';
+import { updateBig } from './37_big.js';
+import { base, law, updateLaw } from './38_law.js';
+import { updateQueue } from './39_queue.js';
+import { updateFans } from './40_mega.js';
+import { updateVend } from './41_vend.js';
+import { updateTaxi } from './42_taxi.js';
+import { updateShop } from './43_shop.js';
+import { updateSigns } from './44_neon.js';
+import { updateDaruma } from './45_daruma.js';
+import { updatePatrol } from './46_patrol.js';
+import { updateRoof } from './47_roof.js';
+import { updateBalls, updateBowl } from './48_bowl.js';
+export const NPC_LINES = [
   '私は昨日から信号機です', 'おはようございます（夜）', 'カルシウムが、足りている……！！', '税金を払ったら体が軽くなった',
   'あのビル、さっきまで兄でした', 'たすけて　たのしい　たすけて', '母さん、ぼく標識になるよ', '空が四角い　空が四角い　空が四角い',
   'わたしの座標を返してください', 'ｱｱｱｱｱｱ（訳：こんにちは）', '本日のラッキーアイテムは「崩壊」', 'いま何フレーム目ですか？',
@@ -15,10 +53,10 @@ const NPC_LINES = [
   'ねえ知ってる？車は鳴く', '弊社はただいま爆発しております', '夢の中でも納期だった', 'T字で生きると決めたんだ',
   '首が回ります（物理）', 'この会話は録音されていません（されてる）', '道に迷った。道のほうが', 'おなかすいた。月たべたい',
 ];
-const HIT_LINES = ['ありがとうございます！！', '労災！！！', '飛んでる、わたし飛んでる', 'ｱｱｰｰｰｯ（歓喜）', '有給消化します', '座標がーーー', 'またこの展開', '母さーーん', '重力に嫌われた', '物理演算やめて', 'お世話になっております！！', '来世で会おう', '保険は……きくのか……', 'たのしい！！！（悲鳴）'];
-const RISE_LINES = ['無傷です（当社比）', '何事もなかった。いいね？', 'いい運動になった', '今のは練習', 'セーブしてなかった……', 'ただいま復旧しました'];
-const COLLAPSE_LINES = ['ビル「定時なので帰ります」', 'ビルが土に還りました', '建築基準法が泣いている', '固定資産税が、消えた……', 'ビル「実は前から傾いてた」', '崩壊は芸術。芸術は固定資産', '管理組合に連絡がいきました', 'ビルは星になりました（地面）'];
-const NEWS = [
+export const HIT_LINES = ['ありがとうございます！！', '労災！！！', '飛んでる、わたし飛んでる', 'ｱｱｰｰｰｯ（歓喜）', '有給消化します', '座標がーーー', 'またこの展開', '母さーーん', '重力に嫌われた', '物理演算やめて', 'お世話になっております！！', '来世で会おう', '保険は……きくのか……', 'たのしい！！！（悲鳴）'];
+export const RISE_LINES = ['無傷です（当社比）', '何事もなかった。いいね？', 'いい運動になった', '今のは練習', 'セーブしてなかった……', 'ただいま復旧しました'];
+export const COLLAPSE_LINES = ['ビル「定時なので帰ります」', 'ビルが土に還りました', '建築基準法が泣いている', '固定資産税が、消えた……', 'ビル「実は前から傾いてた」', '崩壊は芸術。芸術は固定資産', '管理組合に連絡がいきました', 'ビルは星になりました（地面）'];
+export const NEWS = [
   '【速報】市長、本日もビルに擬態', '【天気】午後からところにより車', '【交通】中央通りは現在、存在を一時停止しています', '【経済】崩壊関連株が全面高',
   '【お知らせ】重力は予告なく変更される場合があります', '【訂正】昨日の月曜日は火曜日でした', '【速報】イスのひと、着席のまま国境を越える', '【生活】歩道の賞味期限が切れています',
   '【科学】住人の8割がポリゴン不足と判明', '【スポーツ】全日本T字選手権、全員優勝', '【警報】電波濃度が基準値の400倍です。たのしい', '【社会】ソーセージだった過去を持つ男性、会見へ',
@@ -29,7 +67,7 @@ const NEWS = [
 const RANKS = [[0, 'まだ人間'], [300, '挙動不審'], [1000, 'やや電波'], [2500, '回覧板に載る'], [5000, '市民の敵（概念）'], [10000, '歩く自然災害'], [20000, '町内会を永久追放'], [40000, '物理法則と絶交'], [80000, 'バグそのもの'], [150000, '神（デバッグ前）'], [300000, '伝説（未検証）'], [600000, '宇宙の仕様変更']];
 let rankIdx = 0, best = 0;
 try { best = +localStorage.getItem('gc_best') || 0; } catch (e) { /* ignore */ }
-function addChaos(pts, msg) {
+export function addChaos(pts, msg) {
   const hit = !world.quiet && pts >= 25;
   pts *= life.mul * law.mul; // denpa level (carried across reloads) and the law of the day
   if (world.quiet) { pts *= 0.2; msg = null; } // disasters wreck things without handing out much score
@@ -39,9 +77,9 @@ function addChaos(pts, msg) {
   if (msg) toast(msg);
   while (rankIdx + 1 < RANKS.length && world.chaos >= RANKS[rankIdx + 1][0]) { rankIdx++; banner(`称号：${RANKS[rankIdx][1]}`, 'おめでとうございます（？）'); chime(); }
 }
-let bannerT = 0;
+export let bannerT = 0;
 const bannerQ = []; // a banner that has been up for less than 1.4 s is not stomped on: the next one waits its turn
-function banner(a, b) { if (bannerT > 1.8 && bannerQ.length < 3) { bannerQ.push([a, b]); return; } const e = $('eventBanner'); e.innerHTML = ''; const x = document.createElement('b'); x.textContent = a; const y = document.createElement('span'); y.textContent = b || ''; e.append(x, y); e.classList.add('on'); bannerT = 3.2; denpaSay(a, true); }
+export function banner(a, b) { if (bannerT > 1.8 && bannerQ.length < 3) { bannerQ.push([a, b]); return; } const e = $('eventBanner'); e.innerHTML = ''; const x = document.createElement('b'); x.textContent = a; const y = document.createElement('span'); y.textContent = b || ''; e.append(x, y); e.classList.add('on'); bannerT = 3.2; denpaSay(a, true); }
 function setTicker() {
   const a = NEWS.slice().sort(() => Math.random() - 0.5).slice(0, 7);
   const el = $('tickerTxt'); el.textContent = a.join('　　　') + '　　　'; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
@@ -49,7 +87,7 @@ function setTicker() {
 // ---------- world events ----------
 const SKY0 = { top: 0x1b2150, mid: 0x7a5a9a, bot: 0xf0a07e };
 function setSky(top, mid, bot) { const u = scene.userData.sky.material.uniforms; u.top.value.setHex(top); u.mid.value.setHex(mid); u.bot.value.setHex(bot); scene.fog.color.setHex(bot); }
-function carRain(n) {
+export function carRain(n) {
   let k = 0;
   for (const c of cars) {
     if (k >= n) break; if (c.mode !== 0 || Math.hypot(c.x - player.pos.x, c.z - player.pos.z) < 90) continue;
@@ -57,7 +95,7 @@ function carRain(n) {
     c.vx = rr2(-4, 4); c.vz = rr2(-4, 4); c.vy = 0; c.wx = rr2(-5, 5); c.wz = rr2(-5, 5); c.wy = rr2(-3, 3); k++;
   }
 }
-const EVENTS = [
+export const EVENTS = [
   { n: '重力さんが有給を取りました', s: 'ジャンプが軽い。命も軽い。', d: 18, on() { world.grav = 5; }, off() { world.grav = base.grav; } },
   { n: '本日の天気：くるま', s: '傘（鉄板）をご用意ください', d: 12, on() { carRain(36); } },
   { n: '住人が成長期に入りました', s: 'でかい。こわい。でかい。', d: 16, on() { world.npcScale = 3; }, off() { world.npcScale = base.npcScale; } },
@@ -69,15 +107,16 @@ const EVENTS = [
   { n: '住人が一斉に離陸します', s: 'シートベルトをお締めください', d: 6, on() { for (const n of npcs) if (n.st === 0) { n.st = 1; n.vx = rr2(-3, 3); n.vz = rr2(-3, 3); n.vy = 14 + Math.random() * 16; n.wx = rr2(-8, 8); n.b = 2; } boing(); } },
   { n: 'ビルが自主的に退職します', s: 'お世話になりました（轟音）', d: 8, on() { let k = 0; forRectsNear(player.pos.x, player.pos.z, (r) => { if (k < 5 && !r.tower && Math.random() < 0.5) { hurtList.push(r, 99999); k++; } }); while (hurtList.length) { const dm = hurtList.pop(), r = hurtList.pop(); damage(r, dm); } } },
 ];
-let curEvent = null, eventT = 22, eventLeft = 0;
-function startEvent(k) {
+export let curEvent = null, eventT = 22, eventLeft = 0;
+export function setEventT(v) { return (eventT = v); } // eventT is assigned from other files
+export function startEvent(k) {
   if (curEvent && curEvent.off) curEvent.off();
   curEvent = EVENTS[k === undefined ? Math.floor(Math.random() * EVENTS.length) : k];
   eventLeft = curEvent.d; curEvent.on(); banner(curEvent.n, curEvent.s); whoosh();
   $('hudEvent').textContent = '⚠ ' + curEvent.n;
 }
 let hud2T = 0, tickT = 0;
-function updateChaos(dt, t) {
+export function updateChaos(dt, t) {
   updateCollapse(dt); updateDebris(dt); updateNpcs(dt, t); updateChairs(dt, t); updateHoles(dt, t); updateMeteors(dt); updateBoss(dt, t); updateUfo(dt, t); updateSausages(dt, t); updateMoon(dt, t); updateHand(dt, t); updateWave(dt, t); updateTod(dt); updateDay(dt, t); updateGiant(dt); updateTank(dt, t); updateRain(dt, t); updateTilt(dt); updateDl(dt, t); updateUdon(dt, t); updateBig(dt, t); updateVend(dt); updateSigns(dt, t); updateDaruma(dt, t); updatePatrol(dt, t); updateRoof(dt, t); updateBowl(dt, t); updateBalls(dt); updateVoice(dt); updateBubbles(dt);
   if (world.breath) { const s = 1 + Math.sin(t * 2.2) * 0.07; for (const m of cityMeshes) m.scale.y = s; }
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('eventBanner').classList.remove('on'); }

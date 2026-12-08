@@ -1,15 +1,31 @@
 // =====================================================================
 // DESTRUCTION — buildings take damage, collapse into rubble, chain-react
 // =====================================================================
-const world = { grav: 26, speedMul: 1, npcScale: 1, chaos: 0, carBoom: 0, follow: false, dance: false, breath: 0, destroyed: 0 };
-let shake = 0;
-function applyShake(dt) {
+import './main.js'; // load order: the previous file first
+import * as THREE from 'three';
+import { CELL, HALF, N, ROAD, V3, actx, blocks, camera, forRectsNear, isTouch, mapCanvas, mapK, noiseBuf, player, scene, setNoiseBuf, spark, toast, towerGroup } from './main.js';
+import { cars, drive, explodeCar } from './11_cars.js';
+import { flingNpc, npcs } from './12_npc.js';
+import { COLLAPSE_LINES, addChaos } from './13_chaos.js';
+import { chairs, flingChair } from './15_chairs.js';
+import { boss, hurtBoss } from './17_boss.js';
+import { blastSausages } from './19_sausage.js';
+import { day, hurtDay } from './25_week.js';
+import { dl, hurtDl } from './35_deadline.js';
+import { bucho, hurtBig } from './37_big.js';
+import { vendBlast } from './41_vend.js';
+import { perk } from './43_shop.js';
+import { patrolBlast } from './46_patrol.js';
+export const world = { grav: 26, speedMul: 1, npcScale: 1, chaos: 0, carBoom: 0, follow: false, dance: false, breath: 0, destroyed: 0 };
+export let shake = 0;
+export function setShake(v) { return (shake = v); } // shake is assigned from other files
+export function applyShake(dt) {
   if (shake > 0.001) {
     camera.position.x += (Math.random() - 0.5) * shake; camera.position.y += (Math.random() - 0.5) * shake; camera.position.z += (Math.random() - 0.5) * shake;
     shake *= Math.pow(0.02, dt);
   }
 }
-function rectAt(x, y, z, pad) {
+export function rectAt(x, y, z, pad) {
   const lx = x + HALF - ROAD, lz = z + HALF - ROAD;
   const i = Math.floor(lx / CELL), j = Math.floor(lz / CELL);
   if (i < 0 || j < 0 || i >= N || j >= N) return null;
@@ -17,7 +33,7 @@ function rectAt(x, y, z, pad) {
   for (let k = 0; k < rs.length; k++) { const r = rs[k]; if (y < r.h + pad && x > r.x0 - pad && x < r.x1 + pad && z > r.z0 - pad && z < r.z1 + pad) return r; }
   return null;
 }
-const collapsing = [], ruins = [], growing = [];
+export const collapsing = [], ruins = [], growing = [];
 const REGROW_LINES = ['ビルが生えてきました（旬）', 'ビル「戻りました。お土産はありません」', '再建築（無許可）', 'にょき', 'ビルが反省して戻ってきた', '建て直しました。高さは気分です'];
 const mapG = mapCanvas.getContext('2d');
 function tintRect(r, k) {
@@ -26,15 +42,15 @@ function tintRect(r, k) {
   for (let v = r.v0 * 3; v < r.v1 * 3; v++) arr[v] = o[v] * k;
   ca.needsUpdate = true;
 }
-function damage(r, dmg) {
+export function damage(r, dmg) {
   if (!r || r.dead) return;
   r.hp -= dmg;
   if (r.hp <= 0) collapse(r); else tintRect(r, 0.3 + 0.7 * r.hp / r.max);
 }
-function rumble(v) {
+export function rumble(v) {
   if (!actx) return;
   const t = actx.currentTime;
-  if (!noiseBuf) { noiseBuf = actx.createBuffer(1, actx.sampleRate * 0.6, actx.sampleRate); const a = noiseBuf.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
+  if (!noiseBuf) { setNoiseBuf(actx.createBuffer(1, actx.sampleRate * 0.6, actx.sampleRate)); const a = noiseBuf.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
   const n = actx.createBufferSource(); n.buffer = noiseBuf; n.loop = true;
   const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(500, t); f.frequency.exponentialRampToValueAtTime(60, t + 1.4);
   const g = actx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.7 * v, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
@@ -60,7 +76,7 @@ function collapse(r) {
   // tall buildings drag their neighbours down with them
   if (H > 45) for (const o of rs.slice()) if (!o.dead) damage(o, H * 0.3);
 }
-function updateCollapse(dt) {
+export function updateCollapse(dt) {
   for (let i = collapsing.length - 1; i >= 0; i--) {
     const c = collapsing[i]; c.t += dt / c.dur;
     const u = Math.min(1, c.t), e = u * u, r = c.r, a = r.acc, pa = a.mesh.geometry.attributes.position, arr = pa.array, o = a.orig;
@@ -115,9 +131,9 @@ function updateCollapse(dt) {
     }
   }
 }
-const _dp = new V3();
-const rr2 = (a, b) => a + (b - a) * Math.random();
-const pickNow = (a) => a[Math.floor(Math.random() * a.length)];
+export const _dp = new V3();
+export const rr2 = (a, b) => a + (b - a) * Math.random();
+export const pickNow = (a) => a[Math.floor(Math.random() * a.length)];
 
 // ---------- debris (instanced chunks of concrete) ----------
 const DEB_N = isTouch ? 140 : 280;
@@ -129,7 +145,7 @@ debMesh.frustumCulled = false; debMesh.castShadow = true; scene.add(debMesh);
   for (let k = 0; k < DEB_N; k++) { debris.push({ p: new V3(), v: new V3(), r: new V3(), w: new V3(), life: 0, s: 1 }); debMesh.setMatrixAt(k, z); }
 }
 let debNext = 0, debLive = 0;
-function debrisBurst(x, y, z, n, rad, H) {
+export function debrisBurst(x, y, z, n, rad, H) {
   for (let k = 0; k < n; k++) {
     const d = debris[debNext]; debNext = (debNext + 1) % DEB_N;
     const a = Math.random() * 6.283, sp = 3 + Math.random() * 12;
@@ -141,7 +157,7 @@ function debrisBurst(x, y, z, n, rad, H) {
   debLive = 5;
 }
 const _dq = new THREE.Object3D();
-function updateDebris(dt) {
+export function updateDebris(dt) {
   if (debLive <= 0) return; debLive -= dt;
   for (let k = 0; k < DEB_N; k++) {
     const d = debris[k]; if (d.life <= 0) continue;
@@ -154,7 +170,7 @@ function updateDebris(dt) {
 }
 
 // ---------- explosions: fling cars, residents, the player; hurt buildings ----------
-function blast(x, y, z, R, dmg, quiet) {
+export function blast(x, y, z, R, dmg, quiet) {
   R *= (world.blastMul || 1) * perk.bla; // law of the day
   for (const c of cars) {
     if (c.mode === 1 || c.mode === 2) continue;
@@ -183,4 +199,4 @@ function blast(x, y, z, R, dmg, quiet) {
   }
   if (!quiet) { rumble(0.6); shake = Math.max(shake, 0.5); }
 }
-const hurtList = [];
+export const hurtList = [];

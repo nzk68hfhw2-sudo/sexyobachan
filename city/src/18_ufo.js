@@ -1,7 +1,18 @@
 // =====================================================================
 // UFO — a flyable saucer with a tractor beam. E boards it; E with nothing nearby summons it.
 // =====================================================================
-const ufo = { x: 14, y: 1.3, z: 34, vx: 0, vy: 0, vz: 0, sp: 0, ride: false, beam: false, grp: new THREE.Group(), beamMesh: null, lights: null };
+import './17_boss.js'; // load order: the previous file first
+import * as THREE from 'three';
+import { $, HALF, V3, camYaw, groundY, keys, player, pushOut, scene, setJumpReq, toast, weapon, whoosh } from './main.js';
+import { damage, pickNow, rectAt, rr2, world } from './10_destroy.js';
+import { _cp, cars, drive, explodeCar, nearestCar, setToggleCar, toggleCar } from './11_cars.js';
+import { flingNpc, npcs } from './12_npc.js';
+import { addChaos, banner } from './13_chaos.js';
+import { chairs, flingChair } from './15_chairs.js';
+import { pull } from './16_weapons2.js';
+import { boss, hurtBoss } from './17_boss.js';
+import { perk } from './43_shop.js';
+export const ufo = { x: 14, y: 1.3, z: 34, vx: 0, vy: 0, vz: 0, sp: 0, ride: false, beam: false, grp: new THREE.Group(), beamMesh: null, lights: null };
 {
   const hull = new THREE.Mesh(new THREE.SphereGeometry(3.4, 24, 12), new THREE.MeshStandardMaterial({ color: 0xb8c0cc, roughness: 0.25, metalness: 0.9 }));
   hull.scale.y = 0.28; hull.castShadow = true; ufo.grp.add(hull);
@@ -17,7 +28,7 @@ const ufo = { x: 14, y: 1.3, z: 34, vx: 0, vy: 0, vz: 0, sp: 0, ride: false, bea
 const UFO_LINES = ['UFO「乗れ。理由は聞くな」', 'UFOを呼んだ（来た）（早い）', 'UFO「駐車場代は概念で払え」'];
 // E key / 乗る button: UFO first if close, then cars, otherwise summon the UFO
 const _toggleCar = toggleCar;
-toggleCar = function () {
+setToggleCar(function () {
   if (ufo.ride) {
     ufo.ride = false; ufo.beam = false; player.group.visible = true;
     player.pos.set(ufo.x, ufo.y - 1.2, ufo.z); player.vel.set(ufo.vx, 0, ufo.vz); player.vy = 2; player.onGround = false;
@@ -29,15 +40,15 @@ toggleCar = function () {
   if (nearestCar(6)) return _toggleCar();
   ufo.x = player.pos.x + Math.sin(player.facing) * 5; ufo.z = player.pos.z + Math.cos(player.facing) * 5; ufo.y = player.pos.y + 14; ufo.vx = ufo.vz = 0;
   whoosh(); toast(pickNow(UFO_LINES));
-};
-function flyUfo(dt, ix, iz, dash) {
+});
+export function flyUfo(dt, ix, iz, dash) {
   const maxV = (dash ? 70 : 34) * world.speedMul * perk.spd;
   const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
   const tx = (fx * iz + rx * ix) * maxV, tz = (fz * iz + rz * ix) * maxV;
   ufo.vx += (tx - ufo.vx) * Math.min(1, dt * 2.5); ufo.vz += (tz - ufo.vz) * Math.min(1, dt * 2.5);
   const up = (keys.Space ? 1 : 0) - (keys.KeyX || keys.ControlLeft ? 1 : 0);
   ufo.vy += (up * 22 - ufo.vy) * Math.min(1, dt * 3);
-  jumpReq = false;
+  setJumpReq(false);
   ufo.x += ufo.vx * dt; ufo.y += ufo.vy * dt; ufo.z += ufo.vz * dt;
   ufo.y = Math.max(2.2, Math.min(330, ufo.y));
   _cp.set(ufo.x, ufo.y, ufo.z); pushOut(_cp, 3.6); if (_cp.x !== ufo.x || _cp.z !== ufo.z) { ufo.vx *= 0.3; ufo.vz *= 0.3; ufo.x = _cp.x; ufo.z = _cp.z; }
@@ -48,7 +59,7 @@ function flyUfo(dt, ix, iz, dash) {
   ufo.beam = weapon.firing;
 }
 const _uh = { p: new V3() };
-function updateUfo(dt, t) {
+export function updateUfo(dt, t) {
   const g = ufo.grp;
   if (!ufo.ride) { // drift down and idle
     const gy = groundY(ufo.x, ufo.z) + 1.3 + Math.sin(t * 2) * 0.15;

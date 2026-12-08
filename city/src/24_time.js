@@ -1,6 +1,11 @@
 // =====================================================================
 // TIME OF DAY — evening → night → morning → noon, announced without warning (and sometimes out of order)
 // =====================================================================
+import './23_wave.js'; // load order: the previous file first
+import * as THREE from 'three';
+import { $, MATS, V3, renderer, scene, state, sun, toast } from './main.js';
+import { pickNow, world } from './10_destroy.js';
+import { ACH } from './21_ach.js';
 world.nights = 0;
 const TOD = [
   { n: '夕方', top: 0x1b2150, mid: 0x7a5a9a, bot: 0xf0a07e, hemi: 1.7, sun: 2.6, sc: 0xffb98a, exp: 1.25, emi: 1.15, sd: [-0.7, 0.12, -0.7],
@@ -12,7 +17,7 @@ const TOD = [
   { n: '昼', top: 0x1f74ff, mid: 0x7fc0ff, bot: 0xd6ecff, hemi: 2.3, sun: 3.2, sc: 0xffffff, exp: 1.1, emi: 0.35, sd: [-0.4, 0.85, -0.3],
     say: ['【時報】昼です。影が短い。命も短い', '太陽が本気を出しています', '昼になりました。夜だった人は起きてください'] },
 ];
-const tod = { cur: 0, t: 75, emi: 1.15, hemi: scene.children.find((o) => o.isHemisphereLight) };
+export const tod = { cur: 0, t: 75, emi: 1.15, hemi: scene.children.find((o) => o.isHemisphereLight) };
 const _tc = new THREE.Color(), _tv = new V3();
 function applyTod(a) {
   const c = TOD[tod.cur], u = scene.userData.sky.material.uniforms;
@@ -22,12 +27,12 @@ function applyTod(a) {
   renderer.toneMappingExposure += (c.exp - renderer.toneMappingExposure) * a;
   tod.emi += (c.emi - tod.emi) * a; for (const k in MATS) MATS[k].emissiveIntensity = tod.emi;
 }
-function setTod(k, snap) {
+export function setTod(k, snap) {
   tod.cur = k; tod.t = 70 + Math.random() * 45; if (k === 1) world.nights++;
   $('hudTod').textContent = TOD[k].n + (k === 1 ? '（×1.5）' : '');
   if (snap) applyTod(1);
 }
-function updateTod(dt) {
+export function updateTod(dt) {
   if (state === 'play') {
     tod.t -= dt;
     if (tod.t <= 0) {

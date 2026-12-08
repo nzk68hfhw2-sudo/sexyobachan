@@ -1,11 +1,13 @@
 // =====================================================================
 // DENPA VOICE — the browser's speech synthesiser reads the city's announcements, at a random pitch
 // =====================================================================
-const voice = { ok: typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined', on: true, v: null, chat: 8, n: 0 };
+import './31_rain.js'; // load order: the previous file first
+import { $ } from './main.js';
+export const voice = { ok: typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined', on: true, v: null, chat: 8, n: 0 };
 try { if (localStorage.getItem('gc_voice') === '0') voice.on = false; } catch (e) { /* ignore */ }
 function pickVoice() { try { voice.v = speechSynthesis.getVoices().find((v) => /^ja/i.test(v.lang)) || null; } catch (e) { /* ignore */ } }
 if (voice.ok) { pickVoice(); try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) { /* ignore */ } }
-function denpaSay(text, force) {
+export function denpaSay(text, force) {
   if (!voice.ok || !voice.on || !text) return;
   try {
     if (speechSynthesis.speaking || speechSynthesis.pending) { if (!force) return; speechSynthesis.cancel(); }
@@ -19,7 +21,7 @@ function denpaSay(text, force) {
     speechSynthesis.speak(u); voice.n++;
   } catch (e) { voice.ok = false; }
 }
-function updateVoice(dt) { voice.chat -= dt; }
+export function updateVoice(dt) { voice.chat -= dt; }
 if (voice.ok) {
   const b = document.createElement('button'); b.className = 'pill'; b.id = 'btnVoice'; $('btnRow').appendChild(b);
   const lab = () => { b.textContent = voice.on ? 'ボイス ON' : 'ボイス OFF'; };
