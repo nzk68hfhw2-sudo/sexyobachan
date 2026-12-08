@@ -2,3 +2,8 @@ deliver/*.zip
 node_modules/
 city/node_modules
 city/.build
+city/dist
+city/release
+city/test-results
+city/playwright-report
+*.log

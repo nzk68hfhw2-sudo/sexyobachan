@@ -1,4 +1,4 @@
-# GRAND CITY — 開発ループ用メモ
+# GRAND CITY — v1〜v37 の開発履歴（旧ループのメモ。現在の計画はリポジトリ直下の ROADMAP.md）
 
 毎回の手順: `src/` を編集 → `./release.sh`（ビルド＋公開用ファイルを scratchpad/art に配置）→ ヘッドレス確認
 （window.__gc 経由で状態を操作できる。swiftshader は約7fpsなのでゲーム内時間は実時間の約1/3）→ artifact `3aba4ba2-06d4-4826-b719-3a167fe2d205` に publish_files（base_version は get_artifact で取得、
