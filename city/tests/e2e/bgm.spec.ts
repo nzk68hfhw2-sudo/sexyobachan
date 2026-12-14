@@ -30,6 +30,10 @@ test('BGM: on by default, the two buttons, and it comes back when something else
   expect((await bgm(page)).on, 'a new start always has the music on').toBe(true);
   expect(await page.evaluate(() => { const i = document.getElementById('logoSmall') as HTMLImageElement; return i.complete && i.naturalWidth; }), 'the login logo loaded').toBe(1140);
   await expect.poll(async () => bgm(page)).toMatchObject({ paused: false, track: 'game' });
+  // once decoded, the in-game track plays through Web Audio, which a voice line does not pause; pausing the element then changes nothing
+  await expect.poll(async () => page.evaluate(() => (window.__gc.bgmInfo() as { web: boolean }).web), { message: 'the in-game track moved to Web Audio', timeout: 120_000 }).toBe(true);
+  expect((await bgm(page)).paused).toBe(false);
+  expect(await page.evaluate(() => window.__gc.bgmEl().paused), 'only one of the two ways plays at a time').toBe(true);
 
   // something other than the player pauses it → it starts again by itself
   await page.evaluate(() => window.__gc.bgmEl().pause());

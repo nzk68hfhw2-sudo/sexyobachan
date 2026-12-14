@@ -18,7 +18,7 @@
 - `npm run test:unit` … 単体テスト（vitest）
 - `npm run test:e2e` … Playwright の自動テスト（ビルド済みの `dist/` を使う。全ミッション通しプレイを含み、GPU なしの機械では20分前後）
 - `npm run export:html` … 1ファイル版（`release/GRAND_CITY.html`）を作る
-- `npm run export:netlify` … Netlify に置く zip（`release/GRAND_CITY_netlify.zip`）を作る
+- `npm run export:netlify` … Netlify に置く zip（`release/GRAND_CITY_netlify.zip`）を作る。中に `gravity.js`（Gravity 公開用の1本スクリプト。`tools/export/gravity.mjs` が作る）も入る
 - `npm run check` … 上の4つをまとめて
 - `npm run bench` … ベンチマーク（ビルド後に実行。前回の記録より10%以上悪いと失敗。`-- --record` で `PERF.md` に記録）
 - `npm run build:desktop` … デスクトップ版（Electron）のビルド。`xvfb-run -a npm run test:desktop` で起動テスト、`npm run package` で配布物（`release/`）
@@ -31,3 +31,9 @@
 - TypeScript 側から既存コードへは `src/98_bridge.js`（`window.GC`）だけを通す。型は `src/game/bridge.ts`。
 - ヘッドレス確認は `window.__gc`（`city/src/99_start.js`）経由で状態を操作する。ソフトウェア描画ではゲーム内時間が実時間の約 1/4 になる。
 - 文言は日本語の電波系・キャラ崩壊テイスト。すべてオリジナルで書く（既存作品の名前・キャラ・台詞を使わない）。
+
+## Gravity 公開（`gravity.js`）
+- 持ち主は Gravity で公開している。Gravity 側の短いページが `<script src="https://（Netlify のサイト）/gravity.js">` を読むだけなので、**ファイル名 `gravity.js` は変えない**。`public/_headers` の `Access-Control-Allow-Origin: *` と `Cross-Origin-Resource-Policy: cross-origin` も残す。
+- Gravity では fetch と iframe が通らない。`gravity.js` は `index.html` の見た目・マークアップ・インラインスクリプトと、`assets/` のうち fetch で読むファイルを全部抱えて、fetch を差し替える。
+- `index.html` や `assets/` を変えたら `tests/e2e/gravity.spec.ts`（fetch 禁止の別サイトから読みこむテスト）が通ることを確かめる。`index.html` に `<script src>` を足す、CSS から `assets/` を指す、`assets/` のアドレスを文字列の連結で作る、のどれかをすると `gravity.mjs` がエラーで止まる（対応を書き足す）。
+- fetch で読むバイナリのファイルを足したら `gravity.mjs` の `FETCHED_BINARY` に名前を足す（テキストは自動）。

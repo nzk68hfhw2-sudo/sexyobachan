@@ -42,35 +42,70 @@ function mkTrack(src, vol) {
   // The music stops only when the player switches it off. Anything else that pauses it (on phones the system does,
   // when a voice line starts speaking) is answered by starting it again — now, and a few more times in case the
   // system is still holding the speaker.
-  a.addEventListener('pause', () => { if (a === bgm && bgmOn && !document.hidden) for (const ms of [0, 150, 500, 1200, 2500]) setTimeout(tryPlay, ms); });
+  a.addEventListener('pause', () => { if (a === bgm && bgmOn && !document.hidden && !msrc) for (const ms of [0, 150, 500, 1200, 2500]) setTimeout(tryPlay, ms); });
   return a;
 }
-const TRACKS = { title: mkTrack('assets/title.mp3', 0.9), game: mkTrack('assets/bgm.mp3', 0.6) };
+const MUSIC = 'assets/bgm.mp3';
+const TRACKS = { title: mkTrack('assets/title.mp3', 0.9), game: mkTrack(MUSIC, 0.6) };
 let curTrack = 'title';
 let bgm = TRACKS.title;
 let bgmOn = true;
+// The in-game track also plays through Web Audio once it has been downloaded and decoded: phones pause an <audio>
+// element for a moment whenever the speech synthesiser starts a line (every achievement banner has one), and sound
+// made with Web Audio is left alone. Until it is ready, or where it cannot be fetched, the <audio> element plays.
+let mbuf = null, msrc = null, mgain = null, mAt = 0, mOff = 0, mAsked = false;
+function loadMusic() {
+  if (mAsked) return; mAsked = true;
+  try {
+    const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const oc = new OC(2, 1, 32000); // (32 kHz: a third less memory than the speaker's own rate)
+    fetch(MUSIC).then((r) => { if (!r.ok) throw new Error(MUSIC + ' ' + r.status); return r.arrayBuffer(); })
+      .then((b) => new Promise((ok, ng) => { const p = oc.decodeAudioData(b, ok, ng); if (p && p.catch) p.catch(ng); }))
+      .then((b) => { mbuf = b; music(); }).catch(() => {});
+  } catch (e) { /* the <audio> element keeps playing */ }
+}
+function musicStop() {
+  if (!msrc) return;
+  mOff = (mOff + actx.currentTime - mAt) % mbuf.duration;
+  try { msrc.onended = null; msrc.stop(); msrc.disconnect(); } catch (e) { /* ignore */ }
+  msrc = null;
+  try { TRACKS.game.currentTime = mOff; } catch (e) { /* ignore */ }
+}
+// Moves the in-game track between the two ways of playing it, whichever is possible right now.
+function music() {
+  const want = bgmOn && !document.hidden && curTrack === 'game' && mbuf && actx && actx.state === 'running';
+  if (!want) { musicStop(); return; }
+  if (msrc) return;
+  if (!mgain) { mgain = actx.createGain(); mgain.connect(actx.destination); }
+  mgain.gain.value = TRACKS.game.baseVol * settings.get().volBgm;
+  if (!TRACKS.game.paused) mOff = TRACKS.game.currentTime % mbuf.duration;
+  msrc = actx.createBufferSource(); msrc.buffer = mbuf; msrc.loop = true; msrc.connect(mgain);
+  msrc.start(0, mOff); mAt = actx.currentTime;
+  TRACKS.game.pause();
+}
 export let actx = null;
 // every sound effect goes through one gain node, so the 効果音 volume setting reaches all of them
 let sfxGain = null;
 export function sfxOut() { if (!sfxGain) { sfxGain = actx.createGain(); sfxGain.gain.value = settings.get().volSfx; sfxGain.connect(actx.destination); } return sfxGain; }
-settings.onChange((st) => { for (const k in TRACKS) TRACKS[k].volume = TRACKS[k].baseVol * st.volBgm; if (sfxGain) sfxGain.gain.value = st.volSfx; });
+settings.onChange((st) => { for (const k in TRACKS) TRACKS[k].volume = TRACKS[k].baseVol * st.volBgm; if (sfxGain) sfxGain.gain.value = st.volSfx; if (mgain) mgain.gain.value = TRACKS.game.baseVol * st.volBgm; });
 function ensureCtx() {
   try {
-    if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); }
+    if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { actx = new AC(); actx.onstatechange = () => { music(); if (!msrc) tryPlay(); }; loadMusic(); } }
     if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
   } catch (e) { /* ignore */ }
 }
 function setTrack(n) {
-  if (n !== curTrack) { TRACKS[curTrack].pause(); curTrack = n; bgm = TRACKS[n]; bgm.currentTime = 0; }
+  if (n !== curTrack) { musicStop(); TRACKS[curTrack].pause(); curTrack = n; bgm = TRACKS[n]; bgm.currentTime = 0; mOff = 0; }
   tryPlay();
 }
-export function bgmInfo() { return { on: bgmOn, paused: bgm.paused, track: curTrack, time: bgm.currentTime }; }
+export function bgmInfo() { return { on: bgmOn, paused: bgm.paused && !msrc, track: curTrack, time: msrc ? (mOff + actx.currentTime - mAt) % mbuf.duration : bgm.currentTime, web: !!msrc }; }
 export function bgmEl() { return bgm; } // for the tests
 export function tryPlay() {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* ignore */ }
   ensureCtx();
   if (!bgmOn) return;
-  if (bgm.paused) {
+  music();
+  if (!msrc && bgm.paused) {
     const p = bgm.play();
     if (p && p.catch) p.catch(() => {});
   }
@@ -79,7 +114,7 @@ export function tryPlay() {
 ['pointerdown', 'touchend', 'mousedown', 'click', 'keydown'].forEach((ev) =>
   window.addEventListener(ev, tryPlay, { capture: true, passive: true }));
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) bgm.pause(); else if (gateDone) tryPlay();
+  if (document.hidden) { musicStop(); bgm.pause(); } else if (gateDone) tryPlay();
 });
 try { const p = bgm.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* autoplay attempt */ }
 
@@ -865,12 +900,12 @@ $('tDash').addEventListener('pointerdown', (e) => { e.stopPropagation(); dashTou
 function setBgm(on) {
   bgmOn = on; $('btnBgm').textContent = bgmOn ? 'BGM ON' : 'BGM OFF';
   const g = $('gateBgm'); g.textContent = bgmOn ? '♪ BGM ON（押すとオフ）' : '♪ BGM OFF（押すとオン）'; g.classList.toggle('off', !bgmOn); g.setAttribute('aria-pressed', String(bgmOn));
-  if (bgmOn) tryPlay(); else bgm.pause();
+  if (bgmOn) tryPlay(); else { musicStop(); bgm.pause(); }
 }
 $('btnBgm').addEventListener('click', () => setBgm(!bgmOn));
 $('gateBgm').addEventListener('click', (e) => { e.stopPropagation(); setBgm(!bgmOn); }); // (a tap anywhere else on the start screen starts the game)
 $('sound').addEventListener('click', () => tryPlay());
-setInterval(() => { if (gateDone && bgmOn && !document.hidden && bgm.paused) tryPlay(); $('sound').classList.toggle('hide', !(gateDone && bgmOn && bgm.paused)); }, 700); // (keeps the music going; the button shows only where the browser refuses)
+setInterval(() => { if (gateDone && bgmOn && !document.hidden && bgm.paused && !msrc) tryPlay(); $('sound').classList.toggle('hide', !(gateDone && bgmOn && bgm.paused && !msrc)); }, 700); // (keeps the music going; the button shows only where the browser refuses)
 
 // =====================================================================
 // MAP (minimap + big map with warp)

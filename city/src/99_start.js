@@ -39,7 +39,7 @@ import { hitPatrol, patrolSpawn, patrols } from './46_patrol.js';
 import { manholes, mhErupt, mhLaunch, mhNear, roofSave, yarukiGet, yarukis } from './47_roof.js';
 import { balls, bowl, rollBall, spawnBowl } from './48_bowl.js';
 import { explodeCar } from './11_cars.js';
-import { flingNpc } from './12_npc.js';
+import { flingNpc, people } from './12_npc.js';
 import { signalFor } from './52_district.js';
 import { bustPlayer, copTarget, wanted } from './53_wanted.js';
 import { bikes, boats, forceVehicle, moveTo, panic, ride, scare } from './54_rides.js';
@@ -51,5 +51,5 @@ achLabel();
 requestAnimationFrame(step);
 window.__gc = { scene, renderer, animInfo, forRectsNear, spawnNpc, bowl, spawnBowl, balls, rollBall, manholes, mhLaunch, mhErupt, mhNear, yarukis, yarukiGet, roofSave, roofUnder, queue, patrols, patrolSpawn, hitPatrol, daruma, spawnDaruma, hitDaruma, aimTarget2: aimTarget, signs, hitSign, signTall, signWide, shop, perk, PERKS, buyPerk, toggleShop, shopPts, taxi, taxiOffer, vends, vendPop, vendBoom, hitVend, aimTarget, rectAt, V3: THREE.Vector3, megaphone, recruit, fanCharge, countFans, law, LAWS, setLaw, base, bucho, spawnBig, hurtBig, kiai, udon, fireUdon, dl, spawnDl, hurtDl, combo, callChairs, voice, denpaSay, tilt, startTilt, life, rain, startRain, saveLife, tank, setGiant(t) { setGiantT(t); }, starPower, get giantS() { return giantS; }, day, spawnDay, hurtDay, tod, setTod, get sgRide() { return sgRide; }, wave, startWave, hand, startHand, achGot, ACH, toggleAch, setCam(y, p) { setCamYaw(y); setCamPitch(p); }, snapToRoad, moon, startMoon, sausages, ufo, boss, spawnBoss, hurtBoss, EVENTS, holes, chairs, ruins, growing, mission, world, drive, cars, npcs, damage, blast, toggleCar, startEvent, weapon, GUNS, equip, player, camera, blocks, stars, get state() { return state; } };
 // story mode (53 to 56): rules objects and the hooks the automated playthrough uses
-Object.assign(window.__gc, { bgmEl, bgmInfo, damage, explodeCar, flingNpc, signalFor, wanted, bustPlayer, copTarget, ride, bikes, boats, forceVehicle, moveTo, panic, scare, getBook: () => book, MISSIONS, startMission, abortMission, spots, openPhone, setDest, myCar, travelTo, goOut, indoor, game });
+Object.assign(window.__gc, { people, bgmEl, bgmInfo, damage, explodeCar, flingNpc, signalFor, wanted, bustPlayer, copTarget, ride, bikes, boats, forceVehicle, moveTo, panic, scare, getBook: () => book, MISSIONS, startMission, abortMission, spots, openPhone, setDest, myCar, travelTo, goOut, indoor, game });
 Object.defineProperty(window.__gc, 'camYaw', { get: () => camYaw });
