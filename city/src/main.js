@@ -414,30 +414,42 @@ for (const ch of chunks) for (const t of FTYPES) {
   cwm.receiveShadow = true; scene.add(cwm);
 }
 
+// Street furniture is spread over a grid of chunks: one InstancedMesh is skipped or drawn as a whole, so a single
+// citywide mesh drew every tree and lamp of the city in every frame (and every tree again for the shadow).
+// With chunks, three.js skips the ones off screen and outside the shadow, and thin parts are hidden far away.
+const CHUNK = 160;
+const chunkFar = []; // { m, x, z, far }: mesh hidden when its chunk centre is further than `far` from the camera
+function chunkInstances(items, geo, mat, far, opts = {}) { // items: [{ x, z, matrix, color? }]
+  const cells = new Map();
+  for (const it of items) { const k = Math.floor(it.x / CHUNK) + ',' + Math.floor(it.z / CHUNK); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(it); }
+  for (const list of cells.values()) {
+    const m = new THREE.InstancedMesh(geo, mat, list.length); let sx = 0, sz = 0;
+    list.forEach((it, k) => { m.setMatrixAt(k, it.matrix); if (it.color) m.setColorAt(k, it.color); sx += it.x; sz += it.z; });
+    m.computeBoundingSphere(); m.castShadow = !!opts.castShadow; scene.add(m);
+    if (far) chunkFar.push({ m, x: sx / list.length, z: sz / list.length, far });
+  }
+}
+function updateChunks() { for (const c of chunkFar) c.m.visible = Math.hypot(c.x - camera.position.x, c.z - camera.position.z) < c.far; }
 // trees (instanced)
 {
   const trunkG = new THREE.CylinderGeometry(0.14, 0.24, 2.6, 6); trunkG.translate(0, 1.3, 0);
   const crownG = new THREE.IcosahedronGeometry(1.9, 0); crownG.translate(0, 3.8, 0);
-  const tm = new THREE.InstancedMesh(trunkG, new THREE.MeshStandardMaterial({ color: 0x5a3e2b, roughness: 1 }), trees.length);
-  const cm = new THREE.InstancedMesh(crownG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, flatShading: true }), trees.length);
-  const o = new THREE.Object3D(), cc = new THREE.Color();
-  trees.forEach(([x, z, s], k) => {
+  const o = new THREE.Object3D();
+  const items = trees.map(([x, z, s]) => { // same order and the same random numbers as when this was one mesh
     o.position.set(x, CURB, z); o.rotation.y = rand() * 6; o.scale.setScalar(s); o.updateMatrix();
-    tm.setMatrixAt(k, o.matrix); cm.setMatrixAt(k, o.matrix);
-    cc.setHSL(rr(0.22, 0.33), rr(0.35, 0.55), rr(0.25, 0.38)); cm.setColorAt(k, cc);
+    return { x, z, matrix: o.matrix.clone(), color: new THREE.Color().setHSL(rr(0.22, 0.33), rr(0.35, 0.55), rr(0.25, 0.38)) };
   });
-  cm.castShadow = true; tm.castShadow = true;
-  scene.add(tm, cm);
+  chunkInstances(items.map(({ x, z, matrix }) => ({ x, z, matrix })), trunkG, new THREE.MeshStandardMaterial({ color: 0x5a3e2b, roughness: 1 }), 420, { castShadow: true }); // a trunk is thinner than a pixel beyond this
+  chunkInstances(items, crownG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, flatShading: true }), 0, { castShadow: true });
 }
 // street lamps
 {
   const poleG = new THREE.CylinderGeometry(0.07, 0.1, 6, 5); poleG.translate(0, 3, 0);
   const headG = new THREE.BoxGeometry(0.5, 0.25, 0.5); headG.translate(0, 6.1, 0);
-  const pm = new THREE.InstancedMesh(poleG, new THREE.MeshStandardMaterial({ color: 0x2a2c33, roughness: 0.6, metalness: 0.5 }), lamps.length);
-  const hm = new THREE.InstancedMesh(headG, new THREE.MeshBasicMaterial({ color: 0xffe2a8 }), lamps.length);
   const o = new THREE.Object3D();
-  lamps.forEach(([x, z], k) => { o.position.set(x, CURB, z); o.updateMatrix(); pm.setMatrixAt(k, o.matrix); hm.setMatrixAt(k, o.matrix); });
-  scene.add(pm, hm);
+  const items = lamps.map(([x, z]) => { o.position.set(x, CURB, z); o.updateMatrix(); return { x, z, matrix: o.matrix.clone() }; });
+  chunkInstances(items, poleG, new THREE.MeshStandardMaterial({ color: 0x2a2c33, roughness: 0.6, metalness: 0.5 }), 380);
+  chunkInstances(items, headG, new THREE.MeshBasicMaterial({ color: 0xffe2a8 }), 0);
 }
 
 // =====================================================================
@@ -1142,6 +1154,7 @@ export function step() {
     }
     drawMini();
   }
+  updateChunks();
   const pf1 = performance.now();
   renderer.render(scene, camera);
   const pf = bridge.perf; pf.frames++; pf.updMs += pf1 - pf0; pf.renMs += performance.now() - pf1; // totals for the benchmark (tools/bench)

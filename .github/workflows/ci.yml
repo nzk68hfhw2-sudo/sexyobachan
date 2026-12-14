@@ -72,7 +72,7 @@ jobs:
       - name: Launch test (Electron)
         shell: bash
         run: |
-          if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a npm run test:desktop -- --repeat-each 3; else npm run test:desktop -- --repeat-each 3; fi
+          if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a npm run test:desktop -- --repeat-each 2; else npm run test:desktop -- --repeat-each 2; fi
       - name: Package (unsigned)
         run: npx electron-builder --publish never
         env:

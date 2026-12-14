@@ -16,7 +16,8 @@
     "desktop": "electron .",
     "test:desktop": "playwright test --config playwright.desktop.config.ts --trace off",
     "package": "npm run build:desktop && electron-builder --publish never",
-    "bench": "node tools/bench/bench.mjs"
+    "bench": "node tools/bench/bench.mjs",
+    "assets:lod": "node tools/assets/make-lod.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
@@ -24,6 +25,7 @@
     "electron": "^39.8.10",
     "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
+    "meshoptimizer": "^1.3.0",
     "three": "0.187.0",
     "typescript": "^5.9.0",
     "vite": "^7.0.0",
