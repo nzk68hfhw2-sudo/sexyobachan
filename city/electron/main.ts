@@ -14,7 +14,9 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: t
 // VSync is a process-wide switch, so it is read before the app is ready and a change needs a restart.
 let settings: DesktopSettings = { ...DEFAULTS };
 try { settings = loadSettings(settingsFile()); } catch { /* userData not resolvable yet on some setups: defaults */ }
-if (!settings.vsync) { app.commandLine.appendSwitch('disable-gpu-vsync'); app.commandLine.appendSwitch('disable-frame-rate-limit'); }
+// VSync off = present frames without waiting for the display. The frame rate limit stays on: with it removed too,
+// the GPU-less Windows and macOS test machines stopped answering clicks (frames were produced back to back).
+if (!settings.vsync) app.commandLine.appendSwitch('disable-gpu-vsync');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 let win: BrowserWindow | null = null;

@@ -35,13 +35,14 @@ test('boot → title → play → move 30 s → star → save → restart → lo
   // --- move for 30 seconds with real keyboard input: back out of the plaza to the road, then run along it
   // The distance is judged against the simulated time: a frame never advances the game by more than 50 ms,
   // so a slow machine (software rendering at 1-2 fps in CI) simulates only a few seconds in 30 real ones.
+  // The movement therefore lasts 30 real seconds AND at least 4 simulated ones (up to 4 minutes on a very slow machine).
   const sim = () => page.evaluate(() => window.GC!.simSec);
   const start = await pos(page), sim0 = await sim();
   let last = start, path = 0;
   const t0 = Date.now();
   await page.keyboard.down('ShiftLeft'); await page.keyboard.down('KeyS');
   let onRoad = false;
-  while (Date.now() - t0 < 30_000) {
+  while (Date.now() - t0 < 30_000 || ((await sim()) - sim0 < 4 && Date.now() - t0 < 240_000)) {
     await page.waitForTimeout(500);
     const p = await pos(page); path += Math.hypot(p.x - last.x, p.z - last.z); last = p;
     if (!onRoad && p.z >= 43) { onRoad = true; await page.keyboard.up('KeyS'); await page.keyboard.down('KeyD'); } // reached the street south of the plaza
@@ -49,7 +50,7 @@ test('boot → title → play → move 30 s → star → save → restart → lo
   await page.keyboard.up('KeyS'); await page.keyboard.up('KeyD'); await page.keyboard.up('ShiftLeft');
   expect(onRoad, 'the player should have reached the street').toBe(true);
   const simSec = (await sim()) - sim0;
-  expect(simSec, 'the game must keep running while moving').toBeGreaterThan(1);
+  expect(simSec, 'the game must keep running while moving').toBeGreaterThanOrEqual(4);
   expect(path, 'distance travelled in 30 s').toBeGreaterThan(10);
   expect(path / simSec, 'average speed while holding dash (dash speed is 14 m/s)').toBeGreaterThan(7);
 
