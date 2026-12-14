@@ -25,13 +25,44 @@ import { hitDaruma } from './45_daruma.js';
 import { hitPatrol } from './46_patrol.js';
 import { bustPlayer, copTarget } from './53_wanted.js';
 import { walkerAI } from './54_rides.js';
-export const NPC_N = isTouch ? 110 : 240;
+export const NPC_N = isTouch ? 70 : 240; // fewer on phones: each resident is a real model now
 export const npcs = [];
 const npcMat = () => new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });
 export const npcTorso = new THREE.InstancedMesh(new THREE.BoxGeometry(0.52, 0.62, 0.3), npcMat(), NPC_N);
 export const npcHead = new THREE.InstancedMesh(new THREE.BoxGeometry(0.36, 0.36, 0.36), npcMat(), NPC_N);
 export const npcLimb = new THREE.InstancedMesh(new THREE.BoxGeometry(0.17, 0.72, 0.17).translate(0, -0.36, 0), npcMat(), NPC_N * 4);
 for (const m of [npcTorso, npcHead, npcLimb]) { m.frustumCulled = false; m.castShadow = true; scene.add(m); }
+// ---------- the residents' real bodies ----------
+// Two light models (a man and a woman: tools/assets/make-people.mjs), each cut into head / torso / arms / legs. Every
+// resident is one of the two; the parts are drawn as instances and moved exactly like the box people's parts were,
+// so walking, running and every odd pose still work. Until the two files arrive (or if they fail) the boxes show.
+const PART = ['torso', 'head', 'legL', 'legR', 'armL', 'armR'];
+export const people = { ready: false, models: [null, null] };
+const f32 = (b) => { const s = atob(b), u = new Uint8Array(s.length); for (let k = 0; k < s.length; k++) u[k] = s.charCodeAt(k); return u.buffer; };
+function loadPeople(k, url) {
+  fetch(url).then((r) => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); }).then((d) => {
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true }), n = Math.ceil(NPC_N / 2), model = { pivot: d.pivot };
+    for (const name of PART) {
+      const q = d.parts[name], g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(f32(q.p)), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(f32(q.n)), 3));
+      const cb = new Uint8Array(f32(q.c)), cf = new Float32Array(cb.length); for (let v = 0; v < cb.length; v += 3) { _nc.setRGB(cb[v] / 255, cb[v + 1] / 255, cb[v + 2] / 255, THREE.SRGBColorSpace); cf[v] = _nc.r; cf[v + 1] = _nc.g; cf[v + 2] = _nc.b; } g.setAttribute('color', new THREE.BufferAttribute(cf, 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(f32(q.i)), 1));
+      const m = new THREE.InstancedMesh(g, mat, n); m.frustumCulled = false; m.castShadow = !isTouch; m.visible = false; scene.add(m); model[name] = m;
+      for (let j = 0; j < n; j++) m.setColorAt(j, _nc.setHex(0xffffff));
+    }
+    people.models[k] = model;
+    if (people.models[0] && people.models[1]) {
+      people.ready = true; for (const mm of people.models) for (const name of PART) mm[name].visible = true;
+      for (const m of [npcTorso, npcHead, npcLimb]) m.visible = false;
+      for (const q of npcs) tint(q);
+    }
+  }).catch((e) => console.error(e));
+}
+loadPeople(0, 'assets/npc-a.txt'); loadPeople(1, 'assets/npc-b.txt');
+/** officers are blue; everybody else gets a faint tint of their own so a crowd is not all one colour */
+function tint(n) {
+  if (!people.ready) return; const mm = people.models[n.i & 1], j = n.i >> 1;
+  for (const name of PART) { if (n.ty === 12) _nc.setHex(name === 'head' ? 0xff8a8a : 0x4f6bff); else _nc.setHSL(n.hue || 0, 0.35, 0.86); mm[name].setColorAt(j, _nc); mm[name].instanceColor.needsUpdate = true; }
+}
 // type: 0 walker 1 screamer 2 spinner 3 T-pose slider 4 giant 5 tiny 6 floater 7 follower 8 dancer 9 dogeza 10 moonwalker 11 vibrator
 const NPC_W = [0, 0, 0, 0, 0, 1, 1, 2, 3, 3, 4, 5, 5, 6, 7, 7, 8, 8, 9, 10, 11, 13, 13, 14, 14, 15, 16]; // 13 handstand 14 crab-walker 15 queue 16 shouter
 const SKIN = [0xf1c9a5, 0xe0ac7e, 0xc68642, 0x8d5524, 0xffe0bd, 0x7fd67f, 0x8fb8ff, 0xffffff, 0xff9ad5];
@@ -58,7 +89,7 @@ export function spawnNpc(n, first) {
   const arm = _nc.clone(); _nc.setHSL(Math.random(), 0.3, 0.2 + Math.random() * 0.2);
   if (n.ty === 12) { n.hs = 0; n.hz = 1; _nc.setHex(0x1a3fd0); npcTorso.setColorAt(i, _nc); _nc.setHex(0xff2a2a); npcHead.setColorAt(i, _nc); _nc.setHex(0x0c1a50); arm.setHex(0x1a3fd0); }
   npcLimb.setColorAt(i * 4, _nc); npcLimb.setColorAt(i * 4 + 1, _nc); npcLimb.setColorAt(i * 4 + 2, arm); npcLimb.setColorAt(i * 4 + 3, arm);
-  npcColorDirty = true;
+  npcColorDirty = true; n.hue = Math.random(); tint(n);
 }
 export let npcColorDirty = false, forceCop = false;
 export function setForceCop(v) { return (forceCop = v); } // forceCop is assigned from other files
@@ -107,10 +138,15 @@ export function hitEntities(q, g, v) {
   }
   return false;
 }
+const _hm = new THREE.Matrix4();
 export const _root = new THREE.Matrix4(), _loc = new THREE.Object3D(), _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _s = new V3(), _p = new V3();
 function limb(idx, px, py, rx, rz) {
   _loc.position.set(px, py, 0); _loc.rotation.set(rx, 0, rz); _loc.scale.set(1, py > 1 ? 0.86 : 1, 1); _loc.updateMatrix();
   _m4.multiplyMatrices(_root, _loc.matrix); npcLimb.setMatrixAt(idx, _m4);
+}
+function bodyPart(mesh, j, pv, rx, rz) {
+  _loc.position.set(pv[0], pv[1], pv[2]); _loc.rotation.set(rx, 0, rz); _loc.scale.set(1, 1, 1); _loc.updateMatrix();
+  _m4.multiplyMatrices(_root, _loc.matrix); mesh.setMatrixAt(j, _m4);
 }
 export function updateNpcs(dt, t) {
   if (!npcInit) { npcInit = true; for (const n of npcs) spawnNpc(n, true); }
@@ -199,9 +235,16 @@ export function updateNpcs(dt, t) {
     if (n.hs) n.hy += n.hs * dt;
     _loc.position.set(0, 1.57 + (n.hz - 1) * 0.18, 0); _loc.rotation.set(0, n.hy, 0); _loc.scale.setScalar(n.hz); _loc.updateMatrix();
     _m4.multiplyMatrices(_root, _loc.matrix); npcHead.setMatrixAt(i, _m4);
+    _hm.copy(_loc.matrix);
     limb(i * 4, -0.14, 0.76, la, 0); limb(i * 4 + 1, 0.14, 0.76, lb, 0);
     limb(i * 4 + 2, -0.35, 1.36, aa, -az); limb(i * 4 + 3, 0.35, 1.36, ab, az);
+    if (people.ready) {
+      const mm = people.models[i & 1], j = i >> 1, pv = mm.pivot;
+      mm.head.setMatrixAt(j, _m4.multiplyMatrices(_root, _hm)); mm.torso.setMatrixAt(j, _root);
+      bodyPart(mm.legL, j, pv.legL, la, 0); bodyPart(mm.legR, j, pv.legR, lb, 0); bodyPart(mm.armL, j, pv.armL, aa, -az); bodyPart(mm.armR, j, pv.armR, ab, az);
+    }
   }
+  if (people.ready) for (const mm of people.models) for (const name of PART) mm[name].instanceMatrix.needsUpdate = true;
   npcTorso.instanceMatrix.needsUpdate = npcHead.instanceMatrix.needsUpdate = npcLimb.instanceMatrix.needsUpdate = true;
   if (npcColorDirty) { npcColorDirty = false; npcTorso.instanceColor.needsUpdate = npcHead.instanceColor.needsUpdate = npcLimb.instanceColor.needsUpdate = true; }
 }

@@ -896,6 +896,7 @@ export const mapCanvas = document.createElement('canvas'); mapCanvas.width = map
 const mini = $('mini'), mg = mini.getContext('2d');
 export const miniMarks = []; // { x, z, c, on, near? } — drawn as diamonds, pinned to the rim when out of range (near: only shown when in range)
 export const mapHooks = { mini: [], big: [], click: null }; // later files draw on both maps and take the big map's clicks (56_places.js)
+let liteN = 0;
 function drawMini() {
   const W = mini.width, view = 300 * 1.6;
   const cx = (player.pos.x + HALF) * mapK, cz = (player.pos.z + HALF) * mapK;
@@ -1208,8 +1209,11 @@ export function step() {
       $('hudSpeed').textContent = Math.round(speedH * 3.6);
       $('hudArea').textContent = areaName(player.pos.x, player.pos.z);
     }
-    drawMini();
+    if (!isTouch || (liteN & 3) === 0) drawMini(); // phones redraw the minimap every 4th frame
   }
+  // phones: the shadow map is redrawn every 3rd frame (it is a second drawing of the whole city)
+  if (isTouch) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = liteN % 3 === 0; }
+  liteN++;
   const pf1 = performance.now();
   renderFrame(dt);
   const pf = bridge.perf; pf.frames++; pf.updMs += pf1 - pf0; pf.renMs += performance.now() - pf1; // totals for the benchmark (tools/bench)
