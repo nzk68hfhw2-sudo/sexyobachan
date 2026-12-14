@@ -3,7 +3,7 @@
 // =====================================================================
 import './31_rain.js'; // load order: the previous file first
 import { settings } from './settings/settings.ts';
-import { $ } from './main.js';
+import { $, tryPlay } from './main.js';
 export const voice = { ok: typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined', on: true, v: null, chat: 8, n: 0 };
 try { if (localStorage.getItem('gc_voice') === '0') voice.on = false; } catch (e) { /* ignore */ }
 function pickVoice() { try { voice.v = speechSynthesis.getVoices().find((v) => /^ja/i.test(v.lang)) || null; } catch (e) { /* ignore */ } }
@@ -19,6 +19,7 @@ export function denpaSay(text, force) {
     const u = new SpeechSynthesisUtterance(s.slice(0, 64));
     u.lang = 'ja-JP'; if (voice.v) u.voice = voice.v;
     u.pitch = 0.3 + Math.random() * 1.7; u.rate = 0.85 + Math.random() * 0.65; u.volume = 0.85 * settings.get().volVoice;
+    u.onstart = u.onend = u.onerror = () => tryPlay(); // a voice line must not leave the music stopped (phones pause it when speech starts)
     speechSynthesis.speak(u); voice.n++;
   } catch (e) { voice.ok = false; }
 }

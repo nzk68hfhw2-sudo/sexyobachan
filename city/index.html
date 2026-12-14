@@ -23,6 +23,10 @@ button{font:inherit;cursor:pointer}
 #gate h1{margin:0;font-size:clamp(44px,9vw,96px);letter-spacing:.06em;line-height:1;font-weight:900;background:linear-gradient(180deg,#fff 20%,#ffb27a 70%,#ff6f7d);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 24px rgba(255,120,90,.45))}
 #gate .tap{font-size:clamp(18px,3.4vw,26px);font-weight:800;padding:16px 34px;border-radius:999px;background:#ffcf4a;color:#2a1a08;box-shadow:0 8px 30px rgba(255,190,60,.45);animation:pulse 1.4s ease-in-out infinite}
 #gate .sub{opacity:.85;font-size:15px}
+#gate h1 img{display:block;width:min(820px,92vw);height:auto;border-radius:4.6%/18.5%;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#login h2 img{display:block;width:100%;height:auto}
+#bgmNote{text-align:center;line-height:1.6}#bgmNote small{font-size:12.5px;opacity:.85}
+#gateBgm{cursor:pointer;min-height:40px;padding:8px 20px;font-weight:800}#gateBgm.off{opacity:.7;filter:grayscale(.7)}
 #gate.wait{cursor:wait}
 #gate.wait .tap{animation:none;filter:grayscale(.8);opacity:.6}
 @keyframes pulse{50%{transform:scale(1.06)}}
@@ -35,7 +39,8 @@ button{font:inherit;cursor:pointer}
 #loadTxt{font-weight:800;font-size:16px;opacity:1}
 #loadNote{text-align:center;line-height:1.6;color:#ffe9a8;opacity:1;padding:0 16px}#loadNote small{font-size:12.5px;opacity:.85}
 #gate:not(.loading) #loadNote{display:none}
-@media (max-height:460px){#gate{gap:9px}#gate h1{font-size:40px}#gate .tap{padding:9px 26px}#loadNote small{display:none}}
+@media (max-height:460px){#gate{gap:6px}#gate h1 img{width:auto;height:min(84px,22vh)}#gate .tap{padding:7px 26px;font-size:17px}#loadNote small,#bgmNote small{display:none}#gate .sub{font-size:13px}#gateBgm{min-height:30px;padding:3px 16px;font-size:12px}}
+@media (max-width:640px){#gate{gap:14px}}
 /* login */
 #login{position:fixed;z-index:40;left:max(4vw,16px);top:50%;transform:translateY(-50%);width:min(380px,calc(100vw - 32px));padding:28px 26px}
 #login h2{margin:0 0 4px;font-size:44px;line-height:1;font-weight:900;letter-spacing:.04em;background:linear-gradient(180deg,#fff,#ffb27a);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -176,16 +181,17 @@ button{font:inherit;cursor:pointer}
 <div id="app"></div>
 
 <div id="gate" class="wait loading">
-  <h1>GRAND CITY</h1>
+  <h1><img id="logoBig" src="assets/logo-banner.webp" width="1200" height="300" alt="めちゃくちゃ死にたい" draggable="false"></h1>
   <div class="tap" id="tapTxt">じゅんび中…</div>
   <div class="bar" id="loadGauge"><i id="loadBar"></i><u></u></div>
   <div class="sub" id="loadTxt">読み込み中… 0%</div>
   <div class="sub" id="loadNote">読み込みに時間がかかります。このままお待ちください<br><small>（はじめは1分ほどかかることがあります。途中でゲージが止まって見えても動いています）</small></div>
-  <div class="sub">♪ 音楽が流れます（音量にご注意ください）</div>
+  <div class="sub" id="bgmNote">♪ アプリを落としたり消音モードにするとBGMが流れます<br><small>（通常は BGM 強制オン。音量にご注意ください）</small></div>
+  <button class="pill" id="gateBgm" type="button" aria-pressed="true">♪ BGM ON（押すとオフ）</button>
 </div>
 
 <div id="login" class="glass hide">
-  <h2>GRAND CITY</h2>
+  <h2><img id="logoSmall" src="assets/logo.webp" width="1140" height="240" alt="めちゃくちゃ死にたい" draggable="false"></h2>
   <p class="lead">巨大都市を、自由に駆けまわろう。</p>
   <form id="loginForm" autocomplete="off">
     <label for="pname">プレイヤー名</label>

@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const DIST = join(root, 'dist');
 const out = resolve(process.argv[2] || join(root, 'release', 'GRAND_CITY.html'));
-const MIME = { mp3: 'audio/mpeg', ogg: 'audio/ogg', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' };
+const MIME = { mp3: 'audio/mpeg', ogg: 'audio/ogg', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' };
 
 export function buildSingle(distDir = DIST) {
   let html = readFileSync(join(distDir, 'index.html'), 'utf8');
@@ -25,9 +25,11 @@ export function buildSingle(distDir = DIST) {
     if (!statSync(file).isFile()) continue;
     if (ext === 'txt') { text[path] = readFileSync(file, 'utf8').trim(); used.push(path); continue; }
     if (!MIME[ext]) throw new Error(`${path}: no rule for this kind of file — add one here, or the single file would miss it`);
-    const lit = [`"${path}"`, `'${path}'`].find((q) => js.includes(q));
-    if (!lit) throw new Error(`${path}: its name does not appear in game.js, so it cannot be inlined`);
-    js = js.split(lit).join(`"data:${MIME[ext]};base64,${readFileSync(file).toString('base64')}"`); used.push(path);
+    // a file named in the program (music) or in the page itself (the logo images)
+    const data = `"data:${MIME[ext]};base64,${readFileSync(file).toString('base64')}"`, lit = [`"${path}"`, `'${path}'`];
+    if (!lit.some((q) => js.includes(q) || html.includes(q))) throw new Error(`${path}: its name appears neither in game.js nor in the page, so it cannot be inlined`);
+    for (const q of lit) { js = js.split(q).join(data); html = html.split(q).join(data); }
+    used.push(path);
   }
   for (const path of Object.keys(text)) if (!js.includes(path)) throw new Error(`${path}: its name does not appear in game.js`);
   // Nothing heavy runs while the page is being read: the models and the program sit in the page as plain text, so the

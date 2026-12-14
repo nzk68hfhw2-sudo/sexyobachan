@@ -1,7 +1,7 @@
 // boot (must be last: everything above is initialised by now)
 import './98_bridge.js'; // load order: the previous file first
 import * as THREE from 'three';
-import { GUNS, animInfo, blocks, camYaw, camera, equip, forRectsNear, player, renderer, roofUnder, scene, setCamPitch, setCamYaw, snapToRoad, stars, state, step, weapon } from './main.js';
+import { GUNS, animInfo, bgmEl, bgmInfo, blocks, camYaw, camera, equip, forRectsNear, player, renderer, roofUnder, scene, setCamPitch, setCamYaw, snapToRoad, stars, state, step, weapon } from './main.js';
 import { blast, damage, growing, rectAt, ruins, world } from './10_destroy.js';
 import { cars, drive, toggleCar } from './11_cars.js';
 import { npcs, spawnNpc } from './12_npc.js';
@@ -51,5 +51,5 @@ achLabel();
 requestAnimationFrame(step);
 window.__gc = { scene, renderer, animInfo, forRectsNear, spawnNpc, bowl, spawnBowl, balls, rollBall, manholes, mhLaunch, mhErupt, mhNear, yarukis, yarukiGet, roofSave, roofUnder, queue, patrols, patrolSpawn, hitPatrol, daruma, spawnDaruma, hitDaruma, aimTarget2: aimTarget, signs, hitSign, signTall, signWide, shop, perk, PERKS, buyPerk, toggleShop, shopPts, taxi, taxiOffer, vends, vendPop, vendBoom, hitVend, aimTarget, rectAt, V3: THREE.Vector3, megaphone, recruit, fanCharge, countFans, law, LAWS, setLaw, base, bucho, spawnBig, hurtBig, kiai, udon, fireUdon, dl, spawnDl, hurtDl, combo, callChairs, voice, denpaSay, tilt, startTilt, life, rain, startRain, saveLife, tank, setGiant(t) { setGiantT(t); }, starPower, get giantS() { return giantS; }, day, spawnDay, hurtDay, tod, setTod, get sgRide() { return sgRide; }, wave, startWave, hand, startHand, achGot, ACH, toggleAch, setCam(y, p) { setCamYaw(y); setCamPitch(p); }, snapToRoad, moon, startMoon, sausages, ufo, boss, spawnBoss, hurtBoss, EVENTS, holes, chairs, ruins, growing, mission, world, drive, cars, npcs, damage, blast, toggleCar, startEvent, weapon, GUNS, equip, player, camera, blocks, stars, get state() { return state; } };
 // story mode (53 to 56): rules objects and the hooks the automated playthrough uses
-Object.assign(window.__gc, { damage, explodeCar, flingNpc, signalFor, wanted, bustPlayer, copTarget, ride, bikes, boats, forceVehicle, moveTo, panic, scare, getBook: () => book, MISSIONS, startMission, abortMission, spots, openPhone, setDest, myCar, travelTo, goOut, indoor, game });
+Object.assign(window.__gc, { bgmEl, bgmInfo, damage, explodeCar, flingNpc, signalFor, wanted, bustPlayer, copTarget, ride, bikes, boats, forceVehicle, moveTo, panic, scare, getBook: () => book, MISSIONS, startMission, abortMission, spots, openPhone, setDest, myCar, travelTo, goOut, indoor, game });
 Object.defineProperty(window.__gc, 'camYaw', { get: () => camYaw });

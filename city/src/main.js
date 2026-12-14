@@ -39,6 +39,10 @@ function mkTrack(src, vol) {
   const a = new Audio(); a.src = src; a.loop = true; a.preload = 'auto'; a.baseVol = vol; a.volume = vol * settings.get().volBgm;
   a.setAttribute('playsinline', ''); a.setAttribute('webkit-playsinline', '');
   a.addEventListener('ended', () => { a.currentTime = 0; tryPlay(); }); // safety for browsers ignoring loop
+  // The music stops only when the player switches it off. Anything else that pauses it (on phones the system does,
+  // when a voice line starts speaking) is answered by starting it again — now, and a few more times in case the
+  // system is still holding the speaker.
+  a.addEventListener('pause', () => { if (a === bgm && bgmOn && !document.hidden) for (const ms of [0, 150, 500, 1200, 2500]) setTimeout(tryPlay, ms); });
   return a;
 }
 const TRACKS = { title: mkTrack('assets/title.mp3', 0.9), game: mkTrack('assets/bgm.mp3', 0.6) };
@@ -60,7 +64,9 @@ function setTrack(n) {
   if (n !== curTrack) { TRACKS[curTrack].pause(); curTrack = n; bgm = TRACKS[n]; bgm.currentTime = 0; }
   tryPlay();
 }
-function tryPlay() {
+export function bgmInfo() { return { on: bgmOn, paused: bgm.paused, track: curTrack, time: bgm.currentTime }; }
+export function bgmEl() { return bgm; } // for the tests
+export function tryPlay() {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* ignore */ }
   ensureCtx();
   if (!bgmOn) return;
@@ -855,12 +861,16 @@ $('tJump').addEventListener('pointerdown', (e) => { e.stopPropagation(); jumpReq
 $('tJump').addEventListener('pointerup', () => { keys.Space = false; });
 $('tJump').addEventListener('pointercancel', () => { keys.Space = false; });
 $('tDash').addEventListener('pointerdown', (e) => { e.stopPropagation(); dashTouch = !dashTouch; $('tDash').classList.toggle('on', dashTouch); });
-$('btnBgm').addEventListener('click', () => {
-  bgmOn = !bgmOn; $('btnBgm').textContent = bgmOn ? 'BGM ON' : 'BGM OFF';
+// BGM is on at every start (it is not remembered when switched off); two buttons switch it: one on the start screen, one in the HUD.
+function setBgm(on) {
+  bgmOn = on; $('btnBgm').textContent = bgmOn ? 'BGM ON' : 'BGM OFF';
+  const g = $('gateBgm'); g.textContent = bgmOn ? '♪ BGM ON（押すとオフ）' : '♪ BGM OFF（押すとオン）'; g.classList.toggle('off', !bgmOn); g.setAttribute('aria-pressed', String(bgmOn));
   if (bgmOn) tryPlay(); else bgm.pause();
-});
+}
+$('btnBgm').addEventListener('click', () => setBgm(!bgmOn));
+$('gateBgm').addEventListener('click', (e) => { e.stopPropagation(); setBgm(!bgmOn); }); // (a tap anywhere else on the start screen starts the game)
 $('sound').addEventListener('click', () => tryPlay());
-setInterval(() => { $('sound').classList.toggle('hide', !(gateDone && bgmOn && bgm.paused)); }, 700);
+setInterval(() => { if (gateDone && bgmOn && !document.hidden && bgm.paused) tryPlay(); $('sound').classList.toggle('hide', !(gateDone && bgmOn && bgm.paused)); }, 700); // (keeps the music going; the button shows only where the browser refuses)
 
 // =====================================================================
 // MAP (minimap + big map with warp)
