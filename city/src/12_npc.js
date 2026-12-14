@@ -4,7 +4,7 @@
 // =====================================================================
 import './11_cars.js'; // load order: the previous file first
 import * as THREE from 'three';
-import { $, HALF, V3, actx, camera, groundY, isTouch, player, scene, solidAt, spark, state, toast } from './main.js';
+import { $, HALF, V3, actx, camera, groundY, isTouch, player, scene, sfxOut, solidAt, spark, state, toast } from './main.js';
 import { damage, pickNow, rectAt, rr2, setShake, world } from './10_destroy.js';
 import { cars, drive, explodeCar } from './11_cars.js';
 import { HIT_LINES, NPC_LINES, RISE_LINES, addChaos } from './13_chaos.js';
@@ -23,6 +23,8 @@ import { hitVend } from './41_vend.js';
 import { hitSign } from './44_neon.js';
 import { hitDaruma } from './45_daruma.js';
 import { hitPatrol } from './46_patrol.js';
+import { bustPlayer, copTarget } from './53_wanted.js';
+import { walkerAI } from './54_rides.js';
 export const NPC_N = isTouch ? 110 : 240;
 export const npcs = [];
 const npcMat = () => new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });
@@ -67,7 +69,7 @@ export function boing() {
   if (!actx) return; const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
   o.type = 'square'; o.frequency.setValueAtTime(180 + Math.random() * 200, t); o.frequency.exponentialRampToValueAtTime(700 + Math.random() * 600, t + 0.18);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
-  o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.3);
+  o.connect(g); g.connect(sfxOut()); o.start(t); o.stop(t + 0.3);
 }
 export let flungCount = 0, boingT = 0;
 export function flingNpc(n, vx, vy, vz) {
@@ -153,12 +155,13 @@ export function updateNpcs(dt, t) {
       else if (ty === 6) { rx = Math.PI / 2; yo = 1.6 + Math.sin(t * 1.3 + n.ph) * 1.1; aa = ab = Math.sin(t * 2 + i) * 0.4; }
       else if (ty === 11) { n.x += (Math.random() - 0.5) * 0.12; n.z += (Math.random() - 0.5) * 0.12; yo = Math.random() * 0.06; }
       else if (ty === 12) {
-        n.yaw = Math.atan2(dxp, dzp); az = Math.PI / 2; n.t = 5;
-        if (Math.random() < dt * 0.25 && dp < 30) say(n, pickNow(COP_LINES), 2.6);
-        if (dp < 1.3 && !drive.car && Math.abs(player.pos.y - n.y) < 2) {
-          player.vy = 15; player.onGround = false; player.vel.x = rr2(-8, 8); player.vel.z = rr2(-8, 8);
-          world.heat = Math.max(0, world.heat - 1.5); setShake(0.5); toast('逮捕されました → 釈放されました（0.2秒）'); world.arrests++;
-          flingNpc(n, rr2(-5, 5), 12, rr2(-5, 5));
+        const tg = copTarget(); az = Math.PI / 2; // chasing: the player. searching: where they last saw the player. otherwise: off duty
+        if (!tg) sp = 1.5;
+        else {
+          const cx = tg.x - n.x, cz = tg.z - n.z; n.t = 5;
+          if (tg.search && Math.hypot(cx, cz) < 4) { mv = false; n.yaw += dt * 2.2; } else n.yaw = Math.atan2(cx, cz); // at the last known spot: looks around
+          if (Math.random() < dt * 0.25 && dp < 30) say(n, pickNow(COP_LINES), 2.6);
+          if (!tg.search && dp < 1.3 && !drive.car && !tank.ride && !ufo.ride && Math.abs(player.pos.y - n.y) < 2) { setShake(0.5); flingNpc(n, rr2(-5, 5), 12, rr2(-5, 5)); bustPlayer(); }
         }
       }
       else if (ty === 18) { mv = false; n.t = 5; rx = Math.sin(t * 3 + i) * 0.05; aa = ab = 0.08; } // a bowling pin: stands very straight, sways a little
@@ -175,6 +178,7 @@ export function updateNpcs(dt, t) {
         if (k < 0.9) { aa = ab = 3.1; yo = 0.1 * Math.abs(Math.sin(k * 30)); if (!n.sh && dp < 32 && state === 'play') { n.sh = true; shout(n, dxp, dzp, dp); } } else n.sh = false;
       }
       else if (ty === 1) { aa = 3.1 + Math.sin(t * 18 + i) * 0.5; ab = 3.1 - Math.sin(t * 18 + i) * 0.5; }
+      if (mv && (ty === 0 || ty === 5)) { const k = walkerAI(n); if (k === 0) mv = false; else if (k > 1) { sp = Math.max(sp, k); aa = ab = 3.1; } } // waits at the kerb for the light; runs from gunfire
       if (mv && sp > 0) {
         const dir = ty === 10 ? -1 : 1;
         const mo = ty === 14 ? Math.PI / 2 : 0;

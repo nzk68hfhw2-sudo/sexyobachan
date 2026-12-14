@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
   const ctx = await b.newContext({ viewport: { width: 1000, height: 600 } });
   const errs = [];
   const p = await ctx.newPage();
-  await p.addInitScript(() => { let s = 12345; Math.random = () => { s |= 0; s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; });
+  await p.addInitScript((q) => { localStorage.setItem('gc_settings', JSON.stringify({ quality: q })); let s = 12345; Math.random = () => { s |= 0; s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, process.env.QUALITY || 'medium');
   p.on('pageerror', (e) => errs.push('PAGEERROR ' + e.message));
   p.on('console', (m) => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text().slice(0, 200)); });
   await p.goto(base + '/index.html?' + Date.now());

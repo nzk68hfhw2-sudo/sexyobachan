@@ -1,6 +1,8 @@
 // Automatic benchmark: build size, start-up time, frame rate on a fixed route.
 //   node tools/bench/bench.mjs             measure and compare with the previous record (same environment)
 //   node tools/bench/bench.mjs --record    ...and append the result to bench/history.jsonl and rewrite ../PERF.md
+//   node tools/bench/bench.mjs --against <dir>   compare with another build (a dist/ directory, e.g. the last commit's)
+//                                          measured now, run by run in turn — for machines whose speed changes from hour to hour
 //   --runs N (default 3)   --seconds N per scene (default 10)   --gpu (headed, real GPU instead of software rendering)
 // Exit code 1 when build size or start-up time is 10% worse, or the frame rate 10% lower, than the previous record.
 // Needs a fresh `npm run build`. Numbers from software rendering only say "better or worse than last time on this
@@ -10,7 +12,7 @@ import { execSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { cpus } from 'node:os';
-import { extname, join, normalize, sep } from 'node:path';
+import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { renderPerf } from './report.mjs';
@@ -18,6 +20,7 @@ import { renderPerf } from './report.mjs';
 const ROOT = fileURLToPath(new URL('../..', import.meta.url)), DIST = join(ROOT, 'dist');
 const HISTORY = join(ROOT, 'bench', 'history.jsonl'), PERF = join(ROOT, '..', 'PERF.md');
 const arg = (name, d) => { const i = process.argv.indexOf('--' + name); return i < 0 ? d : Number(process.argv[i + 1]); };
+const AGAINST = (() => { const i = process.argv.indexOf('--against'); return i < 0 ? null : resolve(process.argv[i + 1]); })();
 const RUNS = arg('runs', 3), SECONDS = arg('seconds', 10), GPU = process.argv.includes('--gpu'), RECORD = process.argv.includes('--record');
 const ENV = process.env.BENCH_ENV || (GPU ? 'gpu' : process.env.CI ? 'ci-swiftshader' : 'local-swiftshader');
 const LIMIT = 0.10;
@@ -26,7 +29,7 @@ const median = (a) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 
 const round = (v, d = 1) => Math.round(v * 10 ** d) / 10 ** d;
 const dirSize = (d) => readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? dirSize(join(d, e.name)) : statSync(join(d, e.name)).size), 0);
 
-function serve() { // a plain static server for dist/
+function serve(DIST) { // a plain static server for one build
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.mp3': 'audio/mpeg', '.txt': 'text/plain', '.json': 'application/json' };
   const srv = createServer((req, res) => {
     const file = normalize(join(DIST, decodeURIComponent(new URL(req.url, 'http://x').pathname)));
@@ -49,6 +52,7 @@ async function oneRun(browser, base) {
   page.on('pageerror', (e) => errors.push(e.message));
   // same random numbers every run, and a frame-time recorder
   await page.addInitScript(() => {
+    localStorage.setItem('gc_settings', JSON.stringify({ quality: 'medium' })); // the benchmark always measures 中: 自動 would pick 低 on a machine without a GPU and the numbers would stop being comparable
     let s = 12345; Math.random = () => { s |= 0; s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     const b = (window.__bench = { t: [] }); const tick = (now) => { b.t.push(now); requestAnimationFrame(tick); }; requestAnimationFrame(tick);
   });
@@ -92,18 +96,20 @@ async function oneRun(browser, base) {
   return { boot, assets, play, scenes };
 }
 
-const srv = await serve(); const base = `http://127.0.0.1:${srv.address().port}`;
+const srv = await serve(DIST); const base = `http://127.0.0.1:${srv.address().port}`;
+const refSrv = AGAINST ? await serve(AGAINST) : null, refRuns = [];
 const browser = await chromium.launch(GPU ? { headless: false } : { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const runs = [];
-const measure = async (n) => { for (let i = 0; i < n; i++) { const r = await oneRun(browser, base); runs.push(r); console.log(`run ${runs.length}: start-up ${r.boot + r.assets + r.play} ms, fps ` + SCENES.map((s) => `${s.name} ${round(r.scenes[s.name].fps, 2)}`).join(', ')); } };
+const line = (r) => `start-up ${r.boot + r.assets + r.play} ms, fps ` + SCENES.map((sc) => `${sc.name} ${round(r.scenes[sc.name].fps, 2)}`).join(', ');
+const measure = async (n) => { for (let i = 0; i < n; i++) { if (refSrv) { const q = await oneRun(browser, `http://127.0.0.1:${refSrv.address().port}`); refRuns.push(q); console.log(`reference ${refRuns.length}: ${line(q)}`); } const r = await oneRun(browser, base); runs.push(r); console.log(`run ${runs.length}: start-up ${r.boot + r.assets + r.play} ms, fps ` + SCENES.map((s) => `${s.name} ${round(r.scenes[s.name].fps, 2)}`).join(', ')); } };
 
-const gameJs = readFileSync(join(DIST, 'game.js'));
 const history = existsSync(HISTORY) ? readFileSync(HISTORY, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
-const prev = [...history].reverse().find((h) => h.env === ENV);
+let prev = AGAINST ? null : [...history].reverse().find((h) => h.env === ENV);
 const avgFps = (r) => SCENES.reduce((s, sc) => s + r.scenes[sc.name].fps, 0) / SCENES.length;
 // A shared machine without a GPU gives the same build ±10% from run to run, always on the slow side (something else
 // was using the CPU). So the headline numbers are the best run: highest frame rate, shortest start-up.
-function summarize() {
+function summarize(runs, DIST) {
+  const gameJs = readFileSync(join(DIST, 'game.js'));
   const med = (f) => median(runs.map(f)), fastest = runs.reduce((a, r) => (avgFps(r) > avgFps(a) ? r : a)), quickest = runs.reduce((a, r) => (r.boot + r.assets + r.play < a.boot + a.assets + a.play ? r : a));
   return {
     date: new Date().toISOString(), version: JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version,
@@ -127,14 +133,16 @@ function compare(result, quiet) {
   worse('frame rate (fps)', result.fps, prev.fps, false);
   return problems;
 }
+const sum = () => { if (AGAINST) { prev = summarize(refRuns, AGAINST); prev.commit = 'reference build, measured now'; } return summarize(runs, DIST); };
 await measure(RUNS);
-let result = summarize(), problems = [];
+let result = sum(), problems = [];
 if (prev) {
   // worse than last time? measure again (twice at most) before believing it: a real slowdown stays, a busy machine passes
-  for (let again = 0; again < 2 && compare(result, true).length; again++) { console.log('worse than the previous record: measuring again to make sure'); await measure(RUNS); result = summarize(); }
+  for (let again = 0; again < 2 && compare(result, true).length; again++) { console.log('worse than the previous record: measuring again to make sure'); await measure(RUNS); result = sum(); }
   problems = compare(result, false);
 } else console.log(`no previous record for "${ENV}": this run becomes the first one`);
-await browser.close(); srv.close();
+await browser.close(); srv.close(); if (refSrv) refSrv.close();
+if (AGAINST) result.reference = { fps: prev.fps, startup: prev.startup.total, gameJs: prev.size.gameJs };
 console.log(JSON.stringify(result, null, 1));
 result.regressions = problems;
 if (RECORD && !problems.length) { appendFileSync(HISTORY, JSON.stringify(result) + '\n'); writeFileSync(PERF, renderPerf([...history, result])); console.log('recorded in bench/history.jsonl and PERF.md'); }

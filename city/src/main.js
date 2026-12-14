@@ -14,6 +14,12 @@ import { perk } from './43_shop.js';
 import { bridge } from './98_bridge.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { settings } from './settings/settings.ts';
+import { tr } from './i18n/i18n.ts';
+import { Animator, BONES, footLift } from './anim/anim.ts';
+import { SEA_LIMIT, SWIM_Y, offLand, seaGround } from './world/sea.ts';
+import { driveRide, ride, scare } from './54_rides.js';
+import { renderFrame, resizeGfx } from './50_gfx.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export const $ = (id) => document.getElementById(id);
@@ -30,7 +36,7 @@ window.addEventListener('error', (e) => {
 // AUDIO — BGM loops, and every user gesture retries playback so it always sounds
 // =====================================================================
 function mkTrack(src, vol) {
-  const a = new Audio(); a.src = src; a.loop = true; a.preload = 'auto'; a.volume = vol;
+  const a = new Audio(); a.src = src; a.loop = true; a.preload = 'auto'; a.baseVol = vol; a.volume = vol * settings.get().volBgm;
   a.setAttribute('playsinline', ''); a.setAttribute('webkit-playsinline', '');
   a.addEventListener('ended', () => { a.currentTime = 0; tryPlay(); }); // safety for browsers ignoring loop
   return a;
@@ -40,6 +46,10 @@ let curTrack = 'title';
 let bgm = TRACKS.title;
 let bgmOn = true;
 export let actx = null;
+// every sound effect goes through one gain node, so the 効果音 volume setting reaches all of them
+let sfxGain = null;
+export function sfxOut() { if (!sfxGain) { sfxGain = actx.createGain(); sfxGain.gain.value = settings.get().volSfx; sfxGain.connect(actx.destination); } return sfxGain; }
+settings.onChange((st) => { for (const k in TRACKS) TRACKS[k].volume = TRACKS[k].baseVol * st.volBgm; if (sfxGain) sfxGain.gain.value = st.volSfx; });
 function ensureCtx() {
   try {
     if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); }
@@ -77,7 +87,7 @@ export function chime() {
     g.gain.setValueAtTime(0.0001, s);
     g.gain.exponentialRampToValueAtTime(0.22, s + 0.01);
     g.gain.exponentialRampToValueAtTime(0.0001, s + 0.4);
-    o.connect(g); g.connect(actx.destination); o.start(s); o.stop(s + 0.45);
+    o.connect(g); g.connect(sfxOut()); o.start(s); o.stop(s + 0.45);
   });
 }
 export function whoosh() {
@@ -85,7 +95,7 @@ export function whoosh() {
   const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
   o.type = 'sine'; o.frequency.setValueAtTime(200, t); o.frequency.exponentialRampToValueAtTime(1400, t + 0.35);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
-  o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.55);
+  o.connect(g); g.connect(sfxOut()); o.start(t); o.stop(t + 0.55);
 }
 
 // =====================================================================
@@ -124,7 +134,7 @@ export const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window
 }
 scene.add(new THREE.HemisphereLight(0xa9b8ee, 0x5a4540, 1.7));
 export const sun = new THREE.DirectionalLight(0xffb98a, 2.6);
-const SUN_DIR = new V3(-0.7, 0.42, -0.58).normalize();
+export const SUN_DIR = new V3(-0.7, 0.42, -0.58).normalize(); // where the light comes from; follows the time of day (24_time.js)
 sun.castShadow = true;
 sun.shadow.mapSize.set(isTouch ? 1024 : 2048, isTouch ? 1024 : 2048);
 const SC = sun.shadow.camera; SC.left = -70; SC.right = 70; SC.top = 70; SC.bottom = -70; SC.near = 1; SC.far = 1200;
@@ -147,7 +157,6 @@ export const CURB = 0.25;
 export const blockMin = (i) => -HALF + ROAD + i * CELL;
 export const roadCenter = (k) => -HALF + ROAD / 2 + k * CELL;
 export const blocks = [];
-const KIND_NAME = { plaza: 'セントラルプラザ', down: 'ダウンタウン', mid: 'ミッドタウン', res: '住宅街', harbor: 'ハーバー地区', park: '公園' };
 for (let i = 0; i < N; i++) {
   blocks.push([]);
   for (let j = 0; j < N; j++) {
@@ -157,6 +166,14 @@ for (let i = 0; i < N; i++) {
     blocks[i].push({ i, j, kind, r, rects: [] });
   }
 }
+// Districts: the same blocks, named by where they are. No random number is used here, so the layout
+// (which hangs on one sequence of rand()) is exactly what it was before districts existed.
+// east side of the residential ring = 高級街, north half of the outer ring = 工業地, the rest of it = 港.
+for (const row of blocks) for (const b of row) b.dist = b.kind === 'res' && b.i - C > Math.abs(b.j - C) * 1.1 ? 'lux' : b.kind === 'harbor' && b.j < C ? 'ind' : b.kind;
+const DIST_NAME = {
+  plaza: ['セントラルプラザ', 'Central Plaza'], down: ['繁華街ダウンタウン', 'Downtown'], mid: ['ミッドタウン', 'Midtown'], res: ['住宅街', 'Residential'],
+  harbor: ['港・ハーバー地区', 'Harbor'], park: ['公園', 'Park'], lux: ['高級街・上の者ヒルズ', 'Uptown Heights'], ind: ['工業地帯', 'Industrial Zone'],
+};
 function blockAt(x, z) {
   const lx = x + HALF - ROAD, lz = z + HALF - ROAD;
   const i = Math.floor(lx / CELL), j = Math.floor(lz / CELL);
@@ -164,10 +181,10 @@ function blockAt(x, z) {
   const fx = lx - i * CELL, fz = lz - j * CELL;
   return { b: blocks[i][j], inside: fx < BLOCK && fz < BLOCK, fx, fz };
 }
-function areaName(x, z) {
+export function areaName(x, z) {
   const lx = x + HALF - ROAD / 2, lz = z + HALF - ROAD / 2;
   const i = Math.min(N - 1, Math.max(0, Math.floor(lx / CELL))), j = Math.min(N - 1, Math.max(0, Math.floor(lz / CELL)));
-  return KIND_NAME[blocks[i][j].kind];
+  return tr(...DIST_NAME[blocks[i][j].dist]);
 }
 
 // ---------- facade textures ----------
@@ -217,7 +234,7 @@ for (const t of FTYPES) {
 }
 
 // ---------- geometry accumulator ----------
-class Acc {
+export class Acc {
   constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; }
   quad(a, b, c, d, nrm, uv, col) {
     const o = this.p.length / 3;
@@ -260,7 +277,9 @@ const groundAcc = new Acc();
 const trees = [], lamps = [];
 const SIDEWALK = col(0x8d8a86), PARK = col(0x4f8a3c), PLAZA = col(0xd8c7a8);
 
-function tint(type) {
+const DIST_TINT = { lux: [0xffffff, 0xfff6e0, 0xf6efe6, 0xffeecc, 0xf0f4ff], ind: [0xb0a8a0, 0x9a8f88, 0xc4a890, 0x8f9aa0] }; // 高級街 is white and cream, 工業地 is soot and rust
+function tint(type, dist) {
+  if (DIST_TINT[dist]) return col(pick(DIST_TINT[dist])).multiplyScalar(dist === 'lux' ? 1.5 : 1); // pick() uses one random number whatever the list; 高級街 is brighter than the wall texture alone allows
   const base = { glass: [0xffffff, 0xd8e6ff, 0xc8f0e8, 0xe8e0ff], office: [0xffffff, 0xf0e6d8, 0xdfe6ee, 0xe9dccb, 0xcfd6c9], brick: [0xffffff, 0xd9b8a8, 0xf0d0b0, 0xc9a090, 0xe8e0d8], ware: [0xffffff, 0xd0d8e0, 0xe0d0c0, 0xb8c4c8] }[type];
   return col(pick(base));
 }
@@ -269,7 +288,7 @@ function addBuilding(b, x0, z0, x1, z1, h, type) {
   const ch = chunks[Math.floor(b.i / CH) * NCH + Math.floor(b.j / CH)];
   const acc = ch[type];
   const v0 = acc.p.length / 3;
-  const c = tint(type);
+  const c = tint(type, b.dist);
   const roof = c.clone().multiplyScalar(0.55);
   const base = CURB;
   let sb = 0, six = 0, siz = 0; // setback: the lower part's share of the height, and how far the upper part is inset
@@ -337,6 +356,7 @@ for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
     else if (b.kind === 'mid') { h = 16 + Math.pow(rand(), 1.3) * 60; type = pick(['office', 'office', 'glass', 'brick']); }
     else if (b.kind === 'res') { h = 7 + rand() * 14; type = rand() < 0.7 ? 'brick' : 'office'; if (rand() < 0.12) continue; }
     else { h = 8 + rand() * 9; type = 'ware'; }
+    if (b.dist === 'lux') type = type === 'brick' ? 'office' : 'glass'; // 高級街: pale stone and glass instead of brick
     addBuilding(b, lx0, lz0, lx1, lz1, h, type);
   }
 }
@@ -379,9 +399,11 @@ for (const ch of chunks) for (const t of FTYPES) {
 {
   const gm = new THREE.Mesh(groundAcc.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
   gm.receiveShadow = true; scene.add(gm);
+  scene.userData.groundMat = gm.material;
   // asphalt slab
   const asphalt = new THREE.Mesh(new THREE.BoxGeometry(SIZE, 4, SIZE), new THREE.MeshStandardMaterial({ color: 0x4d4f58, roughness: 0.9 }));
   asphalt.position.y = -2; asphalt.receiveShadow = true; scene.add(asphalt);
+  scene.userData.roadMat = asphalt.material; // the weather makes these two wet (51_sky.js)
   // sea
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), new THREE.MeshStandardMaterial({ color: 0x2d4f78, roughness: 0.15, metalness: 0.5 }));
   sea.rotation.x = -Math.PI / 2; sea.position.y = -1.6; scene.add(sea);
@@ -417,19 +439,19 @@ for (const ch of chunks) for (const t of FTYPES) {
 // Street furniture is spread over a grid of chunks: one InstancedMesh is skipped or drawn as a whole, so a single
 // citywide mesh drew every tree and lamp of the city in every frame (and every tree again for the shadow).
 // With chunks, three.js skips the ones off screen and outside the shadow, and thin parts are hidden far away.
-const CHUNK = 160;
-const chunkFar = []; // { m, x, z, far }: mesh hidden when its chunk centre is further than `far` from the camera
-function chunkInstances(items, geo, mat, far, opts = {}) { // items: [{ x, z, matrix, color? }]
+export const CHUNK = 160;
+export const chunkFar = []; // { m, x, z, far }: mesh hidden when its chunk centre is further than `far` from the camera
+export function chunkInstances(items, geo, mat, far, opts = {}) { // items: [{ x, z, matrix, color? }]
   const cells = new Map();
   for (const it of items) { const k = Math.floor(it.x / CHUNK) + ',' + Math.floor(it.z / CHUNK); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(it); }
   for (const list of cells.values()) {
     const m = new THREE.InstancedMesh(geo, mat, list.length); let sx = 0, sz = 0;
-    list.forEach((it, k) => { m.setMatrixAt(k, it.matrix); if (it.color) m.setColorAt(k, it.color); sx += it.x; sz += it.z; });
-    m.computeBoundingSphere(); m.castShadow = !!opts.castShadow; scene.add(m);
+    list.forEach((it, k) => { m.setMatrixAt(k, it.matrix); if (it.color) m.setColorAt(k, it.color); sx += it.x; sz += it.z; it.m = m; it.k = k; }); // it.m / it.k: where this item ended up, for callers that move or hide single instances later
+    m.computeBoundingSphere(); m.castShadow = !!opts.castShadow; m.receiveShadow = !!opts.receiveShadow; scene.add(m);
     if (far) chunkFar.push({ m, x: sx / list.length, z: sz / list.length, far });
   }
 }
-function updateChunks() { for (const c of chunkFar) c.m.visible = Math.hypot(c.x - camera.position.x, c.z - camera.position.z) < c.far; }
+export function updateChunks() { for (const c of chunkFar) c.m.visible = Math.hypot(c.x - camera.position.x, c.z - camera.position.z) < c.far; }
 // trees (instanced)
 {
   const trunkG = new THREE.CylinderGeometry(0.14, 0.24, 2.6, 6); trunkG.translate(0, 1.3, 0);
@@ -541,6 +563,7 @@ export function roofUnder(x, z, y0) {
   return best;
 }
 export function groundY(x, z) {
+  if (offLand(x, z)) return player.indoor ? 0 : seaGround(x, z); // a room's floor (56_places.js), a pier's deck, or the depth a swimmer floats at
   const q = blockAt(x, z);
   if (!q || !q.inside) return 0;
   if ((q.b.kind === 'park') && q.fx > 4 && q.fx < BLOCK - 4 && q.fz > 4 && q.fz < BLOCK - 4) return CURB + 0.06;
@@ -654,40 +677,27 @@ function seatAnim(dt, speed, airborne, t) {
   m.rotation.z = Math.sin(t * 6.5) * 0.012 * k;
   m.position.y = 0.95 * 0.82 + Math.sin(t * 13) * 0.012 * k + (sel ? Math.sin(t * 1.5) * 0.008 : 0);
 }
+// The skeleton follows the animator (src/anim/anim.ts): states blended by weight, steps tied to the distance covered.
+const animator = new Animator(), _foot = new V3();
+export const CLIMB_T = 0.62; // seconds a ledge climb takes
 function animatePlayer(dt, speed, airborne, t) {
   seatAnim(dt, speed, airborne, t);
   const R = player.rig; if (!R || !R.B) return;
-  const B = R.B;
-  const targetAmp = airborne ? 0.6 : Math.min(1.15, speed / 6.5);
-  player.amp += (targetAmp - player.amp) * Math.min(1, dt * 8);
-  const amp = player.amp;
-  if (!airborne) player.phase += dt * Math.PI * 2 * (speed > 0.2 ? 0.95 + speed * 0.075 : 0);
-  const p = player.phase, s = Math.sin(p), c = Math.cos(p);
-  const idle = Math.sin(t * 1.8);
-  // legs
-  const legSwing = 0.85 * amp;
-  B.thL.rotation.x = -s * legSwing;
-  B.thR.rotation.x = s * legSwing;
-  B.shL.rotation.x = amp * (0.15 + 1.25 * Math.max(0, c));
-  B.shR.rotation.x = amp * (0.15 + 1.25 * Math.max(0, -c));
-  B.ftL.rotation.x = -0.3 * amp * Math.max(0, -s);
-  B.ftR.rotation.x = -0.3 * amp * Math.max(0, s);
-  // arms (opposite to legs), elbows bent while running
-  B.uaL.rotation.x = s * 0.9 * amp;
-  B.uaR.rotation.x = -s * 0.9 * amp;
-  B.uaL.rotation.z = 0.07 * amp + idle * 0.012;
-  B.uaR.rotation.z = -0.07 * amp - idle * 0.012;
-  B.faL.rotation.x = -(0.15 + 1.2 * amp) + Math.min(0, s) * 0.3 * amp;
-  B.faR.rotation.x = -(0.15 + 1.2 * amp) + Math.min(0, -s) * 0.3 * amp;
-  // body
-  B.spine.rotation.x = 0.16 * amp + idle * 0.01;
-  B.chest.rotation.y = s * 0.22 * amp;
-  B.hips.rotation.y = -s * 0.14 * amp;
-  B.head.rotation.x = -0.1 * amp;
-  B.head.rotation.y = -s * 0.12 * amp;
-  B.hips.position.y = B.hips.userData.rest.y + (airborne ? 0 : Math.abs(c) * 0.07 * amp - 0.03 * amp) + idle * 0.004 * (1 - amp);
-  if (airborne) { B.thL.rotation.x = -0.7; B.thR.rotation.x = 0.35; B.shL.rotation.x = 1.0; B.shR.rotation.x = 0.4; B.uaL.rotation.x = -0.6; B.uaR.rotation.x = 0.7; }
+  const B = R.B, play = state === 'play';
+  player.hitT = Math.max(0, (player.hitT || 0) - dt);
+  const pose = animator.update(dt, { speed, airborne, vy: player.vy, climb: player.climb ? player.climb.t / CLIMB_T : -1, enter: player.enterK >= 0 ? player.enterK : -1, hit: play ? player.hitT : 0, swimming: !!player.swim });
+  for (let k = 0; k < BONES.length; k++) B[BONES[k]].rotation.set(pose[k * 3], pose[k * 3 + 1], pose[k * 3 + 2]);
+  B.hips.position.y = B.hips.userData.rest.y + pose[BONES.length * 3];
+  // foot grounding: a foot over a kerb or a roof's edge rests on it (the bones' positions are last frame's: close enough)
+  if (play && !airborne && !player.climb && !player.swim && giantS < 1.5) {
+    for (const k of ['L', 'R']) {
+      B['ft' + k].getWorldPosition(_foot);
+      const rise = Math.max(groundY(_foot.x, _foot.z), roofUnder(_foot.x, _foot.z, player.pos.y + 0.4)) - player.pos.y;
+      if (rise > 0.02) { const f = footLift(rise); B['th' + k].rotation.x += f.thigh; B['sh' + k].rotation.x += f.shin; }
+    }
+  }
 }
+export function animInfo() { return { state: animator.state, phase: animator.phase, weights: { ...animator.weights }, climb: !!player.climb, hitT: player.hitT || 0 }; }
 
 // =====================================================================
 // LOADING
@@ -774,6 +784,7 @@ $('startBtn').addEventListener('click', () => {
 // INPUT
 // =====================================================================
 export const keys = {};
+export const padIn = { x: 0, y: 0, lx: 0, ly: 0 }; // gamepad sticks: move (x, y) and look (lx, ly), each -1..1 (src/input/dom.ts)
 export let camYaw = 0, camPitch = 0.28, camDist = 7, camDistCur = 7;
 export function setCamYaw(v) { return (camYaw = v); } // camYaw is assigned from other files
 export function setCamPitch(v) { return (camPitch = v); } // camPitch is assigned from other files
@@ -804,7 +815,8 @@ cvs.addEventListener('pointermove', (e) => {
   if (e.pointerId !== look.id) return;
   const k = isTouch ? 0.006 : 0.005;
   drive.lastLook = clock.elapsedTime;
-  camYaw -= (e.clientX - look.x) * k; camPitch = Math.max(-0.25, Math.min(1.2, camPitch + (e.clientY - look.y) * k));
+  const sv = settings.get(), ks = k * sv.sens;
+  camYaw -= (e.clientX - look.x) * ks; camPitch = Math.max(-0.25, Math.min(1.2, camPitch + (e.clientY - look.y) * ks * (sv.invertY ? -1 : 1)));
   look.x = e.clientX; look.y = e.clientY;
 });
 const endLook = (e) => { if (e.pointerId === look.id) look.id = null; };
@@ -858,7 +870,8 @@ export const mapCanvas = document.createElement('canvas'); mapCanvas.width = map
   g.fillStyle = '#ff3344'; g.beginPath(); g.arc(mx(0), mx(0), 7, 0, 7); g.fill();
 }
 const mini = $('mini'), mg = mini.getContext('2d');
-export const miniMarks = []; // { x, z, c, on } — drawn as diamonds, pinned to the rim when out of range
+export const miniMarks = []; // { x, z, c, on, near? } — drawn as diamonds, pinned to the rim when out of range (near: only shown when in range)
+export const mapHooks = { mini: [], big: [], click: null }; // later files draw on both maps and take the big map's clicks (56_places.js)
 function drawMini() {
   const W = mini.width, view = 300 * 1.6;
   const cx = (player.pos.x + HALF) * mapK, cz = (player.pos.z + HALF) * mapK;
@@ -874,7 +887,8 @@ function drawMini() {
     if (Math.abs(x) < W / 2 && Math.abs(y) < W / 2) { mg.beginPath(); mg.arc(x, y, 6, 0, 7); mg.fill(); }
   }
   if (!tank.ride) { const x = ((tank.x + HALF) * mapK - cx) * sc, y = ((tank.z + HALF) * mapK - cz) * sc; if (Math.abs(x) < W / 2 && Math.abs(y) < W / 2) { mg.fillStyle = '#7dff5a'; mg.strokeStyle = '#000'; mg.lineWidth = 3; mg.strokeRect(x - 7, y - 7, 14, 14); mg.fillRect(x - 7, y - 7, 14, 14); } }
-  for (const m of miniMarks) if (m.on) { let x = ((m.x + HALF) * mapK - cx) * sc, y = ((m.z + HALF) * mapK - cz) * sc; const d = Math.hypot(x, y), R = W / 2 - 13; if (d > R) { x *= R / d; y *= R / d; } mg.fillStyle = m.c; mg.strokeStyle = '#000'; mg.lineWidth = 3; mg.beginPath(); mg.moveTo(x, y - 12); mg.lineTo(x + 10, y); mg.lineTo(x, y + 12); mg.lineTo(x - 10, y); mg.closePath(); mg.stroke(); mg.fill(); }
+  for (const m of miniMarks) if (m.on) { let x = ((m.x + HALF) * mapK - cx) * sc, y = ((m.z + HALF) * mapK - cz) * sc; const d = Math.hypot(x, y), R = W / 2 - 13; if (d > R) { if (m.near) continue; x *= R / d; y *= R / d; } mg.fillStyle = m.c; mg.strokeStyle = '#000'; mg.lineWidth = 3; mg.beginPath(); mg.moveTo(x, y - 12); mg.lineTo(x + 10, y); mg.lineTo(x, y + 12); mg.lineTo(x - 10, y); mg.closePath(); mg.stroke(); mg.fill(); }
+  for (const f of mapHooks.mini) f(mg, (wx, wz) => [((wx + HALF) * mapK - cx) * sc, ((wz + HALF) * mapK - cz) * sc], W);
   mg.restore();
   // player arrow (pointing to facing direction relative to camera)
   mg.save(); mg.translate(W / 2, W / 2); mg.rotate(-(player.facing - camYaw) + Math.PI);
@@ -894,7 +908,7 @@ function drawBig() {
   bg.beginPath(); bg.arc(m(player.pos.x), m(player.pos.z), 11, 0, 7); bg.fill(); bg.stroke();
   bg.font = 'bold 26px sans-serif'; bg.fillStyle = '#fff'; bg.textAlign = 'center';
   bg.fillText('YOU', m(player.pos.x), m(player.pos.z) - 18);
-  bg.fillText('HARBOR', 512, 30); bg.fillText('DOWNTOWN', 512, 512 + 60);
+  for (const f of mapHooks.big) f(bg, m);
 }
 function toggleMap(force) {
   const el = $('bigmap'); const show = force !== undefined ? force : el.classList.contains('hide');
@@ -908,11 +922,10 @@ big.addEventListener('click', (e) => {
   const r = big.getBoundingClientRect();
   const u = (e.clientX - r.left) / r.width * 1024, v = (e.clientY - r.top) / r.height * 1024;
   const pad = 40, S = 1024 - pad * 2;
-  let x = (u - pad) / S * SIZE - HALF, z = (v - pad) / S * SIZE - HALF;
-  [x, z] = snapToRoad(x, z);
-  player.pos.set(x, 0, z); player.vy = 0; player.vel.set(0, 0, 0);
-  whoosh(); toggleMap(false); toast('ワープ！ ' + areaName(x, z));
+  const x = (u - pad) / S * SIZE - HALF, z = (v - pad) / S * SIZE - HALF;
+  if (mapHooks.click) { mapHooks.click(x, z); drawBig(); } // a destination, or fast travel from a station (56_places.js)
 });
+export function redrawMap() { if (!$('bigmap').classList.contains('hide')) drawBig(); }
 
 // =====================================================================
 // WEAPONS — 10 guns, all available from the start, infinite ammo
@@ -977,7 +990,7 @@ export function gunSound(g) {
   if (!actx) return;
   const t = actx.currentTime, [f, d, nz] = g.snd;
   if (!noiseBuf) { noiseBuf = actx.createBuffer(1, actx.sampleRate * 0.6, actx.sampleRate); const a = noiseBuf.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
-  const gn = actx.createGain(); gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.5, t + 0.005); gn.gain.exponentialRampToValueAtTime(0.0001, t + d); gn.connect(actx.destination);
+  const gn = actx.createGain(); gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.5, t + 0.005); gn.gain.exponentialRampToValueAtTime(0.0001, t + d); gn.connect(sfxOut());
   if (nz > 0) { const n = actx.createBufferSource(); n.buffer = noiseBuf; const fl = actx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(f * 4, t); fl.frequency.exponentialRampToValueAtTime(f, t + d); const ng = actx.createGain(); ng.gain.value = nz; n.connect(fl); fl.connect(ng); ng.connect(gn); n.start(t); n.stop(t + d + 0.05); }
   const o = actx.createOscillator(); o.type = g.laser ? 'sawtooth' : g.plasma ? 'square' : 'sine';
   o.frequency.setValueAtTime(g.laser ? f : f * 0.4, t); o.frequency.exponentialRampToValueAtTime(g.laser ? f * 0.25 : 40, t + d);
@@ -1008,7 +1021,7 @@ function updateWeapons(dt) {
   if (flashT > 0) { flashT -= dt; if (flashT <= 0) flash.visible = false; }
   if (state === 'play' && weapon.firing && weapon.cd <= 0 && !ufo.ride && !tank.ride) {
     if (!GUNS[weapon.i].auto) weapon.firing = false;
-    fire();
+    fire(); scare(player.pos.x, player.pos.z, 24);
     player.facing += Math.atan2(Math.sin(camYaw + Math.PI - player.facing), Math.cos(camYaw + Math.PI - player.facing)) * 0.5;
   }
   for (const p of PJ) {
@@ -1044,7 +1057,7 @@ const curLook = new V3(0, 1.5, 26);
 const tmp = new V3(), tmp2 = new V3();
 let hudT = 0;
 export function step() {
-  if (bridge.paused) { clock.elapsedTime -= clock.getDelta(); renderer.render(scene, camera); requestAnimationFrame(step); return; } // paused: the picture stays, time does not move
+  if (bridge.paused) { clock.elapsedTime -= clock.getDelta(); renderFrame(0); requestAnimationFrame(step); return; } // paused: the picture stays, time does not move
   const dt = Math.min(0.05, clock.getDelta());
   bridge.simSec += dt; // simulated seconds: slower than real time when the frame rate drops under 20
   const pf0 = performance.now();
@@ -1060,35 +1073,52 @@ export function step() {
     if (keys.KeyD || keys.ArrowRight) ix += 1;
     if (keys.KeyQ) camYaw += dt * 2; if (keys.KeyC) camYaw -= dt * 2;
     if (joy.id !== null || joy.x || joy.y) { ix += joy.x; iz -= joy.y; }
+    if (padIn.x || padIn.y) { ix += padIn.x; iz -= padIn.y; }
+    if (padIn.lx || padIn.ly) { const sv = settings.get(); camYaw -= padIn.lx * dt * 2.8 * sv.sens; camPitch = Math.max(-0.25, Math.min(1.2, camPitch + padIn.ly * dt * 1.7 * sv.sens * (sv.invertY ? -1 : 1))); }
     const il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
     const dash = keys.ShiftLeft || keys.ShiftRight || dashTouch;
-    const maxV = (dash ? 14 : 7) * world.speedMul * perk.spd * (sgRide ? 1.8 : 1) * world.slow * (1 + (giantS - 1) * 0.22);
-    if (ufo.ride || tank.ride || drive.car) player.roof = null;
-    if (ufo.ride) { flyUfo(dt, ix, iz, dash); speedH = ufo.sp; } else if (tank.ride) { driveTank(dt, ix, iz, dash); speedH = Math.abs(tank.v); } else if (drive.car) { driveCar(dt, ix, iz, dash); speedH = Math.abs(drive.v); } else {
+    const maxV = (dash ? 14 : 7) * world.speedMul * perk.spd * (sgRide ? 1.8 : 1) * world.slow * (1 + (giantS - 1) * 0.22) * (player.swim ? 0.42 : 1);
+    if (ufo.ride || tank.ride || drive.car || ride.v) { player.roof = null; player.swim = false; }
+    if (ufo.ride) { flyUfo(dt, ix, iz, dash); speedH = ufo.sp; } else if (tank.ride) { driveTank(dt, ix, iz, dash); speedH = Math.abs(tank.v); } else if (drive.car) { driveCar(dt, ix, iz, dash); speedH = Math.abs(drive.v); } else if (ride.v) { driveRide(dt, ix, iz, dash); speedH = ride.v ? Math.abs(ride.v.v) : 0; } else {
+    if (player.vy > (player.vyEnd || 0) + 9.9) player.hitT = 0.7; // something threw the player (a jump is 9 to 11 from standing, and is not counted: see below)
+    if (player.climb) { // pulling up onto a ledge: up first, then over
+      const c = player.climb; c.t += dt; const k = Math.min(1, c.t / CLIMB_T), up = Math.min(1, k / 0.68), ov = Math.max(0, (k - 0.5) / 0.5), sm = (v) => v * v * (3 - 2 * v);
+      player.pos.set(c.x0 + (c.x1 - c.x0) * sm(ov), c.y0 + (c.y1 - c.y0) * sm(up), c.z0 + (c.z1 - c.z0) * sm(ov)); player.vel.set(0, 0, 0); player.vy = 0; jumpReq = false; speedH = 0; airborne = false;
+      if (k >= 1 || (c.r && c.r.dead)) { player.climb = null; player.onGround = !(c.r && c.r.dead); }
+    } else {
     const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
     const tx = (fx * iz + rx * ix) * maxV, tz = (fz * iz + rz * ix) * maxV;
     const acc = player.onGround ? 12 : 4;
     player.vel.x += (tx - player.vel.x) * Math.min(1, dt * acc);
     player.vel.z += (tz - player.vel.z) * Math.min(1, dt * acc);
-    if (jumpReq && player.onGround) { player.vy = (dash ? 11 : 9) * (sgRide ? 1.6 : 1) * (1 + (giantS - 1) * 0.25); player.onGround = false; }
+    if (jumpReq && player.onGround && !player.swim) { player.vy = (dash ? 11 : 9) * (sgRide ? 1.6 : 1) * (1 + (giantS - 1) * 0.25); player.onGround = false; player.vyEnd = player.vy; }
     jumpReq = false;
     player.vy -= world.grav * dt;
     kiaiStep(dt);
     const py0 = player.pos.y;
     player.pos.x += player.vel.x * dt; player.pos.z += player.vel.z * dt; player.pos.y += player.vy * dt;
-    const roof = roofUnder(player.pos.x, player.pos.z, py0), roofR = roofHit; // roofs are solid from above
+    const roofRaw = roofUnder(player.pos.x, player.pos.z, py0), roofR = roofHit, roof = roofRaw < 0 ? -99 : roofRaw; // roofs are solid from above (no roof here: nothing to stand on, so the sea can be deeper than -1)
     if (player.pos.y < roof) player.pos.y = roof;
     pushOut(player.pos, 0.42);
     playerVsCars();
-    player.pos.x = Math.max(-HALF + 1, Math.min(HALF - 1, player.pos.x));
-    player.pos.z = Math.max(-HALF + 1, Math.min(HALF - 1, player.pos.z));
+    if (!player.indoor) { player.pos.x = Math.max(-SEA_LIMIT, Math.min(SEA_LIMIT, player.pos.x)); player.pos.z = Math.max(-SEA_LIMIT, Math.min(SEA_LIMIT, player.pos.z)); } // the land ends at ±HALF: beyond it are the piers and the sea
     const gy = Math.max(groundY(player.pos.x, player.pos.z), roof);
     if (player.pos.y <= gy) { player.pos.y = gy; player.vy = 0; player.onGround = true; }
     else if (player.pos.y - gy > 0.3) player.onGround = false;
     else if (player.vy <= 0) { player.pos.y = gy; player.vy = 0; player.onGround = true; }
     airborne = !player.onGround;
+    player.swim = player.onGround && player.pos.y <= SWIM_Y + 0.05 && offLand(player.pos.x, player.pos.z); // floating: head out of the water
+    if (player.swim) player.pos.y = SWIM_Y + Math.sin(t * 2.1) * 0.06;
     player.roof = player.onGround && roof > 1 ? roofR : null;
     speedH = Math.hypot(player.vel.x, player.vel.z);
+    // ledge grab: in the air, pushing toward a wall whose top is within reach → climb onto it
+    if (airborne && il > 0.3 && player.vy < 7 && giantS < 1.5 && !sgRide) {
+      const tl = Math.hypot(tx, tz) || 1, px = player.pos.x + tx / tl * 0.95, pz = player.pos.z + tz / tl * 0.95, top = roofUnder(px, pz, player.pos.y + 2.3);
+      if (top > player.pos.y + 0.35 && roofHit && !roofHit.dead && roofUnder(player.pos.x, player.pos.z, player.pos.y + 2.3) < top - 0.1) {
+        player.climb = { t: 0, x0: player.pos.x, y0: player.pos.y, z0: player.pos.z, x1: px, y1: top, z1: pz, r: roofHit }; player.facing = Math.atan2(tx, tz); world.climbs = (world.climbs || 0) + 1;
+      }
+    }
+    }
     if (speedH > 0.3) {
       const tgt = Math.atan2(player.vel.x, player.vel.z);
       let d = tgt - player.facing; d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -1098,17 +1128,19 @@ export function step() {
   } else {
     player.pos.y = CURB; player.roof = null;
   }
+  player.vyEnd = player.vy;
+  player.enterT = Math.max(0, (player.enterT || 0) - dt); player.enterK = player.enterT > 0 ? 1 - player.enterT / 0.45 : -1; // getting into / onto a vehicle
   player.group.position.copy(player.pos);
   player.group.rotation.y = player.facing;
-  animatePlayer(dt, speedH, airborne, t);
+  animatePlayer(dt, ride.v ? 0 : speedH, airborne, t); // on a bike or a boat the legs stay still
 
   // camera
-  const head = tmp.set(player.pos.x, player.pos.y + (drive.car ? 0.9 : player.seated ? 1.25 : 1.55) * (1 + (giantS - 1) * 0.8) + rideH, player.pos.z);
+  const head = tmp.set(player.pos.x, player.pos.y + (drive.car || ride.v ? 0.9 : player.seated ? 1.25 : 1.55) * (1 + (giantS - 1) * 0.8) + rideH, player.pos.z);
   if (state === 'play') {
     const cp = Math.cos(camPitch);
     const dir = tmp2.set(Math.sin(camYaw) * cp, Math.sin(camPitch), Math.cos(camYaw) * cp);
     // pull camera in front of buildings
-    const camD = (drive.car || ufo.ride || tank.ride ? camDist * 1.9 : sgRide ? camDist * 1.6 : camDist) * (1 + (giantS - 1) * 0.5);
+    const camD = (drive.car || ufo.ride || tank.ride ? camDist * 1.9 : ride.v ? camDist * (ride.v.kind === 'boat' ? 2.1 : 1.45) : sgRide ? camDist * 1.6 : camDist) * (1 + (giantS - 1) * 0.5);
     let maxD = camD;
     for (let k = 1; k <= 24; k++) {
       const d = (k / 24) * camD;
@@ -1154,14 +1186,14 @@ export function step() {
     }
     drawMini();
   }
-  updateChunks();
   const pf1 = performance.now();
-  renderer.render(scene, camera);
+  renderFrame(dt);
   const pf = bridge.perf; pf.frames++; pf.updMs += pf1 - pf0; pf.renMs += performance.now() - pf1; // totals for the benchmark (tools/bench)
   requestAnimationFrame(step);
 }
 function onResize() {
   camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  resizeGfx();
 }
 window.addEventListener('resize', onResize);

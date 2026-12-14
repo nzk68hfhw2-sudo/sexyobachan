@@ -15,7 +15,7 @@ jobs:
   test:
     name: Typecheck, unit tests, build, E2E
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90 # the E2E suite plays all 30 missions on a machine without a GPU
     defaults:
       run:
         working-directory: city

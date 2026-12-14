@@ -1,7 +1,8 @@
 // Play-session saves: where you are, what you have collected. Pure logic, no DOM, no game imports — unit-tested.
 // (Lifetime/profile data such as gc_life, gc_ach, gc_shop, gc_roof is older, lives in its own keys and is left alone.)
+import { defaultProgress, sanitizeProgress, type Progress } from '../game/progress';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const SLOTS = ['auto', '1', '2', '3'] as const;
 export type Slot = (typeof SLOTS)[number];
 
@@ -22,7 +23,9 @@ export interface SaveV1 {
   chaos: number;
   heat: number;
 }
-export type Save = SaveV1;
+/** v2 (0.39): adds what the story mode owns — money, missions, clothes, the car workshop, safehouses. */
+export interface SaveV2 extends Omit<SaveV1, 'v'> { v: 2; prog: Progress }
+export type Save = SaveV2;
 
 /** Minimal storage surface, so tests (and later the desktop app) can supply their own. */
 export interface KeyValue {
@@ -41,24 +44,28 @@ export function migrate(raw: unknown): Save | null {
   const v = raw.v;
   if (typeof v !== 'number' || !Number.isInteger(v) || v < 1) return null;
   if (v > SAVE_VERSION) return null; // written by a newer game: refuse rather than guess (and never overwrite it silently)
-  // v1 is current. When v2 arrives: `if (v === 1) raw = v1to2(raw)` and so on, one step per version.
-  return validate(raw);
+  let o: Record<string, unknown> = raw;
+  if (v === 1) o = v1to2(o); // one step per version, oldest first
+  return validate(o);
 }
+/** v1 knew nothing of money or missions: everything it has is kept, and the story starts from the beginning. */
+function v1to2(o: Record<string, unknown>): Record<string, unknown> { return { ...o, v: 2, prog: defaultProgress() }; }
 
 function validate(o: Record<string, unknown>): Save | null {
-  if (o.v !== 1 || !isObj(o.player) || !isObj(o.cam)) return null;
+  if (o.v !== 2 || !isObj(o.player) || !isObj(o.cam)) return null;
   const x = num(o.player.x, -WORLD_LIMIT, WORLD_LIMIT), y = num(o.player.y, -50, 5000), z = num(o.player.z, -WORLD_LIMIT, WORLD_LIMIT);
   const facing = num(o.player.facing, -1e4, 1e4), yaw = num(o.cam.yaw, -1e4, 1e4), pitch = num(o.cam.pitch, -2, 2);
   const savedAt = num(o.savedAt, 0, 1e14), playSec = num(o.playSec, 0, 1e10), chaos = num(o.chaos, 0, 1e15), heat = num(o.heat, 0, 100), stars = num(o.stars, 0, 1e9);
   if (x === null || y === null || z === null || facing === null || yaw === null || pitch === null || savedAt === null || playSec === null || chaos === null || heat === null || stars === null || !Number.isInteger(stars)) return null;
   return {
-    v: 1,
+    v: 2,
     app: typeof o.app === 'string' ? o.app.slice(0, 32) : '',
     savedAt, playSec,
     name: typeof o.name === 'string' ? o.name.slice(0, 40) : '',
     char: o.char === 'B' ? 'B' : 'A',
     player: { x, y, z, facing }, cam: { yaw, pitch },
     stars, chaos, heat,
+    prog: sanitizeProgress(o.prog),
   };
 }
 

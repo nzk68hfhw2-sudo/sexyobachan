@@ -14,6 +14,7 @@ export class Session {
   constructor() {
     setInterval(() => this.tick(), 1000);
     addEventListener('pagehide', () => { if (this.playing()) this.save('auto'); });
+    addEventListener('gc-autosave', () => { if (this.playing()) this.save('auto'); }); // the game asks: a mission was finished, the player slept
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.playing()) this.save('auto'); });
   }
   private playing(): boolean { const g = getBridge(); return g.state === 'play'; }
@@ -27,13 +28,13 @@ export class Session {
   /** Writes the current game into a slot. False if storage refused (private mode, sandbox, full). */
   save(slot: Slot, force = false): boolean {
     const s = getBridge().capture();
-    const data: Save = { v: 1, app: __APP_VERSION__, savedAt: Date.now(), playSec: Math.floor(this.playSec), ...s };
+    const data: Save = { v: 2, app: __APP_VERSION__, savedAt: Date.now(), playSec: Math.floor(this.playSec), ...s };
     return this.store.write(slot, data, force);
   }
   /** Puts a stored game back. False if the slot is empty or unreadable. */
   load(slot: Slot): boolean {
     const d = this.store.read(slot); if (!d) return false;
-    getBridge().apply({ name: d.name, char: d.char, player: d.player, cam: d.cam, stars: d.stars, chaos: d.chaos, heat: d.heat });
+    getBridge().apply({ name: d.name, char: d.char, player: d.player, cam: d.cam, stars: d.stars, chaos: d.chaos, heat: d.heat, prog: d.prog });
     this.playSec = d.playSec; this.sinceAuto = 0;
     return true;
   }

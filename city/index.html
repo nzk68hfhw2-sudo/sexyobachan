@@ -73,7 +73,7 @@ button{font:inherit;cursor:pointer}
 #tickerTxt{display:inline-block;padding-left:100%;animation:tick 55s linear infinite}
 @keyframes tick{to{transform:translateX(-100%)}}
 #hud .tl{top:calc(max(14px,env(safe-area-inset-top)) + 22px)}#mini{top:calc(max(14px,env(safe-area-inset-top)) + 22px)}#btnRow{top:calc(max(14px,env(safe-area-inset-top)) + 182px)}
-#wanted{color:#ff5a5a;font-weight:900;letter-spacing:.05em}#chaos{color:#ff8ad0;font-weight:900}#rank{color:#9ff8ff;font-weight:800}#hudEvent{color:#ffcf4a;font-weight:800}
+#wanted{color:#ff5a5a;font-weight:900;letter-spacing:.05em}#wanted.search{color:#ffcf4a}#chaos{color:#ff8ad0;font-weight:900}#rank{color:#9ff8ff;font-weight:800}#hudEvent{color:#ffcf4a;font-weight:800}
 .small{font-size:11.5px;opacity:.8}
 #eventBanner{z-index:5;position:absolute;left:50%;top:34%;transform:translate(-50%,-50%) scale(.6) rotate(-3deg);opacity:0;transition:all .35s cubic-bezier(.2,1.6,.4,1);text-align:center;pointer-events:none;width:92vw}
 #eventBanner.on{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-3deg)}
@@ -155,6 +155,10 @@ button{font:inherit;cursor:pointer}
 #pause .pslot{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border-radius:14px;padding:9px 16px;text-align:left}
 #pause .pslot span{font-size:12px;font-weight:400;opacity:.85}
 #pause .pslot:disabled{opacity:.45}
+#pause .pkey{min-height:34px;font-size:13px;display:flex;justify-content:space-between;gap:10px;padding:4px 16px;border-radius:12px}
+#pause .pkey span{opacity:.9;font-weight:400}
+#pause .pkey.listen{outline:2px solid #ffe14a}
+#pause .pill:focus-visible,#gate:focus-visible,.pill:focus-visible{outline:2px solid #ffe14a;outline-offset:2px}
 #pause .pnote{min-height:1.4em;margin:12px 0 0;font-size:13px;color:#ffe14a}
 #continueBtn{display:block;margin:12px auto 0;padding:10px 26px;border:1px solid rgba(255,255,255,.4);border-radius:999px;background:rgba(18,13,31,.6);color:#fff;font-size:14px;font-weight:700;min-height:44px}
 .touch #btnVoice{display:none}
@@ -208,14 +212,14 @@ button{font:inherit;cursor:pointer}
     <button class="pill" id="btnBgm">BGM ON</button>
     <button class="pill" id="btnAch">実績</button>
   </div>
-  <div id="help" class="glass">WASD / 矢印：移動（走る）　Shift：ダッシュ<br>Space：ジャンプ（空中で長押し：気合いで浮く）　右ドラッグ：カメラ　ホイール：ズーム<br>左クリック/F：撃つ　1〜0・R/T：銃切替　E：車・戦車・UFO・ソーセージに乗る/降りる（何もなければUFOを呼ぶ）<br>M：マップ　B：実績　U：強化（電波ショップ）<br>光る輪のマンホールを踏むと屋上まで飛びます。屋上は歩けて、黄色い光の柱の下に「やる気」が落ちています</div>
+  <div id="help" class="glass">WASD / 矢印：移動（走る）　Shift：ダッシュ　Space：ジャンプ（壁ぎわで押すとよじ登る）<br>左クリック/F：撃つ　1〜0・R/T：銃切替　右ドラッグ：カメラ　ホイール：ズーム<br>E：乗る・降りる・話す・入る（車／バイク／ボート／戦車／UFO／ソーセージ）　V：ハンドブレーキ<br>M：地図（目的地・ファストトラベル）　N：ケータイ（ミッション一覧）　B：実績　U：強化<br>金色の光の柱がストーリー、色つきの柱がレース・配達・収集・タイムアタック。光る輪のマンホールで屋上へ</div>
   <div id="toast"></div>
   <div id="joy" class="hide"><i></i></div>
   <div id="tbtns" class="hide"><button id="tCar">乗る</button><button id="tFire">FIRE</button><button id="tDash">DASH</button><button id="tJump">JUMP</button></div>
 </div>
 
 <div id="bigmap" class="hide">
-  <div class="t">行きたい場所をタップするとワープします（★ = 未取得のスター）</div>
+  <div class="t" id="mapHelp">押した場所が目的地になります（★ = 未取得のスター）</div>
   <canvas id="bigCanvas" width="1024" height="1024"></canvas>
   <button class="pill" id="mapClose">閉じる</button>
 </div>

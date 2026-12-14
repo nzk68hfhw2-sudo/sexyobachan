@@ -10,6 +10,7 @@ import { blast, damage, rectAt, rr2, rumble, setShake, shake, world } from './10
 import { flingNpc, npcs } from './12_npc.js';
 import { addChaos } from './13_chaos.js';
 import { perk } from './43_shop.js';
+import { carSlide, carTune, trafficLimit } from './54_rides.js';
 export const cars = [];
 let carBody, carLights;
 export const _o = new THREE.Object3D();
@@ -47,6 +48,7 @@ export function explodeCar(c, ix, iz, soft) {
   c.wx = rr2(-7, 7); c.wz = rr2(-7, 7); c.wy = rr2(-4, 4);
   if (!soft) { carBody.setColorAt(c.i, BURNT); carBody.instanceColor.needsUpdate = true; _cp.set(c.x, c.y + 1, c.z); spark(_cp, 4, 0xff8a30, 0.4); c.burnt = true; }
 }
+export function paintCar(c, hex) { c.color = col(hex); carBody.setColorAt(c.i, c.color); carBody.instanceColor.needsUpdate = true; }
 function respawnCar(c) {
   c.mode = 0; c.cur = c.v; c.rx = c.rz = 0; c.y = 0;
   // re-enter traffic somewhere away from the player
@@ -64,6 +66,7 @@ export function updateCars(dt) {
       let target = c.v;
       // polite drivers stop for the player; wild ones do not
       if (!c.wild && Math.abs(lat) < 1.9 && along > 0 && along < 11 && player.pos.y < 3) target = along < 4.5 ? 0 : c.v * (along - 4.5) / 6.5;
+      target = trafficLimit(c, target); // red lights and the car in front (54_rides.js)
       c.cur += (target - c.cur) * Math.min(1, dt * (target < c.cur ? 6 : 1.5));
       c.s += c.cur * c.dir * dt;
       if (c.s > HALF) c.s -= SIZE; if (c.s < -HALF) c.s += SIZE;
@@ -130,13 +133,15 @@ export let toggleCar = function () {
 export function setToggleCar(v) { return (toggleCar = v); } // toggleCar is assigned from other files
 export function driveCar(dt, ix, iz, dash) {
   const c = drive.car;
-  const maxV = (dash ? 56 : 36) * world.speedMul * perk.spd;
-  if (iz > 0) drive.v += 22 * iz * dt * (dash ? 1.6 : 1);
+  const tn = carTune(c); // the workshop's work, on the player's own car
+  const maxV = (dash ? 56 : 36) * world.speedMul * perk.spd * (tn ? tn.speed : 1);
+  if (iz > 0) drive.v += 22 * iz * dt * (dash ? 1.6 : 1) * (tn ? tn.accel : 1);
   else if (iz < 0) drive.v += 34 * iz * dt;
   else drive.v -= drive.v * Math.min(1, dt * 0.7);
   drive.v = Math.max(-16, Math.min(maxV, drive.v));
   c.yaw -= ix * dt * 2.4 * Math.max(-1, Math.min(1, drive.v / 9));
-  const sx = Math.sin(c.yaw), sz = Math.cos(c.yaw);
+  const dir = carSlide(dt, c); // handbrake and grip: the car travels where it was going, and comes round to where it points
+  const sx = Math.sin(dir), sz = Math.cos(dir);
   c.x += sx * drive.v * dt; c.z += sz * drive.v * dt;
   // hop
   if (jumpReq && c.y <= 0.01) drive.vy = 11;
@@ -158,7 +163,7 @@ export function driveCar(dt, ix, iz, dash) {
     if (o === c || o.mode === 2) continue;
     const dx = o.x - c.x, dz = o.z - c.z;
     if (Math.abs(dx) < 3.4 && Math.abs(dz) < 3.4 && Math.hypot(dx, dz) < 3.2 && Math.abs(o.y - c.y) < 2) {
-      if (sp > 5) { explodeCar(o, sx * drive.v * 0.9, sz * drive.v * 0.9, sp < 20); drive.v *= 0.8; setShake(Math.max(shake, 0.3)); }
+      if (sp > 5) { explodeCar(o, sx * drive.v * 0.9, sz * drive.v * 0.9, sp < 20); drive.v *= 1 - 0.2 * (tn ? tn.ram : 1); setShake(Math.max(shake, 0.3)); }
       else { const d = Math.hypot(dx, dz) || 1; c.x = o.x - dx / d * 3.2; c.z = o.z - dz / d * 3.2; }
     }
   }

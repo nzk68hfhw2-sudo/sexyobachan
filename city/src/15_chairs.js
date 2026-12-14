@@ -2,6 +2,7 @@
 // CHAIR ARMY (a conga line of seated men) + POLICE (conceptual) heat
 // =====================================================================
 import './14_missions.js'; // load order: the previous file first
+import { stepWanted, wanted } from './53_wanted.js';
 import * as THREE from 'three';
 import { $, camera, groundY, isTouch, player, scene, solidAt, state } from './main.js';
 import { pickNow, rr2, world } from './10_destroy.js';
@@ -131,13 +132,12 @@ EVENTS.push(
 world.heat = 0;
 let copT = 0;
 export function updateHeat(dt) {
-  world.heat = Math.max(0, Math.min(6, world.heat - dt * 0.045));
-  const w = Math.min(5, Math.floor(world.heat));
+  stepWanted(dt); // chase / search / cleared, and the HUD line (53_wanted.js)
+  const w = wanted.phase === 'none' ? 0 : Math.min(5, Math.floor(world.heat));
   copT -= dt;
   if (w && copT <= 0) {
     copT = 1.2;
     let cops = 0; for (const n of npcs) if (n.ty === 12 && n.st === 0) cops++;
     if (cops < w * 3) { const n = npcs[Math.floor(Math.random() * NPC_N)]; if (n.ty !== 12 && n.st === 0 && Math.hypot(n.x - player.pos.x, n.z - player.pos.z) > 30) { setForceCop(true); spawnNpc(n, false); setForceCop(false); } }
   }
-  $('wanted').textContent = w ? '指名手配 ' + '★'.repeat(w) + '☆'.repeat(5 - w) : '';
 }

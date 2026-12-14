@@ -2,8 +2,9 @@
 // DESTRUCTION — buildings take damage, collapse into rubble, chain-react
 // =====================================================================
 import './main.js'; // load order: the previous file first
+import { scare } from './54_rides.js';
 import * as THREE from 'three';
-import { CELL, HALF, N, ROAD, V3, actx, blocks, camera, forRectsNear, isTouch, mapCanvas, mapK, noiseBuf, player, scene, setNoiseBuf, spark, toast, towerGroup } from './main.js';
+import { CELL, HALF, N, ROAD, V3, actx, blocks, camera, forRectsNear, isTouch, mapCanvas, mapK, noiseBuf, player, scene, setNoiseBuf, sfxOut, spark, toast, towerGroup } from './main.js';
 import { cars, drive, explodeCar } from './11_cars.js';
 import { flingNpc, npcs } from './12_npc.js';
 import { COLLAPSE_LINES, addChaos } from './13_chaos.js';
@@ -54,7 +55,7 @@ export function rumble(v) {
   const n = actx.createBufferSource(); n.buffer = noiseBuf; n.loop = true;
   const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(500, t); f.frequency.exponentialRampToValueAtTime(60, t + 1.4);
   const g = actx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.7 * v, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
-  n.connect(f); f.connect(g); g.connect(actx.destination); n.start(t); n.stop(t + 1.6);
+  n.connect(f); f.connect(g); g.connect(sfxOut()); n.start(t); n.stop(t + 1.6);
 }
 let towerFall = null;
 function collapse(r) {
@@ -172,6 +173,7 @@ export function updateDebris(dt) {
 // ---------- explosions: fling cars, residents, the player; hurt buildings ----------
 export function blast(x, y, z, R, dmg, quiet) {
   R *= (world.blastMul || 1) * perk.bla; // law of the day
+  if (!quiet) scare(x, z, R * 2.5 + 12);
   for (const c of cars) {
     if (c.mode === 1 || c.mode === 2) continue;
     const dx = c.x - x, dz = c.z - z, d = Math.hypot(dx, dz);

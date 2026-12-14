@@ -2,6 +2,7 @@
 // imports the one before it, so importing the last one loads them all in order. That builds the world and
 // exposes the bridge (window.GC) that the TypeScript modules below use.
 import './99_start.js';
+import './input/dom';
 import { Session } from './save/session';
 import { addContinueButton } from './ui/continue';
 import { PauseMenu } from './ui/pause';

@@ -2,6 +2,7 @@
 // DENPA VOICE — the browser's speech synthesiser reads the city's announcements, at a random pitch
 // =====================================================================
 import './31_rain.js'; // load order: the previous file first
+import { settings } from './settings/settings.ts';
 import { $ } from './main.js';
 export const voice = { ok: typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined', on: true, v: null, chat: 8, n: 0 };
 try { if (localStorage.getItem('gc_voice') === '0') voice.on = false; } catch (e) { /* ignore */ }
@@ -17,7 +18,7 @@ export function denpaSay(text, force) {
     if (!s) return;
     const u = new SpeechSynthesisUtterance(s.slice(0, 64));
     u.lang = 'ja-JP'; if (voice.v) u.voice = voice.v;
-    u.pitch = 0.3 + Math.random() * 1.7; u.rate = 0.85 + Math.random() * 0.65; u.volume = 0.85;
+    u.pitch = 0.3 + Math.random() * 1.7; u.rate = 0.85 + Math.random() * 0.65; u.volume = 0.85 * settings.get().volVoice;
     speechSynthesis.speak(u); voice.n++;
   } catch (e) { voice.ok = false; }
 }

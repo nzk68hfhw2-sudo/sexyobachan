@@ -1,6 +1,6 @@
 {
   "name": "grand-city",
-  "version": "0.38.0",
+  "version": "0.40.0",
   "private": true,
   "description": "GRAND CITY — an original open-world chaos sandbox",
   "type": "module",
@@ -17,7 +17,8 @@
     "test:desktop": "playwright test --config playwright.desktop.config.ts --trace off",
     "package": "npm run build:desktop && electron-builder --publish never",
     "bench": "node tools/bench/bench.mjs",
-    "assets:lod": "node tools/assets/make-lod.mjs"
+    "assets:lod": "node tools/assets/make-lod.mjs",
+    "export:html": "npm run build && node tools/export/single.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",

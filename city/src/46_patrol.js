@@ -5,7 +5,7 @@
 // =====================================================================
 import './45_daruma.js'; // load order: the previous file first
 import * as THREE from 'three';
-import { actx, groundY, miniMarks, player, scene, snapToRoad, spark, state, toast } from './main.js';
+import { actx, groundY, miniMarks, player, scene, sfxOut, snapToRoad, spark, state, toast } from './main.js';
 import { debrisBurst, pickNow, rumble, setShake, shake, world } from './10_destroy.js';
 import { _cp, drive } from './11_cars.js';
 import { say } from './12_npc.js';
@@ -13,6 +13,7 @@ import { NEWS, addChaos, banner } from './13_chaos.js';
 import { ufo } from './18_ufo.js';
 import { ACH } from './21_ach.js';
 import { tank } from './29_tank.js';
+import { copTarget } from './53_wanted.js';
 world.patrolKill = 0; world.shokushitsu = 0;
 const PATROL_N = 6;
 export const patrols = [];
@@ -37,7 +38,7 @@ function sirenBlip() {
   const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
   o.type = 'square'; o.frequency.setValueAtTime(patSirenK++ % 2 ? 560 : 740, t);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.045, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
-  o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.36);
+  o.connect(g); g.connect(sfxOut()); o.start(t); o.stop(t + 0.36);
 }
 export function patrolSpawn(p) {
   const a = Math.random() * 6.283, d = 70 + Math.random() * 25;
@@ -70,7 +71,7 @@ export function updatePatrol(dt, t) {
   patSpawnT -= dt;
   if (act < want && patSpawnT <= 0) { patSpawnT = 2.5; const p = patrols.find((o) => !o.on); if (p) patrolSpawn(p); }
   const flash = Math.floor(t * 6) % 2 === 0; patRed.color.setHex(flash ? 0xff2020 : 0x400808); patBlue.color.setHex(flash ? 0x081040 : 0x2060ff);
-  const px = player.pos.x, pz = player.pos.z, inCar = !!drive.car, tx = tank.ride ? tank.x : px, tz = tank.ride ? tank.z : pz;
+  const px = player.pos.x, pz = player.pos.z, inCar = !!drive.car, tg = copTarget(), tx = tg ? tg.x : tank.ride ? tank.x : px, tz = tg ? tg.z : tank.ride ? tank.z : pz; // searching: they drive to where the player was last seen
   for (const p of patrols) {
     if (!p.on) continue;
     const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz); if (d < near) near = d;
@@ -84,7 +85,7 @@ export function updatePatrol(dt, t) {
     p.grp.position.set(p.x, p.y + Math.abs(Math.sin(t * 9 + p.i)) * 0.06, p.z); p.grp.rotation.set(0, p.yaw, Math.sin(t * 5 + p.i) * 0.03); p.mark.x = p.x; p.mark.z = p.z;
     p.talk -= dt; if (p.talk <= 0 && d < 55) { p.talk = 5 + Math.random() * 5; say(p, pickNow(PATROL_TALK), 2.6); }
     if (p.cd > 0) { p.cd -= dt; continue; }
-    if (d < 3.4 && Math.abs((tank.ride ? tank.y : player.pos.y) - p.y) < 3.2) {
+    if (d < 3.4 && !(tg && tg.search) && Math.abs((tank.ride ? tank.y : player.pos.y) - p.y) < 3.2) {
       if (tank.ride) { patrolGone(p, true); toast('概念を、物理で轢いた'); continue; }
       setShake(Math.max(shake, 0.45)); world.heat = Math.max(0, world.heat - (inCar ? 0.5 : 1)); p.cd = 1.5; p.back = 1.3;
       if (inCar) { drive.v *= 0.3; drive.vy = 9; toast('追突されました（概念に）'); }

@@ -1,9 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import './gc';
 
 // The Phase-1 acceptance flow: boot → title → start → move for 30 s → collect a star → save → restart → load.
 
-interface GC { state: string; player: { pos: { x: number; y: number; z: number; set(x: number, y: number, z: number): void }; vel: { set(x: number, y: number, z: number): void } }; stars: { p: { x: number; z: number }; got: boolean }[]; world: { chaos: number }; setCam(yaw: number, pitch: number): void; snapToRoad(x: number, z: number): [number, number]; npcs: { x: number }[]; daruma: { next: number }; bowl: { next: number } }
-declare global { interface Window { __gc: GC } }
 
 function watchErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -58,6 +57,8 @@ test('boot → title → play → move 30 s → star → save → restart → lo
   await page.evaluate(() => {
     const g = window.__gc, s = g.stars.find((o) => !o.got)!;
     g.daruma.next = 1e9; g.bowl.next = 1e9; for (const n of g.npcs) n.x += 3000; // keep the street empty so nothing shoves the player
+    for (const c of g.cars) if (c.mode === 0) { c.mode = 3; c.timer = 1e9; c.x = c.z = 5000; } // traffic too: the approach starts in a driving lane, and a passing car throws the player far away
+    window.GC!.holdEvents(900); g.world.heat = 0; // and no police: 30 s of dashing through residents raises the wanted level, and an officer who reaches the player takes them away (seen: ★★★★★ at this point, star missed)
     const [rx, rz] = g.snapToRoad(s.p.x, s.p.z), dx = s.p.x - rx, dz = s.p.z - rz, d = Math.hypot(dx, dz) || 1;
     // approach along the line from the road centre to the star, 4 m short of it
     const ax = d > 0.5 ? dx / d : 1, az = d > 0.5 ? dz / d : 0;
@@ -65,7 +66,10 @@ test('boot → title → play → move 30 s → star → save → restart → lo
     g.setCam(Math.atan2(-ax, -az), 0.3); // camera looks along the approach direction; W walks that way
   });
   await page.keyboard.down('KeyW');
-  await expect(page.locator('#stars')).toHaveText('★ 1', { timeout: 60_000 });
+  // 4 m at walking speed is under a second of game time; a slow machine gets 6 simulated seconds (at most 4 minutes of real time)
+  const simStar = await sim();
+  await expect.poll(async () => ((await page.locator('#stars').textContent()) === '★ 1' ? 'got' : (await sim()) - simStar > 6 ? 'late' : 'walking'), { timeout: 240_000, intervals: [500] }).not.toBe('walking');
+  await expect(page.locator('#stars')).toHaveText('★ 1');
   await page.keyboard.up('KeyW');
   await page.waitForTimeout(1500);
 

@@ -1,4 +1,5 @@
 // Typed view of the legacy game's bridge object (src/98_bridge.js).
+import type { Progress } from './progress';
 
 export interface Snapshot {
   name: string;
@@ -9,6 +10,8 @@ export interface Snapshot {
   stars: number;
   chaos: number;
   heat: number;
+  /** story-mode progress (money, missions, clothes …) */
+  prog: Progress;
 }
 export type GameState = 'gate' | 'login' | 'select' | 'play';
 export interface Bridge {
@@ -20,11 +23,22 @@ export interface Bridge {
   /** running totals since load: frames drawn, ms spent in the game update, ms spent submitting the render */
   readonly perf: { frames: number; updMs: number; renMs: number };
   renderInfo(): { calls: number; triangles: number; geometries: number; textures: number; programs: number };
+  /** graphics state: preset in use, whether it was chosen automatically, driver name, measured fps */
+  gfx(): { level: 'low' | 'medium' | 'high' | 'ultra'; auto: boolean; driver: string; post: boolean; fps: number; pixelRatio: number; shadow: number };
+  weather(): { kind: 'clear' | 'rain' | 'fog'; rain: number; wet: number; env: boolean; fog: number };
+  setWeather(kind: 'clear' | 'rain' | 'fog', snap?: boolean): void;
+  wanted(): { level: number; phase: 'none' | 'chase' | 'search'; heat: number; seen: boolean; searchLeft: number; unseen: number; escapes: number; busts: number };
   /** seconds until the next random city event */
   holdEvents(sec: number): void;
   inVehicle(): boolean;
+  story(): { money: number; mission: string | null; step: number; stepType: string | null; status: string | null; time: number; targets: { x: number; z: number }[]; vehicle: string | null; foot: boolean; line: string | null; prompt: string | null; done: number; total: number; next: string | null; menu: string | null };
+  places(): { indoor: string | null; outfit: string; hat: string; tune: { engine: number; grip: number; armor: number; paint: number }; myCar: { x: number; z: number; mode: number; driving: boolean }; safehouses: string[]; travel: string[]; dest: { x: number; z: number } | null; path: number };
+  vehicle(): 'car' | 'bike' | 'boat' | null;
+  rides(): { riding: 'bike' | 'boat' | null; speed: number; bikes: number; boats: number; swim: boolean; panic: number };
   capture(): Snapshot;
   apply(s: Snapshot): void;
+  /** gamepad sticks: move x/y and look x/y, each -1..1 */
+  setPad(x: number, y: number, lx: number, ly: number): void;
   toast(message: string): void;
   banner(title: string, sub?: string): void;
 }
