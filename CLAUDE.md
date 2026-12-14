@@ -18,6 +18,7 @@
 - `npm run test:unit` … 単体テスト（vitest）
 - `npm run test:e2e` … Playwright の自動テスト（ビルド済みの `dist/` を使う。全ミッション通しプレイを含み、GPU なしの機械では20分前後）
 - `npm run export:html` … 1ファイル版（`release/GRAND_CITY.html`）を作る
+- `npm run export:netlify` … Netlify に置く zip（`release/GRAND_CITY_netlify.zip`）を作る
 - `npm run check` … 上の4つをまとめて
 - `npm run bench` … ベンチマーク（ビルド後に実行。前回の記録より10%以上悪いと失敗。`-- --record` で `PERF.md` に記録）
 - `npm run build:desktop` … デスクトップ版（Electron）のビルド。`xvfb-run -a npm run test:desktop` で起動テスト、`npm run package` で配布物（`release/`）

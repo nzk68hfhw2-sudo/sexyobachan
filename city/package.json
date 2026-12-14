@@ -18,7 +18,8 @@
     "package": "npm run build:desktop && electron-builder --publish never",
     "bench": "node tools/bench/bench.mjs",
     "assets:lod": "node tools/assets/make-lod.mjs",
-    "export:html": "npm run build && node tools/export/single.mjs"
+    "export:html": "npm run build && node tools/export/single.mjs",
+    "export:netlify": "npm run build && node tools/export/netlify.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",

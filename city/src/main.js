@@ -703,33 +703,47 @@ export function animInfo() { return { state: animator.state, phase: animator.pha
 // LOADING
 // =====================================================================
 export let loaded = false, gateDone = false, state = 'gate';
-function setProgress(f) { const p = Math.round(f * 100); $('loadBar').style.width = p + '%'; $('loadTxt').textContent = p >= 100 ? '準備OK！' : `読み込み中… ${p}%`; }
-setProgress(0.05);
-function loadB64(url, ok, fail) {
-  fetch(url).then((r) => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.text(); }).then((t) => {
+// The gauge on the start screen. Up to 40% belongs to the loader in the page (the program arriving: see vite.config.ts);
+// from here on the city exists, and the two character models are what is left.
+function setProgress(f) { const p = Math.round(f * 100); $('loadBar').style.width = p + '%'; $('loadTxt').textContent = p >= 100 ? '準備OK！' : `キャラクターを読み込み中… ${p}%`; }
+setProgress(0.5);
+// `part(f)` is told how much of the file has arrived (0…1). `approx` is its size in bytes, used when the server does
+// not say (or says the size of a compressed copy).
+function loadB64(url, ok, fail, part, approx) {
+  fetch(url).then((r) => {
+    if (!r.ok) throw new Error(url + ' ' + r.status);
+    if (!r.body || !r.body.getReader || typeof TextDecoder === 'undefined') return r.text();
+    const len = +r.headers.get('content-length') || 0, total = len && !r.headers.get('content-encoding') ? len : approx;
+    const rd = r.body.getReader(), dec = new TextDecoder(); let got = 0, text = '';
+    const next = () => rd.read().then((x) => { if (x.done) return text + dec.decode(); got += x.value.length; text += dec.decode(x.value, { stream: true }); part(Math.min(1, got / total)); return next(); });
+    return next();
+  }).then((t) => {
     const bin = atob(t.trim()), u8 = new Uint8Array(bin.length);
     for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
     new GLTFLoader().parse(u8.buffer, '', ok, fail);
   }).catch(fail);
 }
 let modelsLeft = 2;
-const done = () => { if (--modelsLeft === 0) onLoaded(); else setProgress(0.6); };
+const arrived = [0, 0]; // how much of each model is here; the last 10% of each is turning it into a mesh
+const gauge = () => { if (!loaded) setProgress(Math.min(0.99, 0.5 + 0.25 * (arrived[0] + arrived[1]))); };
+const part = (k) => (f) => { arrived[k] = Math.max(arrived[k], Math.min(1, f) * 0.9); gauge(); };
+const done = (k) => { arrived[k] = 1; if (--modelsLeft === 0) onLoaded(); else gauge(); };
 const slotA = new THREE.Group(), slotB = new THREE.Group();
 player.group.add(slotA, slotB);
 loadB64('assets/player.glb.txt', (gltf) => {
   let src = null; gltf.scene.traverse((o) => { if (o.isMesh && !src) src = o; });
   try { player.rig = autoRig(src); } catch (e) { console.error(e); player.rig = fallbackModel(); }
-  player.rig.mesh.position.y = 0.952; slotA.add(player.rig.mesh); done();
-}, (err) => { console.error(err); player.rig = fallbackModel(); player.rig.mesh.position.y = 0.9; slotA.add(player.rig.mesh); done(); });
+  player.rig.mesh.position.y = 0.952; slotA.add(player.rig.mesh); done(0);
+}, (err) => { console.error(err); player.rig = fallbackModel(); player.rig.mesh.position.y = 0.9; slotA.add(player.rig.mesh); done(0); }, part(0), 1207324);
 loadB64('assets/seat.glb.txt', (gltf) => {
   let src = null; gltf.scene.traverse((o) => { if (o.isMesh && !src) src = o; });
   src.material.side = THREE.DoubleSide;
   src.castShadow = true; src.receiveShadow = true;
   const inner = new THREE.Group(); inner.add(src); inner.scale.setScalar(0.82); inner.position.y = 0.95 * 0.82; // chair feet on ground
-  slotB.add(inner); player.seatMesh = inner; done();
-}, (err) => { console.error(err); const m = fallbackModel().mesh; m.position.y = 0.9; slotB.add(m); player.seatMesh = m; done(); });
+  slotB.add(inner); player.seatMesh = inner; done(1);
+}, (err) => { console.error(err); const m = fallbackModel().mesh; m.position.y = 0.9; slotB.add(m); player.seatMesh = m; done(1); }, part(1), 1399504);
 function onLoaded() {
-  loaded = true; setProgress(1);
+  loaded = true; setProgress(1); $('gate').classList.remove('loading');
   const b = $('loginBtn'); b.disabled = false; b.textContent = 'ログイン';
 }
 

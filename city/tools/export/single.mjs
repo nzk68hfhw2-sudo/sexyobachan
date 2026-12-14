@@ -1,8 +1,9 @@
 // Makes one self-contained HTML file from dist/: the page, the game's code and every asset inside it.
 // It opens by double-click (file://) and needs no server and no network.
 //   node tools/export/single.mjs [outFile]      (default: release/GRAND_CITY.html; run `npm run build` first)
-// How: the script tag becomes inline code; models (text files the game fetches) are answered by a small
-// fetch() shim from a table in the page; music becomes data: URLs in place of the two file names.
+// How: the program and the models (text files the game fetches) are carried in the page as plain text and started
+// by a small script after the start screen has been drawn; fetch() of a model is answered from that table; music
+// becomes data: URLs in place of the two file names.
 import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,8 +16,9 @@ const MIME = { mp3: 'audio/mpeg', ogg: 'audio/ogg', png: 'image/png', jpg: 'imag
 export function buildSingle(distDir = DIST) {
   let html = readFileSync(join(distDir, 'index.html'), 'utf8');
   let js = readFileSync(join(distDir, 'game.js'), 'utf8');
-  const tag = '<script src="./game.js"></script>';
-  if (!html.includes(tag)) throw new Error('dist/index.html: the game script tag was not found (did the build change?)');
+  // the page's loader (vite.config.ts): here it is called with 0, which only sets up the gauge helpers
+  const tag = /<script id="gcBoot">([\s\S]*?)\(\d+\);<\/script>/, found = html.match(tag);
+  if (!found) throw new Error('dist/index.html: the loader script was not found (did the build change?)');
   const text = {}, used = [];
   for (const name of readdirSync(join(distDir, 'assets')).sort()) {
     const path = `assets/${name}`, ext = name.split('.').pop(), file = join(distDir, 'assets', name);
@@ -28,8 +30,24 @@ export function buildSingle(distDir = DIST) {
     js = js.split(lit).join(`"data:${MIME[ext]};base64,${readFileSync(file).toString('base64')}"`); used.push(path);
   }
   for (const path of Object.keys(text)) if (!js.includes(path)) throw new Error(`${path}: its name does not appear in game.js`);
-  const shim = `<script>(function(){var F=${JSON.stringify(text).replace(/</g, '\\u003c')};var f=window.fetch;window.fetch=function(u){var k=String(u).split('?')[0].replace(/^\\.\\//,'');return Object.prototype.hasOwnProperty.call(F,k)?Promise.resolve(new Response(F[k])):f.apply(this,arguments);};})();</script>`;
-  html = html.replace(tag, () => `${shim}\n<script>${js.replace(/<\/script/gi, '<\\/script')}\n</script>`);
+  // Nothing heavy runs while the page is being read: the models and the program sit in the page as plain text, so the
+  // start screen (with its "this takes a while" note and gauge) is drawn first. Then the small script at the end
+  // unpacks the models, lets the browser draw the gauge again, and starts the program.
+  const safe = (t) => t.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
+  const start = `(function(){var L=window.gcLoad,$=function(i){return document.getElementById(i);};
+L.show(10,'データを展開中…');
+L.paint(function(){
+var F=JSON.parse($('gcFiles').textContent);$('gcFiles').remove();
+var f=window.fetch;window.fetch=function(u){var k=String(u).split('?')[0].replace(/^\\.\\//,'');return Object.prototype.hasOwnProperty.call(F,k)?Promise.resolve(new Response(F[k])):f.apply(this,arguments);};
+L.show(40,'街を建設中…');
+L.paint(function(){var c=$('gcCode'),s=document.createElement('script');s.textContent=c.textContent;c.remove();document.body.appendChild(s);});
+});})();`;
+  html = html.replace(tag, () => [
+    `<script id="gcBoot">${found[1]}(0);</script>`,
+    `<script type="application/json" id="gcFiles">${JSON.stringify(text).replace(/</g, '\\u003c')}</script>`,
+    `<script type="text/plain" id="gcCode">${safe(js)}\n</script>`,
+    `<script>${start}</script>`,
+  ].join('\n'));
   if (/<(script|link|img|audio|video)[^>]+(src|href)=["'](?!data:|#)[^"']+["']/i.test(html)) throw new Error('the page still refers to another file');
   return { html, files: used };
 }

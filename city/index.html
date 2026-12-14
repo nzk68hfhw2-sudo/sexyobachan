@@ -26,8 +26,16 @@ button{font:inherit;cursor:pointer}
 #gate.wait{cursor:wait}
 #gate.wait .tap{animation:none;filter:grayscale(.8);opacity:.6}
 @keyframes pulse{50%{transform:scale(1.06)}}
-.bar{width:min(320px,70vw);height:6px;border-radius:9px;background:rgba(255,255,255,.15);overflow:hidden}
+.bar{position:relative;width:min(420px,78vw);height:14px;border-radius:9px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.35);overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffcf4a,#ff7b6b);transition:width .2s}
+/* a light that keeps sliding along the gauge while it is loading: it is moved by the compositor, so it goes on moving while the script is busy building the city */
+.bar u{position:absolute;top:0;left:0;width:30%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-110%);will-change:transform;display:none}
+#gate.loading .bar u{display:block;animation:barSlide 1.3s linear infinite}
+@keyframes barSlide{to{transform:translateX(440%)}}
+#loadTxt{font-weight:800;font-size:16px;opacity:1}
+#loadNote{text-align:center;line-height:1.6;color:#ffe9a8;opacity:1;padding:0 16px}#loadNote small{font-size:12.5px;opacity:.85}
+#gate:not(.loading) #loadNote{display:none}
+@media (max-height:460px){#gate{gap:9px}#gate h1{font-size:40px}#gate .tap{padding:9px 26px}#loadNote small{display:none}}
 /* login */
 #login{position:fixed;z-index:40;left:max(4vw,16px);top:50%;transform:translateY(-50%);width:min(380px,calc(100vw - 32px));padding:28px 26px}
 #login h2{margin:0 0 4px;font-size:44px;line-height:1;font-weight:900;letter-spacing:.04em;background:linear-gradient(180deg,#fff,#ffb27a);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -167,12 +175,13 @@ button{font:inherit;cursor:pointer}
 <body>
 <div id="app"></div>
 
-<div id="gate" class="wait">
+<div id="gate" class="wait loading">
   <h1>GRAND CITY</h1>
   <div class="tap" id="tapTxt">じゅんび中…</div>
-  <div class="sub">♪ 音楽が流れます（音量にご注意ください）</div>
-  <div class="bar"><i id="loadBar"></i></div>
+  <div class="bar" id="loadGauge"><i id="loadBar"></i><u></u></div>
   <div class="sub" id="loadTxt">読み込み中… 0%</div>
+  <div class="sub" id="loadNote">読み込みに時間がかかります。このままお待ちください<br><small>（はじめは1分ほどかかることがあります。途中でゲージが止まって見えても動いています）</small></div>
+  <div class="sub">♪ 音楽が流れます（音量にご注意ください）</div>
 </div>
 
 <div id="login" class="glass hide">
