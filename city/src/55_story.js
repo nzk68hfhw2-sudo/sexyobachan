@@ -42,12 +42,21 @@ export function flushBeacons() { beaconMesh.count = beaconK; beaconK = 0; beacon
 // { x, z, r, label(): string, act(), when?(): boolean, veh?: true (also usable from a vehicle) }
 export const spots = [];
 export const prompt = { cur: null };
-let skipReq = false, used = null;
+let skipReq = false, used = null, lastSpot = null, lastSpotAt = 0, simT = 0; // simT: seconds of game time played
+// E still answers a spot that was on offer a moment ago (the prompt is refreshed ten times a second, and a jolt — a bump, a launch —
+// can take the player out of reach between seeing the prompt and pressing the key)
+const SPOT_GRACE = 0.3; // seconds of game time
+function spotNow() {
+  if (prompt.cur) return prompt.cur;
+  const s = lastSpot; if (!s || simT - lastSpotAt > SPOT_GRACE || line || ui.open || tank.ride || ufo.ride) return null;
+  return Math.hypot(s.x - player.pos.x, s.z - player.pos.z) < s.r + 4 && (!s.when || s.when()) ? s : null;
+}
 const _toggleCar5 = toggleCar;
 setToggleCar(function () {
   if (ui.open) return;
   if (book.run && book.run.def.steps[book.run.step].type === 'say') { skipReq = true; return; } // E moves the conversation on
-  if (prompt.cur) { const s = prompt.cur; s.act(); if (drive.car || ride.v) used = s; return; } // from a vehicle a spot answers once: the next E gets out
+  const s = spotNow();
+  if (s) { lastSpot = null; s.act(); if (drive.car || ride.v) used = s; return; } // from a vehicle a spot answers once: the next E gets out
   _toggleCar5();
 });
 function findSpot() {
@@ -170,18 +179,23 @@ function hud(t) {
   talk.style.display = line ? 'block' : 'none';
   if (line) { talk.textContent = line; const s = document.createElement('small'); s.textContent = isTouch ? tr('タップ：次へ', 'Tap: next') : tr('E / Enter：次へ', 'E / Enter: next'); talk.appendChild(s); }
   prompt.cur = line || ui.open ? null : findSpot();
+  if (prompt.cur) { lastSpot = prompt.cur; lastSpotAt = simT; }
   pr.style.display = prompt.cur ? 'block' : 'none';
   if (prompt.cur) pr.textContent = (isTouch ? '' : tr('E：', 'E: ')) + prompt.cur.label();
 }
-let hudT = 0, lastRun = null, lastGun = 0, lockSig = ''; // (the last three belong to the weapon locks further down)
+let hudT = 0, endAt = 0, lastRun = null, lastGun = 0, lockSig = ''; // (the last three belong to the weapon locks further down)
+const LAST_CHAPTER = MISSIONS.filter((m) => m.kind === 'story').pop().id;
 onFrame((dt) => {
   const t = performance.now() / 1000;
   if (state !== 'play') { $('story').style.display = $('talk').style.display = $('prompt').style.display = 'none'; closeMenu(); return; }
+  simT += dt;
   if (dt > 0) { const sp = Math.hypot(player.pos.x - lastX, player.pos.z - lastZ) / dt * 3.6; kmh += ((sp < 400 ? sp : kmh) - kmh) * Math.min(1, dt * 6); } // a teleport is not a speed
   lastX = player.pos.x; lastZ = player.pos.z;
   if (starGot > stars0) earn(game.prog, (starGot - stars0) * 200); stars0 = starGot; // a star is worth a little money too
   if (book.run) { lastRun = book.run.def; handle(book.update(dt, view())); }
   weaponLocks();
+  // the ending: once, a few seconds after the last chapter is done (also for a save that finished the story before the ending existed)
+  if (!game.prog.ending && !book.run && book.isDone(LAST_CHAPTER)) { if (!endAt) endAt = t + 3.6; else if (t >= endAt) { endAt = 0; game.prog.ending = true; showEnding(); window.dispatchEvent(new CustomEvent('gc-autosave')); } } else endAt = 0;
   skipReq = false;
   // beacons and minimap marks: the givers that are live, then the current targets
   const run = book.run, next = run ? null : book.nextStory(), avail = run ? [] : book.available(), pulse = 0.85 + Math.sin(t * 3) * 0.15;
@@ -220,12 +234,11 @@ function weaponLocks() {
   });
   const wc = $('wCur'); if (wc && $('weapons').childElementCount) wc.textContent = `${weapon.i + 1}. ${gunName(GUNS[weapon.i])}`;
 }
-/** what finishing a mission for the first time hands over, besides the money: weapons, and after the last chapter the ending */
+/** what finishing a mission for the first time hands over, besides the money: the weapons of that chapter */
 function reward(def) {
   if (!def) return;
   const got = GUNS.filter((g) => chapterOf(g) === def.id);
   if (got.length) setTimeout(() => { if (state === 'play') { banner(tr('新しい武器', 'NEW WEAPON'), got.map(gunName).join('　')); chime(); } }, 3600);
-  if (def.id === MISSIONS.filter((m) => m.kind === 'story').pop().id && !game.prog.ending) { game.prog.ending = true; setTimeout(() => { if (state === 'play') showEnding(); }, 3600); }
 }
 
 // ---------- the phone: every mission, what it pays, the best time ----------
