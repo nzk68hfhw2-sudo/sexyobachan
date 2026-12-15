@@ -24,7 +24,7 @@
 - `npm run build:desktop` … デスクトップ版（Electron）のビルド。`xvfb-run -a npm run test:desktop` で起動テスト、`npm run package` で配布物（`release/`）
 
 ## ゲーム本体のコードの決まり
-- `src/main.js` と番号つきのファイル（`NN_*.js`、計32本）は、それぞれ本物の ES モジュール。他のファイルの名前を使う時は `import`、使わせる時は `export` を書く。
+- `src/main.js` と番号つきのファイル（`NN_*.js`、計34本）は、それぞれ本物の ES モジュール。他のファイルの名前を使う時は `import`、使わせる時は `export` を書く。
 - **読みこみ順は main → 10 → … → 99 で固定**（街の配置が1本の乱数列に依存している）。各ファイルの**最初の import は「1つ前のファイル」**（`import './NN_前.js';`）で、入口の `boot.ts` は最後のファイルを最初に import する。ファイルを足す・名前を変える時はこの鎖を直す（`tests/unit/modules.test.ts` が検査する）。
 - ファイル同士は循環 import している。後ろのファイルの `let/const` を、読みこみ中（関数の外）で使わない。
 - 他のファイルの `let` には代入できない（import した名前は読み取り専用）。宣言したファイルにある `setX(v)` を使う（例：`setShake(0.6)`、`setCamYaw(camYaw + d)`）。
