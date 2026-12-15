@@ -1,6 +1,37 @@
 // All fixed UI text: [日本語, English]. Lines that belong to one feature and are picked at random
 // (resident babble, news) live next to their code as pairs and go through tr().
 export const TEXT = {
+  // start, login and character-select screens (index.html carries the Japanese; src/ui/labels.ts swaps these in)
+  'gate.wait': ['じゅんび中…', 'Getting ready…'],
+  'gate.note': ['読み込みに時間がかかります。このままお待ちください', 'Loading takes a moment. Please wait'],
+  'gate.noteSmall': ['（はじめは1分ほどかかることがあります。途中でゲージが止まって見えても動いています）', '(The first load can take about a minute. It keeps working even when the bar seems to stop)'],
+  'login.lead': ['巨大都市を、自由に駆けまわろう。', 'A huge city. Go anywhere you like.'],
+  'login.name': ['プレイヤー名', 'Player name'],
+  'login.namePh': ['サバイバー', 'Survivor'],
+  'login.pass': ['パスワード（なんでもOK）', 'Password (anything works)'],
+  'login.loading': ['読み込み中…', 'Loading…'],
+  'login.go': ['ログイン', 'Log in'],
+  'login.hint': ['ログイン情報はこの端末の中だけで使われ、どこにも送信されません。', 'Your login stays on this device. Nothing is sent anywhere.'],
+  'login.lang': ['English', '日本語'],
+  'select.title': ['キャラクターを選ぼう', 'Choose your character'],
+  'select.a': ['サバイバー', 'Survivor'],
+  'select.aNote': ['バランス型。ダッシュもジャンプも得意。', 'All-rounder. Good at sprinting and jumping.'],
+  'select.b': ['スプリンター', 'Sprinter'],
+  'select.bNote': ['スピード型。足が速く、ジャンプは少し低い。', 'Speed type. Runs faster, jumps a little lower.'],
+  'select.start': ['ゲームスタート', 'Start game'],
+  'hud.close': ['閉じる', 'Close'],
+  'hud.sound': ['♪ タップで音楽を再生', '♪ Tap to play music'],
+  'continue.btn': ['つづきから（{v}）', 'Continue ({v})'],
+  'continue.done': ['つづきから再開しました', 'Game resumed'],
+  'save.describe': ['★{stars} ・ スコア {score} ・ {min}分 ・ {when}', '★{stars} · Score {score} · {min} min · {when}'],
+  'voice.label': ['ボイス', 'Voice'],
+  // the ending (shown once, after the last chapter)
+  'end.title': ['ストーリークリア！', 'STORY COMPLETE!'],
+  'end.1': ['暴走していた警備ロボは止まり、街に いつもの毎日が戻りました。', 'The runaway security robots are quiet, and the city has its ordinary days back.'],
+  'end.2': ['来たばかりだった便利屋は、いまや街のみんなに頼られる存在です。', 'The handyman who had only just arrived is now someone the whole city counts on.'],
+  'end.3': ['レース・配達・収集・タイムアタックは、これからも遊べます。', 'Races, deliveries, collections and time attacks are still waiting for you.'],
+  'end.thanks': ['遊んでくれて ありがとう！', 'Thank you for playing!'],
+  'end.go': ['街にもどって遊ぶ', 'Keep playing'],
   // pause menu
   'pause.title': ['ポーズ', 'Paused'],
   'pause.resume': ['つづける', 'Resume'],

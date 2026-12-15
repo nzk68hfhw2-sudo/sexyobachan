@@ -18,10 +18,12 @@ export interface Progress {
   weather: 'clear' | 'rain' | 'fog';
   /** destination set on the map, if any */
   dest: { x: number; z: number } | null;
+  /** the ending has been shown (it is shown once, after the last chapter) */
+  ending: boolean;
 }
 export const START_MONEY = 500;
 export function defaultProgress(): Progress {
-  return { money: START_MONEY, missions: {}, outfit: 'default', outfits: ['default'], tune: { engine: 0, grip: 0, armor: 0, paint: 0 }, paints: [0], safehouses: ['home'], travel: ['st_plaza'], tod: 0, weather: 'clear', dest: null };
+  return { money: START_MONEY, missions: {}, outfit: 'default', outfits: ['default'], tune: { engine: 0, grip: 0, armor: 0, paint: 0 }, paints: [0], safehouses: ['home'], travel: ['st_plaza'], tod: 0, weather: 'clear', dest: null, ending: false };
 }
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const int = (v: unknown, lo: number, hi: number, d: number): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.floor(v))) : d);
@@ -47,6 +49,7 @@ export function sanitizeProgress(raw: unknown): Progress {
     safehouses: ids(raw.safehouses, SAFEHOUSES.map((s) => s.id), 'home'),
     travel: ids(raw.travel, STATIONS.map((s) => s.id), 'st_plaza'),
     tod: int(raw.tod, 0, 3, 0), weather: raw.weather === 'rain' || raw.weather === 'fog' ? raw.weather : 'clear', dest,
+    ending: raw.ending === true, // saves written before the ending existed have no such field: not shown yet
   };
 }
 

@@ -22,14 +22,14 @@ export const ACTIONS: readonly ActionDef[] = [
   { id: 'use', key: 'KeyE', pad: 3, label: ['乗る・降りる・入る・話す', 'Enter / Exit / Use'] },
   { id: 'next', key: 'KeyR', pad: 5, label: ['次の武器', 'Next weapon'] },
   { id: 'prev', key: 'KeyT', pad: 4, label: ['前の武器', 'Previous weapon'] },
-  { id: 'down', key: 'KeyX', pad: 6, label: ['下降（UFO）', 'Descend (UFO)'] },
+  { id: 'down', key: 'KeyX', pad: 6, label: ['下降（ヘリ）', 'Descend (helicopter)'] },
   { id: 'brake', key: 'KeyV', pad: 1, label: ['ハンドブレーキ', 'Handbrake'] },
   { id: 'camL', key: 'KeyQ', pad: -1, label: ['視点を左へ', 'Look left'] },
   { id: 'camR', key: 'KeyC', pad: -1, label: ['視点を右へ', 'Look right'] },
   { id: 'map', key: 'KeyM', pad: 8, label: ['マップ', 'Map'] },
-  { id: 'phone', key: 'KeyN', pad: 12, label: ['ミッション一覧', 'Mission list'] },
+  { id: 'phone', key: 'KeyN', pad: 12, label: ['スマホ（ミッション一覧）', 'Phone (missions)'] },
   { id: 'ach', key: 'KeyB', pad: 14, label: ['実績', 'Achievements'] },
-  { id: 'shop', key: 'KeyU', pad: 15, label: ['強化（電波ショップ）', 'Upgrades'] },
+  { id: 'shop', key: 'KeyU', pad: 15, label: ['アップグレード', 'Upgrades'] },
   { id: 'pause', key: 'Escape', pad: 9, label: ['メニュー', 'Menu'] },
 ];
 const BY_ID = new Map(ACTIONS.map((a) => [a.id, a]));

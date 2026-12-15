@@ -1,5 +1,6 @@
 // Glue between the save store and the running game: manual saves, autosave, play time.
 import { getBridge } from '../game/bridge';
+import { lang, t } from '../i18n/i18n';
 import { SAVE_VERSION, SaveStore, browserStorage, type Save, type Slot } from './save';
 
 declare const __APP_VERSION__: string;
@@ -41,6 +42,6 @@ export class Session {
 }
 
 export function describe(d: Save): string {
-  const t = new Date(d.savedAt), p = (n: number) => String(n).padStart(2, '0');
-  return `★${d.stars} ・ カオス度 ${Math.floor(d.chaos).toLocaleString('ja-JP')} ・ ${Math.floor(d.playSec / 60)}分 ・ ${t.getMonth() + 1}/${t.getDate()} ${p(t.getHours())}:${p(t.getMinutes())}`;
+  const t0 = new Date(d.savedAt), p = (n: number) => String(n).padStart(2, '0');
+  return t('save.describe', { stars: d.stars, score: Math.floor(d.chaos).toLocaleString(lang() === 'en' ? 'en-US' : 'ja-JP'), min: Math.floor(d.playSec / 60), when: `${t0.getMonth() + 1}/${t0.getDate()} ${p(t0.getHours())}:${p(t0.getMinutes())}` });
 }

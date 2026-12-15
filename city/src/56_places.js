@@ -6,7 +6,7 @@
 import './55_story.js'; // load order: the previous file first
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { $, CURB, HALF, chime, col, mapHooks, player, redrawMap, scene, state, toast, whoosh } from './main.js';
+import { $, CURB, HALF, chime, col, isTouch, mapHooks, player, redrawMap, scene, state, toast, whoosh } from './main.js';
 import { world } from './10_destroy.js';
 import { cars, drive, paintCar, toggleCar } from './11_cars.js';
 import { banner } from './13_chaos.js';
@@ -23,9 +23,10 @@ import { Shop } from './game/progress.ts';
 import { game, onProgress } from './game/state.ts';
 import { route } from './nav/route.ts';
 import { lang, onLang, tr } from './i18n/i18n.ts';
+import './ui/labels.ts';
 
 const L = (p) => p[lang() === 'en' ? 1 : 0];
-const said = { ok: () => chime(), poor: () => toast(tr('お金が足りない（概念では払えない）', 'Not enough money (concepts are not accepted)')), max: () => toast(tr('これ以上は法律が許さない', 'The law allows no more')), owned: () => toast(tr('もう持っている', 'Already yours')), unknown: () => {} };
+const said = { ok: () => chime(), poor: () => toast(tr('お金が足りません', 'Not enough money')), max: () => toast(tr('これ以上は強化できません', 'Already at the maximum')), owned: () => toast(tr('もう持っています', 'You already own this')), unknown: () => {} };
 const pay = (r) => { said[r](); return r === 'ok'; };
 
 // ---------- the two rooms (far outside the city; you see into them like a doll's house) ----------
@@ -52,7 +53,7 @@ export const indoor = { room: null, back: null, place: null };
   scene.add(dark); dark.visible = false; indoor.dark = dark;
 }
 function goIn(kind, place) {
-  if (wanted.phase === 'chase' && !hideOut()) { toast(tr('警察（概念）が見ている。入れてもらえない', 'The police (conceptual) are watching. Nobody opens the door')); return; }
+  if (wanted.phase === 'chase' && !hideOut()) { toast(tr('警察に追われている間は入れません', 'You cannot go in while the police are chasing you')); return; }
   const r = ROOMS[kind]; indoor.room = kind; indoor.place = place; indoor.back = { x: player.pos.x, z: player.pos.z };
   player.indoor = true; world.indoor = true; r.g.visible = true; indoor.dark.visible = true; indoor.dark.position.set(r.x, 29.6, r.z); // its floor is just under the room's: the sea stays out of sight
   player.pos.set(r.x, 0, r.z + r.d / 2 - 1.4); player.vel.set(0, 0, 0); player.vy = 0; player.onGround = true; player.facing = Math.PI; player.climb = null;
@@ -67,10 +68,11 @@ const hats = {}, hatMat = (c) => new THREE.MeshStandardMaterial({ color: c, roug
 {
   const mk = (id, g, c, y = 0) => { const m = new THREE.Mesh(g, hatMat(c)); m.position.y = y; m.visible = false; m.castShadow = true; player.group.add(m); hats[id] = m; };
   mk('cap', mergeGeometries([new THREE.CylinderGeometry(0.2, 0.22, 0.14, 12), new THREE.BoxGeometry(0.3, 0.03, 0.22).translate(0, -0.05, 0.24)]), 0xff7a2a);
-  mk('cone', new THREE.ConeGeometry(0.2, 0.5, 12).translate(0, 0.2, 0), 0xff6a1a);
+  const dome = (r) => new THREE.SphereGeometry(r, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+  mk('helmet', mergeGeometries([dome(0.22), new THREE.CylinderGeometry(0.27, 0.27, 0.03, 16)]), 0xffd23c); // a hard hat: dome and brim
   mk('crown', new THREE.CylinderGeometry(0.2, 0.17, 0.2, 8, 1, true), 0xffd84a);
-  mk('antenna', mergeGeometries([new THREE.CylinderGeometry(0.015, 0.015, 0.7, 6).translate(0, 0.3, 0), new THREE.SphereGeometry(0.06, 8, 6).translate(0, 0.66, 0)]), 0x39d98a);
-  mk('chair', mergeGeometries([new THREE.BoxGeometry(0.44, 0.05, 0.44), new THREE.BoxGeometry(0.44, 0.44, 0.05).translate(0, 0.22, -0.2), ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => new THREE.BoxGeometry(0.05, 0.3, 0.05).translate(a * 0.19, 0.17, b * 0.19).rotateX(Math.PI))]), 0x8a5a2a);
+  mk('beanie', mergeGeometries([dome(0.21).scale(1, 1.15, 1), new THREE.SphereGeometry(0.06, 8, 6).translate(0, 0.27, 0)]), 0x39d98a); // a knit cap with a bobble
+  mk('visor', mergeGeometries([new THREE.SphereGeometry(0.25, 14, 10).translate(0, -0.1, 0), new THREE.BoxGeometry(0.34, 0.1, 0.08).translate(0, -0.08, 0.22)]), 0x7a5ad8); // a rider's helmet
   mk('halo', new THREE.TorusGeometry(0.2, 0.025, 8, 24).rotateX(Math.PI / 2).translate(0, 0.22, 0), 0xfff2a0);
   hats.halo.material = new THREE.MeshBasicMaterial({ color: 0xfff2a0 });
 }
@@ -83,9 +85,9 @@ function dress() {
   for (const k in hats) { hats[k].visible = k === o.hat; hats[k].position.y = 1.86 + (k === 'cap' || k === 'crown' ? 0.02 : 0); }
 }
 function wardrobe(shop) {
-  openMenu('placeUI', shop ? tr('服屋', 'Clothes shop') : tr('タンス（概念の引き出しつき）', 'Wardrobe (with a drawer for concepts)'), `${tr('所持金', 'Money')} ${yen(game.prog.money)}`, () => OUTFITS.filter((o) => shop || game.prog.outfits.includes(o.id)).map((o) => {
+  openMenu('placeUI', shop ? tr('服屋', 'Clothes shop') : tr('クローゼット', 'Wardrobe'), `${tr('所持金', 'Money')} ${yen(game.prog.money)}`, () => OUTFITS.filter((o) => shop || game.prog.outfits.includes(o.id)).map((o) => {
     const has = game.prog.outfits.includes(o.id);
-    return { id: o.id, label: L(o.name), done: game.prog.outfit === o.id, right: has ? (game.prog.outfit === o.id ? tr('着ている', 'wearing') : tr('着る', 'wear')) : yen(o.price), act: () => { pay(Shop.outfit(game.prog, o.id)); dress(); } };
+    return { id: o.id, label: L(o.name), done: game.prog.outfit === o.id, right: has ? (game.prog.outfit === o.id ? tr('着用中', 'wearing') : tr('着る', 'wear')) : yen(o.price), act: () => { pay(Shop.outfit(game.prog, o.id)); dress(); } };
   }));
 }
 // ---------- the player's own car ----------
@@ -94,8 +96,8 @@ export const myCar = cars[MY];
 function parkMyCar(at) { const c = myCar; if (drive.car === c) return; c.mode = 3; c.timer = 1e9; c.x = at.x + 6; c.z = at.z - 4.6; c.y = 0; c.yaw = Math.PI / 2; c.rx = c.rz = 0; c.burnt = false; paintCar(c, PAINTS[game.prog.tune.paint].color); }
 myCar.mine = true; parkMyCar(SAFEHOUSES[0].at);
 function garage() {
-  if (drive.car !== myCar) { toast(tr('愛車で来てください（白いやつ。隠れ家の前にある）', 'Come in your own car (the white one, outside the safehouse)')); return; }
-  openMenu('placeUI', tr('改造屋', 'Garage'), `${tr('所持金', 'Money')} ${yen(game.prog.money)}`, () => {
+  if (drive.car !== myCar) { toast(tr('マイカーで来てください（隠れ家の前に停めてあります）', 'Come in your own car (it is parked outside the safehouse)')); return; }
+  openMenu('placeUI', tr('カスタムガレージ', 'Custom garage'), `${tr('所持金', 'Money')} ${yen(game.prog.money)}`, () => {
     const t = game.prog.tune, out = [tr('性能', 'Performance')];
     for (const u of TUNES) out.push({ id: u.id, label: `${L(u.name)}　Lv ${t[u.id]} / ${TUNE_MAX}　${L(u.note)}`, right: t[u.id] >= TUNE_MAX ? 'MAX' : yen(TUNE_PRICE[t[u.id]]), disabled: t[u.id] >= TUNE_MAX, act: () => { pay(Shop.tune(game.prog, u.id)); } });
     out.push(tr('塗装', 'Paint'));
@@ -107,41 +109,41 @@ function garage() {
 function sleep() {
   setTod((tod.cur + 2) % 4, true); game.prog.tod = tod.cur; hideOut();
   window.dispatchEvent(new CustomEvent('gc-autosave'));
-  banner(tr('よく寝た（8時間／体感4秒）', 'Slept well (8 hours / felt like 4 seconds)'), tr('セーブしました', 'Game saved'));
+  banner(tr('ぐっすり眠った', 'You slept well'), tr('セーブしました', 'Game saved'));
 }
 function houseMenu(h) {
-  openMenu('placeUI', L(h.name), tr('ここは警察（概念）に見つからない', 'The police (conceptual) do not look here'), () => [
-    { id: 'sleep', label: tr('寝る（時間が進む・セーブ）', 'Sleep (time passes, game is saved)'), right: 'Zzz', act: () => { sleep(); return true; } },
+  openMenu('placeUI', L(h.name), tr('ここにいれば警察に見つかりません', 'The police will not find you here'), () => [
+    { id: 'sleep', label: tr('眠る（時間が進む・セーブ）', 'Sleep (time passes, game is saved)'), right: 'Zzz', act: () => { sleep(); return true; } },
     { id: 'wardrobe', label: tr('着替える', 'Change clothes'), right: '→', act: () => { wardrobe(false); } },
-    { id: 'car', label: tr('愛車を表に呼ぶ', 'Have your car brought round'), right: '→', act: () => { parkMyCar(h.at); toast(tr('表に停めておいた（誰が？）', 'It is parked outside (by whom?)')); return true; } },
+    { id: 'car', label: tr('マイカーを呼ぶ', 'Call your car'), right: '→', act: () => { parkMyCar(h.at); toast(tr('マイカーを外に停めました', 'Your car is parked outside')); return true; } },
   ]);
 }
 const owns = (h) => game.prog.safehouses.includes(h.id);
 for (const h of SAFEHOUSES) {
   spots.push({ x: h.at.x, z: h.at.z, r: 3.2, when: () => !indoor.room, label: () => owns(h) ? tr(`${L(h.name)}に入る`, `Enter: ${L(h.name)}`) : tr(`買う：${L(h.name)} ${yen(h.price)}`, `Buy: ${L(h.name)} ${yen(h.price)}`),
-    act: () => { if (owns(h)) goIn('safe', h); else if (pay(Shop.safehouse(game.prog, h.id))) banner(tr('隠れ家を買った', 'SAFEHOUSE BOUGHT'), L(h.name)); } });
+    act: () => { if (owns(h)) goIn('safe', h); else if (pay(Shop.safehouse(game.prog, h.id))) banner(tr('隠れ家を購入', 'SAFEHOUSE BOUGHT'), L(h.name)); } });
 }
 for (const s of CLOTHES_SHOPS) spots.push({ x: s.at.x, z: s.at.z, r: 3.2, when: () => !indoor.room, label: () => tr(`${L(s.name)}に入る`, `Enter: ${L(s.name)}`), act: () => goIn('shop', s) });
 for (const g of GARAGES) spots.push({ x: g.at.x, z: g.at.z, r: 7, veh: true, when: () => !indoor.room, label: () => L(g.name), act: garage });
 // inside the rooms
 {
   const S = ROOMS.safe, P = ROOMS.shop, at = (r, x, z, rad, label, act) => spots.push({ x: r.x + x, z: r.z + z, r: rad, when: () => indoor.room === (r === S ? 'safe' : 'shop'), label, act });
-  at(S, -3.2, -1.2, 2.2, () => tr('ベッド（寝る・セーブ・着替え）', 'Bed (sleep, save, wardrobe)'), () => houseMenu(indoor.place));
-  at(S, 3.4, -2.6, 1.8, () => tr('タンスを開ける', 'Open the wardrobe'), () => wardrobe(false));
+  at(S, -3.2, -1.2, 2.2, () => tr('ベッド（眠る・セーブ・着替え）', 'Bed (sleep, save, wardrobe)'), () => houseMenu(indoor.place));
+  at(S, 3.4, -2.6, 1.8, () => tr('クローゼットを開ける', 'Open the wardrobe'), () => wardrobe(false));
   at(S, 0, S.d / 2 - 0.8, 1.5, () => tr('外に出る', 'Go outside'), goOut);
-  at(P, 0, -2.2, 2.4, () => tr('店員（無言）に服を見せてもらう', 'Ask the (silent) clerk to show you clothes'), () => wardrobe(true));
+  at(P, 0, -2.2, 2.4, () => tr('服を見る', 'Browse the clothes'), () => wardrobe(true));
   at(P, 0, P.d / 2 - 0.8, 1.5, () => tr('外に出る', 'Go outside'), goOut);
 }
 // ---------- stations: fast travel ----------
-const canTravel = () => (wanted.phase !== 'none' ? tr('手配中は改札を通れない', 'No trains while wanted') : book.run ? tr('ミッション中は電車に乗れない（上の者が見ている）', 'No trains during a mission (the One Above is watching)') : null);
+const canTravel = () => (wanted.phase !== 'none' ? tr('手配中はファストトラベルできません', 'No fast travel while wanted') : book.run ? tr('ミッション中はファストトラベルできません', 'No fast travel during a mission') : null);
 export function travelTo(p) {
   const no = canTravel(); if (no) { toast(no); return false; }
   if (indoor.room) goOut(); if (ride.v) leaveRide(); else if (drive.car || tank.ride || ufo.ride) toggleCar();
   player.pos.set(p.at.x + 2.5, CURB, p.at.z + 2.5); player.vel.set(0, 0, 0); player.vy = 0; player.roof = null; player.climb = null;
-  whoosh(); toast(tr(`${L(p.name)}　に着いた（電車は概念）`, `Arrived: ${L(p.name)} (the train was a concept)`)); return true;
+  whoosh(); toast(tr(`${L(p.name)}に到着`, `Arrived: ${L(p.name)}`)); return true;
 }
 const travelPoints = () => [...STATIONS.filter((s) => game.prog.travel.includes(s.id)), ...SAFEHOUSES.filter(owns)];
-function stationMenu() { openMenu('placeUI', tr('駅（線路はない）', 'Station (there are no tracks)'), tr('行ったことのある駅と、自分の隠れ家へ行ける', 'Goes to stations you have visited, and to your safehouses'), () => travelPoints().map((p) => ({ id: p.id, label: L(p.name), right: '→', act: () => { travelTo(p); return true; } }))); }
+function stationMenu() { openMenu('placeUI', tr('駅：ファストトラベル', 'Station: fast travel'), tr('行ったことのある駅と、自分の隠れ家へ移動できます', 'Travel to stations you have visited and to your safehouses'), () => travelPoints().map((p) => ({ id: p.id, label: L(p.name), right: '→', act: () => { travelTo(p); return true; } }))); }
 for (const s of STATIONS) spots.push({ x: s.at.x, z: s.at.z, r: 6, when: () => !indoor.room && game.prog.travel.includes(s.id), label: () => tr(`${L(s.name)}駅：ファストトラベル`, `${L(s.name)} station: fast travel`), act: stationMenu });
 
 // ---------- the map: icons, destination, route ----------
@@ -182,9 +184,9 @@ mapHooks.click = (x, z) => {
 };
 const HELP_JA = $('help').innerHTML;
 function labels() {
-  $('btnMap').textContent = tr('マップ (M)', 'Map (M)');
-  $('mapHelp').textContent = tr('押した場所が目的地になります（★ = 未取得のスター）', 'Click anywhere to set a destination (★ = a star not yet collected)');
-  $('help').innerHTML = lang() === 'en' ? 'WASD / arrows: move　Shift: dash　Space: jump (push into a wall to climb it)<br>Left click / F: fire　1–0, R / T: weapons　Right drag: camera　Wheel: zoom<br>E: get in, get out, talk, enter (car / bike / boat / tank / saucer)　V: handbrake<br>M: map (destination, fast travel)　N: phone (missions)　B: achievements　U: upgrades<br>The golden column of light is the story; coloured ones are races, deliveries, collections and time attacks' : HELP_JA;
+  $('btnMap').textContent = isTouch ? tr('マップ', 'Map') : tr('マップ (M)', 'Map (M)');
+  $('mapHelp').textContent = tr('押した場所が目的地になります（★ = まだ取っていないスター）', 'Click anywhere to set a destination (★ = a star not yet collected)');
+  $('help').innerHTML = lang() === 'en' ? 'WASD / arrows: move　Shift: sprint　Space: jump (push into a wall to climb it, hold in the air to hover)<br>Left click / F: fire　1–0, R / T: weapons　Right drag: camera　Wheel: zoom<br>E: get in, get out, talk, enter　V: handbrake<br>M: map (destination, fast travel)　N: phone (missions)　B: achievements　U: upgrades<br>The golden column of light is the story; coloured ones start races, deliveries, collections and time attacks' : HELP_JA;
 }
 labels(); onLang(labels);
 onProgress(() => { worn = null; parkMyCar(SAFEHOUSES[0].at); if (indoor.room) goOut(); setTod(game.prog.tod, true); if (weather.cur !== game.prog.weather) setWeather(game.prog.weather, true); pathT = 0; closeMenu(); });
@@ -194,15 +196,15 @@ onFrame((dt) => {
   if (state !== 'play') { if (indoor.room) goOut(); flushBeacons(); return; }
   dress(); game.prog.tod = tod.cur; game.prog.weather = weather.cur;
   if (indoor.room) { const r = ROOMS[indoor.room]; player.pos.x = Math.max(r.x - r.w / 2 + 0.5, Math.min(r.x + r.w / 2 - 0.5, px)); player.pos.z = Math.max(r.z - r.d / 2 + 0.5, Math.min(r.z + r.d / 2 - 0.5, pz)); if (player.pos.y < 0) player.pos.y = 0; }
-  if (myCar.mode === 0) parkMyCar(SAFEHOUSES[0].at); else if (myCar.mode === 3 && drive.car !== myCar) myCar.timer = 1e9; // it never joins the traffic; wrecked, it is back outside the first safehouse (insurance: conceptual)
-  for (const s of STATIONS) if (!game.prog.travel.includes(s.id) && Math.hypot(s.at.x - px, s.at.z - pz) < 14) { game.prog.travel.push(s.id); banner(tr('駅を見つけた', 'STATION FOUND'), tr(`${L(s.name)}：ファストトラベルできる`, `${L(s.name)}: fast travel unlocked`)); redrawMap(); }
+  if (myCar.mode === 0) parkMyCar(SAFEHOUSES[0].at); else if (myCar.mode === 3 && drive.car !== myCar) myCar.timer = 1e9; // it never joins the traffic; wrecked, it is back outside the first safehouse 
+  for (const s of STATIONS) if (!game.prog.travel.includes(s.id) && Math.hypot(s.at.x - px, s.at.z - pz) < 14) { game.prog.travel.push(s.id); banner(tr('駅を発見', 'STATION FOUND'), tr(`${L(s.name)}：ファストトラベルできます`, `${L(s.name)}: fast travel unlocked`)); redrawMap(); }
   // places glow in the street
   for (const h of SAFEHOUSES) beacon(h.at.x, 0, h.at.z, 1.3, 9, owns(h) ? 0x6aff8a : 0x8d8a86);
   for (const s of CLOTHES_SHOPS) beacon(s.at.x, 0, s.at.z, 1.3, 9, 0xff8ad0);
   for (const g of GARAGES) beacon(g.at.x, 0, g.at.z, 4, 5, 0xffb066);
   for (const s of STATIONS) beacon(s.at.x, 0, s.at.z, 2.4, game.prog.travel.includes(s.id) ? 14 : 40, game.prog.travel.includes(s.id) ? 0x5ad8ff : 0xbfefff);
   const tg = missionTargets();
-  if (dest.on && !tg.length) { beacon(dest.x, 0, dest.z, 3, 80, 0x3df0ff); if (Math.hypot(dest.x - px, dest.z - pz) < 12) { clearDest(); toast(tr('目的地に着いた', 'You have arrived')); } }
+  if (dest.on && !tg.length) { beacon(dest.x, 0, dest.z, 3, 80, 0x3df0ff); if (Math.hypot(dest.x - px, dest.z - pz) < 12) { clearDest(); toast(tr('目的地に到着', 'You have arrived')); } }
   pathT -= dt; if (pathT <= 0) { pathT = 0.4; repath(); }
   flushBeacons();
 });

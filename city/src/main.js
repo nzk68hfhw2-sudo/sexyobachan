@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { settings } from './settings/settings.ts';
-import { tr } from './i18n/i18n.ts';
+import { onLang, tr } from './i18n/i18n.ts';
 import { Animator, BONES, footLift } from './anim/anim.ts';
 import { SEA_LIMIT, SWIM_Y, offLand, seaGround } from './world/sea.ts';
 import { driveRide, ride, scare } from './54_rides.js';
@@ -25,7 +25,7 @@ export const V3 = THREE.Vector3;
 
 window.addEventListener('error', (e) => {
   const d = document.createElement('div'); d.id = 'err';
-  d.textContent = 'エラー: ' + (e.message || e) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
+  d.textContent = tr('エラー: ', 'Error: ') + (e.message || e) + '\n' + (e.filename || '') + ':' + (e.lineno || '');
   document.body.appendChild(d);
 });
 
@@ -210,8 +210,8 @@ for (let i = 0; i < N; i++) {
 // east side of the residential ring = 高級街, north half of the outer ring = 工業地, the rest of it = 港.
 for (const row of blocks) for (const b of row) b.dist = b.kind === 'res' && b.i - C > Math.abs(b.j - C) * 1.1 ? 'lux' : b.kind === 'harbor' && b.j < C ? 'ind' : b.kind;
 const DIST_NAME = {
-  plaza: ['セントラルプラザ', 'Central Plaza'], down: ['繁華街ダウンタウン', 'Downtown'], mid: ['ミッドタウン', 'Midtown'], res: ['住宅街', 'Residential'],
-  harbor: ['港・ハーバー地区', 'Harbor'], park: ['公園', 'Park'], lux: ['高級街・上の者ヒルズ', 'Uptown Heights'], ind: ['工業地帯', 'Industrial Zone'],
+  plaza: ['セントラルプラザ', 'Central Plaza'], down: ['ダウンタウン', 'Downtown'], mid: ['ミッドタウン', 'Midtown'], res: ['住宅街', 'Residential'],
+  harbor: ['ハーバー地区', 'Harbor'], park: ['公園', 'Park'], lux: ['サンセットヒルズ', 'Sunset Hills'], ind: ['工業地帯', 'Industrial Zone'],
 };
 function blockAt(x, z) {
   const lx = x + HALF - ROAD, lz = z + HALF - ROAD;
@@ -538,7 +538,7 @@ function updateStars(t) {
       const dx = player.pos.x - s.p.x, dz = player.pos.z - s.p.z, dy = (player.pos.y + 1) - s.p.y;
       if (dx * dx + dz * dz < 2.6 && Math.abs(dy) < 1.8) {
         s.got = true; starGot++; chime(); updateStarHud();
-        toast(`★ スターゲット！ ${starGot}個め`); addChaos(200);
+        toast(tr(`★ スターをゲット！（${starGot}個め）`, `★ Star collected! (${starGot})`)); addChaos(200);
       }
     }
   }
@@ -743,7 +743,7 @@ export function animInfo() { return { state: animator.state, phase: animator.pha
 export let loaded = false, gateDone = false, state = 'gate';
 // The gauge on the start screen. Up to 40% belongs to the loader in the page (the program arriving: see vite.config.ts);
 // from here on the city exists, and the character model is what is left.
-function setProgress(f) { const p = Math.round(f * 100); $('loadBar').style.width = p + '%'; $('loadTxt').textContent = p >= 100 ? '準備OK！' : `キャラクターを読み込み中… ${p}%`; }
+function setProgress(f) { const p = Math.round(f * 100); $('loadBar').style.width = p + '%'; $('loadTxt').textContent = p >= 100 ? tr('準備OK！', 'Ready!') : tr(`キャラクターを読み込み中… ${p}%`, `Loading character… ${p}%`); }
 setProgress(0.5);
 // `part(f)` is told how much of the file has arrived (0…1). `approx` is its size in bytes, used when the server does
 // not say (or says the size of a compressed copy).
@@ -794,7 +794,7 @@ loadB64('assets/player.glb.txt', (gltf) => {
 }, (err) => { console.error(err); fallbackRigs(); }, part, PLAYER_FILE_BYTES);
 function onLoaded() {
   loaded = true; setProgress(1); $('gate').classList.remove('loading');
-  const b = $('loginBtn'); b.disabled = false; b.textContent = 'ログイン';
+  const b = $('loginBtn'); b.disabled = false; b.textContent = tr('ログイン', 'Log in');
 }
 
 // gate → login
@@ -807,7 +807,7 @@ $('gate').addEventListener('click', () => {
   try { const nm = localStorage.getItem('gc_name'); if (nm) $('pname').value = nm; } catch (e) { /* ignore */ }
 });
 // The gate is on screen before this code has arrived, and a tap in that gap did nothing: it shows "じゅんび中…" until now.
-$('gate').classList.remove('wait'); $('tapTxt').textContent = 'タップしてスタート';
+$('gate').classList.remove('wait'); onLang(() => { $('tapTxt').textContent = tr('タップしてスタート', 'Tap to start'); });
 
 // login -> character select -> play
 let transT = 0, chosen = 'A';
@@ -816,7 +816,7 @@ $('loginForm').addEventListener('submit', (e) => {
   e.preventDefault();
   if (!loaded) return;
   tryPlay();
-  const nm = ($('pname').value || '').trim() || 'サバイバー';
+  const nm = ($('pname').value || '').trim() || tr('サバイバー', 'Survivor');
   try { localStorage.setItem('gc_name', nm); } catch (er) { /* ignore */ }
   $('hudName').textContent = nm;
   $('login').classList.add('hide');
@@ -841,7 +841,7 @@ $('startBtn').addEventListener('click', () => {
   player.facing = Math.PI; camYaw = 0; camPitch = 0.28;
   buildWeaponBar(); equip(0);
   whoosh(); updateStarHud();
-  toast(`ようこそ、${$('hudName').textContent}！`);
+  toast(tr(`ようこそ、${$('hudName').textContent}！`, `Welcome, ${$('hudName').textContent}!`));
 });
 
 // =====================================================================
@@ -1000,16 +1000,16 @@ export function redrawMap() { if (!$('bigmap').classList.contains('hide')) drawB
 // WEAPONS — ten guns here (later files add more to GUNS), all available from the start, infinite ammo
 // =====================================================================
 export const GUNS = [
-  { n: 'ピストル', rate: 0.2, auto: false, speed: 160, spread: 0.004, pel: 1, snd: [900, 0.12, 0.5], c: 0xffe27a, parts: [[.05, .07, .26, 0, .05, .1, 0], [.05, .13, .06, 0, -.04, .0, 1], [.035, .035, .1, 0, .03, .27, 0]], muz: .33 },
-  { n: 'リボルバー', rate: 0.42, auto: false, speed: 170, spread: 0.003, pel: 1, snd: [500, 0.2, 0.9], c: 0xffd070, parts: [[.045, .06, .3, 0, .06, .12, 2], [.06, .07, .08, 0, .05, .06, 1], [.05, .14, .06, 0, -.04, .0, 1], [.03, .03, .16, 0, .05, .36, 2]], muz: .46 },
-  { n: 'サブマシンガン', rate: 0.055, auto: true, speed: 150, spread: 0.03, pel: 1, snd: [1400, 0.07, 0.35], c: 0xffe27a, parts: [[.06, .1, .34, 0, .05, .12, 0], [.04, .2, .05, 0, -.12, .1, 1], [.05, .12, .06, 0, -.04, -.02, 1], [.03, .03, .14, 0, .06, .35, 2]], muz: .44 },
-  { n: 'アサルトライフル', rate: 0.09, auto: true, speed: 190, spread: 0.014, pel: 1, snd: [1000, 0.1, 0.55], c: 0xffd45a, parts: [[.06, .1, .55, 0, .05, .2, 0], [.05, .2, .06, 0, -.12, .18, 1], [.07, .13, .26, 0, .03, -.2, 1], [.03, .03, .3, 0, .07, .6, 2], [.04, .04, .12, 0, .13, .22, 2]], muz: .76 },
-  { n: 'ショットガン', rate: 0.75, auto: false, speed: 130, spread: 0.07, pel: 9, snd: [380, 0.28, 1.0], c: 0xffc060, parts: [[.06, .08, .75, 0, .05, .3, 1], [.07, .06, .3, 0, -.03, .38, 0], [.07, .12, .22, 0, .0, -.2, 1], [.04, .04, .1, 0, .04, .78, 2]], muz: .84 },
-  { n: 'スナイパー', rate: 1.1, auto: false, speed: 420, spread: 0.0005, pel: 1, snd: [300, 0.35, 1.0], c: 0xfff0b0, parts: [[.05, .08, 1.0, 0, .05, .35, 0], [.06, .12, .3, 0, .02, -.3, 1], [.05, .05, .3, 0, .13, .3, 2], [.025, .025, .28, 0, .07, 1.0, 2]], muz: 1.15 },
-  { n: 'ミニガン', rate: 0.03, auto: true, speed: 170, spread: 0.05, pel: 1, snd: [1100, 0.06, 0.4], c: 0xffb040, parts: [[.1, .12, .3, 0, .05, .0, 1], [.025, .025, .6, .04, .09, .4, 2], [.025, .025, .6, -.04, .09, .4, 2], [.025, .025, .6, 0, .02, .4, 2], [.07, .07, .05, 0, .05, .7, 0]], muz: .72 },
-  { n: 'ロケットランチャー', rate: 1.3, auto: false, speed: 60, spread: 0, pel: 1, rocket: true, snd: [200, 0.4, 1.0], c: 0xff7a30, parts: [[.12, .12, .9, 0, .08, .15, 0], [.16, .16, .1, 0, .08, .62, 1], [.05, .1, .08, 0, -.02, .05, 1]], muz: .72 },
-  { n: 'レーザーガン', rate: 0.13, auto: true, speed: 260, spread: 0.004, pel: 1, laser: true, snd: [1800, 0.15, 0.0], c: 0x40e8ff, parts: [[.06, .09, .4, 0, .05, .15, 3], [.04, .04, .22, 0, .05, .42, 4], [.05, .12, .06, 0, -.04, .0, 1]], muz: .55 },
-  { n: 'プラズマキャノン', rate: 0.55, auto: false, speed: 80, spread: 0.01, pel: 1, plasma: true, snd: [260, 0.3, 0.0], c: 0xb050ff, parts: [[.1, .1, .5, 0, .06, .15, 3], [.14, .14, .12, 0, .06, .5, 4], [.05, .12, .06, 0, -.05, .0, 1]], muz: .62 },
+  { n: 'ピストル', en: 'Pistol', rate: 0.2, auto: false, speed: 160, spread: 0.004, pel: 1, snd: [900, 0.12, 0.5], c: 0xffe27a, parts: [[.05, .07, .26, 0, .05, .1, 0], [.05, .13, .06, 0, -.04, .0, 1], [.035, .035, .1, 0, .03, .27, 0]], muz: .33 },
+  { n: 'リボルバー', en: 'Revolver', rate: 0.42, auto: false, speed: 170, spread: 0.003, pel: 1, snd: [500, 0.2, 0.9], c: 0xffd070, parts: [[.045, .06, .3, 0, .06, .12, 2], [.06, .07, .08, 0, .05, .06, 1], [.05, .14, .06, 0, -.04, .0, 1], [.03, .03, .16, 0, .05, .36, 2]], muz: .46 },
+  { n: 'サブマシンガン', en: 'Submachine gun', rate: 0.055, auto: true, speed: 150, spread: 0.03, pel: 1, snd: [1400, 0.07, 0.35], c: 0xffe27a, parts: [[.06, .1, .34, 0, .05, .12, 0], [.04, .2, .05, 0, -.12, .1, 1], [.05, .12, .06, 0, -.04, -.02, 1], [.03, .03, .14, 0, .06, .35, 2]], muz: .44 },
+  { n: 'アサルトライフル', en: 'Assault rifle', rate: 0.09, auto: true, speed: 190, spread: 0.014, pel: 1, snd: [1000, 0.1, 0.55], c: 0xffd45a, parts: [[.06, .1, .55, 0, .05, .2, 0], [.05, .2, .06, 0, -.12, .18, 1], [.07, .13, .26, 0, .03, -.2, 1], [.03, .03, .3, 0, .07, .6, 2], [.04, .04, .12, 0, .13, .22, 2]], muz: .76 },
+  { n: 'ショットガン', en: 'Shotgun', rate: 0.75, auto: false, speed: 130, spread: 0.07, pel: 9, snd: [380, 0.28, 1.0], c: 0xffc060, parts: [[.06, .08, .75, 0, .05, .3, 1], [.07, .06, .3, 0, -.03, .38, 0], [.07, .12, .22, 0, .0, -.2, 1], [.04, .04, .1, 0, .04, .78, 2]], muz: .84 },
+  { n: 'スナイパー', en: 'Sniper rifle', rate: 1.1, auto: false, speed: 420, spread: 0.0005, pel: 1, snd: [300, 0.35, 1.0], c: 0xfff0b0, parts: [[.05, .08, 1.0, 0, .05, .35, 0], [.06, .12, .3, 0, .02, -.3, 1], [.05, .05, .3, 0, .13, .3, 2], [.025, .025, .28, 0, .07, 1.0, 2]], muz: 1.15 },
+  { n: 'ミニガン', en: 'Minigun', rate: 0.03, auto: true, speed: 170, spread: 0.05, pel: 1, snd: [1100, 0.06, 0.4], c: 0xffb040, parts: [[.1, .12, .3, 0, .05, .0, 1], [.025, .025, .6, .04, .09, .4, 2], [.025, .025, .6, -.04, .09, .4, 2], [.025, .025, .6, 0, .02, .4, 2], [.07, .07, .05, 0, .05, .7, 0]], muz: .72 },
+  { n: 'ロケットランチャー', en: 'Rocket launcher', rate: 1.3, auto: false, speed: 60, spread: 0, pel: 1, rocket: true, snd: [200, 0.4, 1.0], c: 0xff7a30, parts: [[.12, .12, .9, 0, .08, .15, 0], [.16, .16, .1, 0, .08, .62, 1], [.05, .1, .08, 0, -.02, .05, 1]], muz: .72 },
+  { n: 'レーザーガン', en: 'Laser gun', rate: 0.13, auto: true, speed: 260, spread: 0.004, pel: 1, laser: true, snd: [1800, 0.15, 0.0], c: 0x40e8ff, parts: [[.06, .09, .4, 0, .05, .15, 3], [.04, .04, .22, 0, .05, .42, 4], [.05, .12, .06, 0, -.04, .0, 1]], muz: .55 },
+  { n: 'プラズマキャノン', en: 'Plasma cannon', rate: 0.55, auto: false, speed: 80, spread: 0.01, pel: 1, plasma: true, snd: [260, 0.3, 0.0], c: 0xb050ff, parts: [[.1, .1, .5, 0, .06, .15, 3], [.14, .14, .12, 0, .06, .5, 4], [.05, .12, .06, 0, -.05, .0, 1]], muz: .62 },
 ];
 export const GCOL = [new THREE.MeshStandardMaterial({ color: 0x2a2d34, roughness: 0.45, metalness: 0.7 }), new THREE.MeshStandardMaterial({ color: 0x5a3b26, roughness: 0.8 }), new THREE.MeshStandardMaterial({ color: 0x8e949e, roughness: 0.3, metalness: 0.9 }), new THREE.MeshStandardMaterial({ color: 0x3a3f4d, roughness: 0.3, metalness: 0.6 }), new THREE.MeshBasicMaterial({ color: 0x9ff8ff })];
 GUNS.forEach((g) => {
@@ -1030,18 +1030,20 @@ export const flash = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new TH
 flash.visible = false; scene.add(flash);
 export let flashT = 0;
 export function setFlashT(v) { return (flashT = v); } // flashT is assigned from other files
+/** a gun's name in the current language (guns added by later files may carry only the Japanese name) */
+export const gunName = (g) => (g.en ? tr(g.n, g.en) : g.n);
 export function equip(k) {
   k = (k + GUNS.length) % GUNS.length;
   weapon.holder.remove(...weapon.holder.children);
   weapon.i = k; weapon.holder.add(GUNS[k].mesh); weapon.cd = 0.15;
   document.querySelectorAll('#weapons button').forEach((b, q) => b.classList.toggle('on', q === k));
-  const wc = $('wCur'); if (wc) { wc.textContent = `${k + 1}. ${GUNS[k].n}`; $('weapons').classList.remove('open'); }
-  if (state === 'play') toast(`${k < 10 ? (k + 1) % 10 : '★'}: ${GUNS[k].n}`);
+  const wc = $('wCur'); if (wc) { wc.textContent = `${k + 1}. ${gunName(GUNS[k])}`; $('weapons').classList.remove('open'); }
+  if (state === 'play') toast(`${k < 10 ? (k + 1) % 10 : '★'}: ${gunName(GUNS[k])}`);
 }
 function buildWeaponBar() {
   const el = $('weapons'); if (el.childElementCount) return;
   GUNS.forEach((g, k) => {
-    const b = document.createElement('button'); b.innerHTML = `<i>${k < 10 ? (k + 1) % 10 : '★'}</i>${g.n}`;
+    const b = document.createElement('button'); b.innerHTML = `<i>${k < 10 ? (k + 1) % 10 : '★'}</i>${gunName(g)}`;
     b.addEventListener('pointerdown', (e) => { e.stopPropagation(); equip(k); });
     el.appendChild(b);
   });
