@@ -24,10 +24,10 @@ const subs = [];
 /** fn(event, detail): 'wanted' | 'levelUp' | 'lost' | 'spotted' | 'cleared' | 'busted' */
 export function onWanted(fn) { subs.push(fn); }
 const TEXT = {
-  wanted: () => toast(tr('指名手配されました（心当たりは全部）', 'You are wanted (for all of it)')),
-  lost: () => toast(tr('見失われました：警察（概念）が捜索中…', 'They lost you: the police (conceptual) are searching…')),
-  spotted: () => toast(tr('見つかりました（目が合った）', 'Spotted (eye contact was made)')),
-  cleared: () => banner(tr('手配解除', 'WANTED LEVEL CLEARED'), tr('警察（概念）は別の概念を追いはじめました', 'The police (conceptual) are chasing a different concept now')),
+  wanted: () => toast(tr('手配されました！ 警察から逃げよう', 'You are wanted! Get away from the police')),
+  lost: () => toast(tr('警察があなたを見失いました。捜索中…', 'The police lost sight of you. They are searching…')),
+  spotted: () => toast(tr('見つかりました！', 'Spotted!')),
+  cleared: () => { world.escapes = (world.escapes || 0) + 1; banner(tr('手配解除', 'WANTED LEVEL CLEARED'), tr('逃げきりました', 'You got away')); },
 };
 function emit(list, detail) { for (const e of list) { if (TEXT[e]) TEXT[e](); for (const f of subs) f(e, detail); } }
 
@@ -60,7 +60,7 @@ export function stepWanted(dt) {
   emit(wanted.update(dt, seen));
   world.heat = known = wanted.heat;
   const w = wanted.level;
-  $('wanted').textContent = !w ? '' : tr('指名手配 ', 'WANTED ') + '★'.repeat(w) + '☆'.repeat(5 - w) + (wanted.phase === 'search' ? tr(`（捜索中 ${Math.ceil(wanted.searchLeft)}）`, ` (searching ${Math.ceil(wanted.searchLeft)})`) : '');
+  $('wanted').textContent = !w ? '' : tr('手配度 ', 'WANTED ') + '★'.repeat(w) + '☆'.repeat(5 - w) + (wanted.phase === 'search' ? tr(`（捜索中 ${Math.ceil(wanted.searchLeft)}）`, ` (searching ${Math.ceil(wanted.searchLeft)})`) : '');
   $('wanted').classList.toggle('search', wanted.phase === 'search');
 }
 /** Where officers should go: the player while chasing, the last place they saw the player while searching, nowhere otherwise. */
@@ -74,7 +74,7 @@ export function bustPlayer() {
   const level = wanted.level, paid = fine(game.prog, wanted.bust());
   world.heat = known = 0; world.arrests = (world.arrests || 0) + 1;
   player.pos.set(POLICE.at.x, CURB, POLICE.at.z); player.vel.set(0, 0, 0); player.vy = 0; player.onGround = true; player.roof = null; player.climb = null;
-  banner(tr('逮捕されました', 'BUSTED'), tr(`罰金 ¥${paid.toLocaleString('ja-JP')} → 釈放されました（0.2秒）`, `Fined ¥${paid.toLocaleString('en-US')} → released (0.2 s)`));
+  banner(tr('逮捕されました', 'BUSTED'), tr(`罰金 ¥${paid.toLocaleString('ja-JP')} を払って釈放されました`, `You paid a ¥${paid.toLocaleString('en-US')} fine and were released`));
   emit(['busted'], { level, paid });
 }
 /** A place the police do not look (a safehouse): searching ends at once; a chase in full view does not. */

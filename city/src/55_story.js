@@ -5,7 +5,7 @@
 // =====================================================================
 import './54_rides.js'; // load order: the previous file first
 import * as THREE from 'three';
-import { $, chime, miniMarks, player, scene, starGot, state, toast } from './main.js';
+import { $, GUNS, chime, equip, gunName, isTouch, miniMarks, player, scene, starGot, state, toast, weapon } from './main.js';
 import { world } from './10_destroy.js';
 import { drive, setToggleCar, toggleCar } from './11_cars.js';
 import { banner } from './13_chaos.js';
@@ -16,7 +16,8 @@ import { onFrame } from './50_gfx.js';
 import { onWanted, wanted } from './53_wanted.js';
 import { ride, vehicleKind } from './54_rides.js';
 import { MissionBook } from './missions/engine.ts';
-import { MISSIONS } from './missions/data.ts';
+import { MISSIONS, WEAPON_IDS, weaponChapter } from './missions/data.ts';
+import { showEnding } from './ui/ending.ts';
 import { earn } from './game/progress.ts';
 import { game, onProgress } from './game/state.ts';
 import { lang, onLang, tr } from './i18n/i18n.ts';
@@ -77,11 +78,12 @@ function findSpot() {
 #phone .sub,#placeUI .sub{font-size:12.5px;color:#d9c9ff;margin-bottom:8px}
 #phone button,#placeUI button{display:flex;justify-content:space-between;gap:10px;width:100%;margin:4px 0;padding:8px 12px;border-radius:10px;border:1px solid #5b4a8a;background:#2a2048;color:#fff;font:inherit;font-size:13.5px;font-weight:700;text-align:left;cursor:pointer}
 #phone button:focus,#placeUI button:focus{outline:3px solid #ffe14a}#phone button[disabled],#placeUI button[disabled]{opacity:.45;cursor:default}
-#phone button span:last-child,#placeUI button span:last-child{color:#9dff8a;white-space:nowrap}#phone button.done span:first-child::before{content:'✓ ';color:#9dff8a}
+#phone button span:last-child,#placeUI button span:last-child{color:#9dff8a;white-space:nowrap}#weapons button.locked{opacity:.35}#phone button.done span:first-child::before{content:'✓ ';color:#9dff8a}
 @media (max-width:760px){#story{top:56px;font-size:12px}#talk{bottom:190px}#prompt{bottom:230px;font-size:13px}}`;
   document.head.appendChild(st);
   $('stars').insertAdjacentHTML('afterend', ' <span id="money"></span>');
   for (const id of ['story', 'talk', 'prompt']) { const e = document.createElement('div'); e.id = id; $('hud').appendChild(e); }
+  $('talk').style.pointerEvents = 'auto'; $('talk').addEventListener('pointerdown', (e) => { e.stopPropagation(); skipReq = true; }); // a tap (or click) on the line moves the conversation on
 }
 // one menu at a time; the game waits while it is open
 export const ui = { open: null };
@@ -121,37 +123,40 @@ function view() {
   return { x: player.pos.x, y: player.pos.y, z: player.pos.z, vehicle: tank.ride ? 'tank' : heli.ride ? 'heli' : vehicleKind(),
     counters: { buildings: world.destroyed || 0, cars: world.carBoom || 0, signs: world.signHit || 0, enemies: world.enemyKill || 0, bosses: world.bossKill || 0 }, wantedLevel: wanted.level, wantedPhase: wanted.phase, kmh, skip: skipReq };
 }
+/** how fast the player is really moving, whatever they ride (from the distance covered each frame) */
+export const speedKmh = () => kmh;
 export function startMission(id) {
-  if (tank.ride || heli.ride) { toast(tr('その乗り物では受けられない（上の者が酔う）', 'Not in that vehicle (the One Above gets seasick)')); return false; }
+  if (tank.ride || heli.ride) { toast(tr('この乗り物に乗ったままでは受けられません', 'You cannot take a job from this vehicle')); return false; }
   if (!book.start(id)) return false;
   const d = book.run.def; banner(L(d.title), L(d.brief)); chime(); line = null; return true;
 }
 export function abortMission(reason) {
   if (!book.run) return; const d = book.run.def; book.abort(); line = null; clearEnemies(MISSION_TAG);
-  banner(tr('ミッション失敗', 'MISSION FAILED'), `${L(d.title)}：${reason || tr('やめた', 'Abandoned')}`);
+  banner(tr('ミッション失敗', 'MISSION FAILED'), L(d.title) + tr('：', ': ') + (reason || tr('中止しました', 'Abandoned')));
 }
-onWanted((e) => { if (e === 'busted' && book.run) abortMission(tr('逮捕された', 'Busted')); });
-onEnemy((e) => { if (e === 'down' && book.run) abortMission(tr('たおれた', 'Knocked out')); });
+onWanted((e) => { if (e === 'busted' && book.run) abortMission(tr('逮捕されました', 'Busted')); });
+onEnemy((e) => { if (e === 'down' && book.run) abortMission(tr('たおされました', 'Knocked out')); });
 /** enemies a mission step asked for carry this tag, so they can be taken away when the mission ends */
 const MISSION_TAG = 'mission';
 // the givers: one spot for every mission; which ones are live is decided when asked
 for (const d of MISSIONS) {
   spots.push({ x: d.giver.x, z: d.giver.z, r: 5, veh: true, mission: d,
     when: () => !book.run && (d.kind === 'story' ? book.nextStory() === d : book.available().includes(d)),
-    label: () => `${L(d.title)}（${tr('報酬', 'reward')} ${yen(book.isDone(d.id) ? d.reward * 0.3 : d.reward)}）`, act: () => startMission(d.id) });
+    label: () => { const pay = yen(book.isDone(d.id) ? d.reward * 0.3 : d.reward); return tr(`${L(d.title)}（報酬 ${pay}）`, `${L(d.title)} (reward ${pay})`); }, act: () => startMission(d.id) });
 }
 const giverMarks = MISSIONS.map(() => { const m = { x: 0, z: 0, c: '#fff', on: false, near: true }; miniMarks.push(m); return m; });
 const targetMarks = Array.from({ length: 8 }, () => { const m = { x: 0, z: 0, c: '#ffe14a', on: false }; miniMarks.push(m); return m; });
 /** where the player should go next: the mission's targets, or nothing */
 export function missionTargets() { const o = book.run && book.run.objective(); return o ? o.targets : []; }
 function handle(ev) {
+  const done = book.run ? null : lastRun; // the mission that just ended, if one did
   for (const e of ev) {
     if (e.type === 'line') line = L(e.text);
     else if (e.type === 'step') { line = null; chime(); }
     else if (e.type === 'spawn') spawnGroup({ x: e.group.at.x, z: e.group.at.z, drones: e.group.drones || 0, walkers: e.group.walkers || 0, boss: e.group.boss, tag: MISSION_TAG, aggro: true });
-    else if (e.type === 'point') { chime(); toast(e.left ? tr(`あと ${e.left}`, `${e.left} to go`) : tr('ぜんぶ通った', 'All of them')); }
-    else if (e.type === 'done') { line = null; chime(); clearEnemies(MISSION_TAG); banner(tr('ミッション達成', 'MISSION COMPLETE'), `+${yen(e.reward)}` + (e.time > 0 ? `　${fmt(e.time)}${e.best ? tr('（自己ベスト）', ' (personal best)') : ''}` : '') + (e.first ? '' : tr('（2回目以降は3割）', ' (30% on replays)'))); window.dispatchEvent(new CustomEvent('gc-autosave')); }
-    else if (e.type === 'failed') { line = null; clearEnemies(MISSION_TAG); banner(tr('ミッション失敗', 'MISSION FAILED'), e.reason === 'time' ? tr('時間切れ（時間は概念ではなかった）', 'Out of time (time was not a concept after all)') : tr('やめた', 'Abandoned')); }
+    else if (e.type === 'point') { chime(); toast(e.left ? tr(`あと ${e.left}`, `${e.left} to go`) : tr('すべてクリア！', 'All done!')); }
+    else if (e.type === 'done') { line = null; chime(); clearEnemies(MISSION_TAG); banner(tr('ミッション達成', 'MISSION COMPLETE'), `+${yen(e.reward)}` + (e.time > 0 ? `　${fmt(e.time)}${e.best ? tr('（自己ベスト）', ' (personal best)') : ''}` : '') + (e.first ? '' : tr('（2回目以降は30%）', ' (30% on replays)'))); if (e.first) reward(done); window.dispatchEvent(new CustomEvent('gc-autosave')); }
+    else if (e.type === 'failed') { line = null; clearEnemies(MISSION_TAG); banner(tr('ミッション失敗', 'MISSION FAILED'), e.reason === 'time' ? tr('時間切れ', 'Out of time') : tr('中止しました', 'Abandoned')); }
   }
 }
 function hud(t) {
@@ -162,25 +167,26 @@ function hud(t) {
     story.style.display = 'block';
     story.innerHTML = '';
     const b = document.createElement('b'); b.textContent = L(run.def.title); story.appendChild(b);
-    if (o) {
+    if (o && run.def.steps[run.step].type !== 'say') { // (a line of dialogue is in the talk box already)
       story.appendChild(document.createTextNode(L(o.text) + (o.progress ? `　${o.progress[0]} / ${o.progress[1]}` : c ? `　${c[0]} / ${c[1]}` : '')));
       if (o.timeLeft !== undefined) { const i = document.createElement('i'); i.textContent = `　${tr('残り', 'left')} ${fmt(Math.max(0, o.timeLeft))}`; if (o.timeLeft < 20) i.className = 'late'; story.appendChild(i); }
     }
   } else story.style.display = 'none';
   talk.style.display = line ? 'block' : 'none';
-  if (line) { talk.textContent = line; const s = document.createElement('small'); s.textContent = tr('E / Enter：次へ', 'E / Enter: next'); talk.appendChild(s); }
+  if (line) { talk.textContent = line; const s = document.createElement('small'); s.textContent = isTouch ? tr('タップ：次へ', 'Tap: next') : tr('E / Enter：次へ', 'E / Enter: next'); talk.appendChild(s); }
   prompt.cur = line || ui.open ? null : findSpot();
   pr.style.display = prompt.cur ? 'block' : 'none';
-  if (prompt.cur) pr.textContent = `E：${prompt.cur.label()}`;
+  if (prompt.cur) pr.textContent = (isTouch ? '' : tr('E：', 'E: ')) + prompt.cur.label();
 }
-let hudT = 0;
+let hudT = 0, lastRun = null, lastGun = 0, lockSig = ''; // (the last three belong to the weapon locks further down)
 onFrame((dt) => {
   const t = performance.now() / 1000;
   if (state !== 'play') { $('story').style.display = $('talk').style.display = $('prompt').style.display = 'none'; closeMenu(); return; }
   if (dt > 0) { const sp = Math.hypot(player.pos.x - lastX, player.pos.z - lastZ) / dt * 3.6; kmh += ((sp < 400 ? sp : kmh) - kmh) * Math.min(1, dt * 6); } // a teleport is not a speed
   lastX = player.pos.x; lastZ = player.pos.z;
   if (starGot > stars0) earn(game.prog, (starGot - stars0) * 200); stars0 = starGot; // a star is worth a little money too
-  if (book.run) handle(book.update(dt, view()));
+  if (book.run) { lastRun = book.run.def; handle(book.update(dt, view())); }
+  weaponLocks();
   skipReq = false;
   // beacons and minimap marks: the givers that are live, then the current targets
   const run = book.run, next = run ? null : book.nextStory(), avail = run ? [] : book.available(), pulse = 0.85 + Math.sin(t * 3) * 0.15;
@@ -195,22 +201,52 @@ onFrame((dt) => {
   tg.forEach((p, k) => beacon(p.x, Math.abs(p.x) > 933 || Math.abs(p.z) > 933 ? -1.6 : 0, p.z, (k === 0 ? rad : rad * 0.6) * (k === 0 ? pulse : 1), k === 0 ? 70 : 18, k === 0 ? 0xffe14a : 0xb89a2a));
   hudT -= dt; if (hudT <= 0) { hudT = 0.1; hud(t); }
 });
-onLang(() => { hudT = 0; });
+onLang(() => { hudT = 0; lockSig = ''; });
+
+// ---------- weapons are earned: each story chapter's client hands some over (src/missions/data.ts) ----------
+GUNS.forEach((g, k) => { if (k < WEAPON_IDS.length && !g.id) g.id = WEAPON_IDS[k]; }); // later files give their own guns an id (or none: always available)
+const chapterOf = (g) => (g.id ? weaponChapter(g.id) : undefined);
+export const gunLocked = (g) => { const m = chapterOf(g); return !!m && !book.isDone(m); };
+function weaponLocks() {
+  const n = GUNS.length;
+  if (gunLocked(GUNS[weapon.i])) { // the player switched to a gun they do not have yet
+    const want = GUNS[weapon.i], step = weapon.i === (lastGun + 1) % n ? 1 : weapon.i === (lastGun + n - 1) % n ? -1 : 0;
+    let k = step ? weapon.i : lastGun; // next / previous skips over the locked ones; picking one directly keeps the gun in hand
+    for (let q = 0; step && q < n && gunLocked(GUNS[k]); q++) k = (k + step + n) % n;
+    if (gunLocked(GUNS[k])) k = 0;
+    equip(k);
+    if (!step) { const n = MISSIONS.findIndex((m) => m.id === chapterOf(want)) + 1; toast(tr(`${gunName(want)}：ストーリー第${n}話でもらえます`, `${gunName(want)}: a reward of story chapter ${n}`)); }
+  }
+  lastGun = weapon.i;
+  const sig = GUNS.map((g) => (gunLocked(g) ? 0 : 1)).join('') + GUNS.length; if (sig === lockSig) return; lockSig = sig;
+  document.querySelectorAll('#weapons button').forEach((b, k) => { // the weapon bar: locked ones are dimmed; names follow the language
+    const g = GUNS[k]; if (!g) return; b.classList.toggle('locked', gunLocked(g));
+    b.textContent = ''; const i = document.createElement('i'); i.textContent = k < 10 ? String((k + 1) % 10) : '★'; b.append(i, gunName(g));
+  });
+  const wc = $('wCur'); if (wc && $('weapons').childElementCount) wc.textContent = `${weapon.i + 1}. ${gunName(GUNS[weapon.i])}`;
+}
+/** what finishing a mission for the first time hands over, besides the money: weapons, and after the last chapter the ending */
+function reward(def) {
+  if (!def) return;
+  const got = GUNS.filter((g) => chapterOf(g) === def.id);
+  if (got.length) setTimeout(() => { if (state === 'play') { banner(tr('新しい武器', 'NEW WEAPON'), got.map(gunName).join('　')); chime(); } }, 3600);
+  if (def.id === MISSIONS.filter((m) => m.kind === 'story').pop().id && !game.prog.ending) { game.prog.ending = true; setTimeout(() => { if (state === 'play') showEnding(); }, 3600); }
+}
 
 // ---------- the phone: every mission, what it pays, the best time ----------
 export function openPhone() {
   const [dn, all] = book.count();
-  openMenu('phone', tr('ケータイ（圏外でも鳴る）', 'Phone (rings without signal)'), `${tr('所持金', 'Money')} ${yen(game.prog.money)}　${tr('達成', 'Done')} ${dn} / ${all}`, () => {
+  openMenu('phone', tr('スマホ：ミッション一覧', 'Phone: missions'), `${tr('所持金', 'Money')} ${yen(game.prog.money)}　${tr('達成', 'Done')} ${dn} / ${all}`, () => {
     const out = [];
-    if (book.run) out.push({ id: 'abort', label: tr(`「${L(book.run.def.title)}」をやめる`, `Abandon "${L(book.run.def.title)}"`), right: '✕', act: () => { abortMission(); return true; } });
+    if (book.run) out.push({ id: 'abort', label: tr(`「${L(book.run.def.title)}」を中止する`, `Abandon "${L(book.run.def.title)}"`), right: '✕', act: () => { abortMission(); return true; } });
     for (const kind of ['story', 'race', 'delivery', 'collect', 'time']) {
       const [a, b] = book.count(kind); out.push(`${tr(KIND[kind][1], KIND[kind][2])}　${a} / ${b}`);
       for (const d of MISSIONS) {
         if (d.kind !== kind) continue;
         const rec = game.prog.missions[d.id], open = book.available().includes(d) && (kind !== 'story' || book.isDone(d.id) || book.nextStory() === d);
-        out.push({ id: d.id, done: book.isDone(d.id), disabled: !open, label: open ? L(d.title) : tr('？？？（前の話を終えると出る）', '??? (finish the one before)'),
+        out.push({ id: d.id, done: book.isDone(d.id), disabled: !open, label: open ? L(d.title) : tr('？？？（前の話をクリアすると出ます）', '??? (finish the chapter before)'),
           right: (rec && rec.best !== undefined ? fmt(rec.best) + '　' : '') + yen(d.reward),
-          act: () => { setDest(d.giver.x, d.giver.z); toast(tr('地図に目的地を入れた', 'Destination set on the map')); return true; } });
+          act: () => { setDest(d.giver.x, d.giver.z); toast(tr('マップに目的地をセットしました', 'Destination set on the map')); return true; } });
       }
     }
     return out;

@@ -27,9 +27,9 @@ export const ACTIONS: readonly ActionDef[] = [
   { id: 'camL', key: 'KeyQ', pad: -1, label: ['視点を左へ', 'Look left'] },
   { id: 'camR', key: 'KeyC', pad: -1, label: ['視点を右へ', 'Look right'] },
   { id: 'map', key: 'KeyM', pad: 8, label: ['マップ', 'Map'] },
-  { id: 'phone', key: 'KeyN', pad: 12, label: ['ミッション一覧', 'Mission list'] },
+  { id: 'phone', key: 'KeyN', pad: 12, label: ['スマホ（ミッション一覧）', 'Phone (missions)'] },
   { id: 'ach', key: 'KeyB', pad: 14, label: ['実績', 'Achievements'] },
-  { id: 'shop', key: 'KeyU', pad: 15, label: ['強化（電波ショップ）', 'Upgrades'] },
+  { id: 'shop', key: 'KeyU', pad: 15, label: ['アップグレード', 'Upgrades'] },
   { id: 'pause', key: 'Escape', pad: 9, label: ['メニュー', 'Menu'] },
 ];
 const BY_ID = new Map(ACTIONS.map((a) => [a.id, a]));

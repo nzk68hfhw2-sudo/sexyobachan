@@ -79,7 +79,7 @@ export function leaveRide() {
   else {
     const pier = nearestPier(v.x, v.z), shore = nearestShore(v.x, v.z);
     if (pier.d < 9) player.pos.set(pier.x, PIER_TOP, pier.z); else if (shore.d < 9) player.pos.set(shore.x, CURB, shore.z);
-    else { player.pos.set(v.x + Math.cos(v.yaw) * 2.6, SEA_Y, v.z - Math.sin(v.yaw) * 2.6); toast(tr('海に降りた（泳げる）（たぶん）', 'Got off into the sea (you can swim) (probably)')); }
+    else { player.pos.set(v.x + Math.cos(v.yaw) * 2.6, SEA_Y, v.z - Math.sin(v.yaw) * 2.6); toast(tr('海に降りました（泳げます）', 'You are in the water (you can swim)')); }
     player.vy = 0;
   }
   player.vel.set(0, 0, 0); player.onGround = false;
@@ -91,7 +91,7 @@ setToggleCar(function () {
     const r = nearestRide(5), c = nearestCar(6);
     if (r && (!c || r.d <= Math.hypot(c.x - player.pos.x, c.z - player.pos.z))) {
       ride.v = r.v; r.v.v = 0; r.v.dir = r.v.yaw; player.enterT = 0.45; whoosh();
-      toast(r.v.kind === 'bike' ? tr('乗った（立ち乗り）（校則違反）', 'On the bike (standing) (against school rules)') : tr('乗った（船長になった）', 'Aboard (you are the captain now)'));
+      toast(r.v.kind === 'bike' ? tr('バイクに乗りました', 'On the bike') : tr('ボートに乗りました', 'Aboard the boat'));
       return;
     }
   }
@@ -127,7 +127,7 @@ export function driveRide(dt, ix, iz, dash) {
       v.x = q.x; v.z = q.z;
       if (sp > 16) { // too fast: the bike stops, the rider does not
         if (hr) damage(hr, sp); ride.v = null; v.v = 0; v.lean = 0; player.pos.set(v.x - sx * 1.2, v.y + 0.4, v.z - sz * 1.2); player.vel.set(-sx * 5 + rr2(-3, 3), 0, -sz * 5 + rr2(-3, 3)); player.vy = 10 + sp * 0.12; player.onGround = false;
-        setShake(0.5); addChaos(80, tr('バイクは止まった。本人は止まらなかった', 'The bike stopped. The rider did not')); setJumpReq(false); return;
+        setShake(0.5); addChaos(80, tr('バイクでクラッシュ！', 'Bike crash!')); setJumpReq(false); return;
       }
       v.v *= -0.3;
     }

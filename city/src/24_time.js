@@ -1,21 +1,22 @@
 // =====================================================================
-// TIME OF DAY — evening → night → morning → noon, round and round
+// TIME OF DAY — evening → night → morning → noon, each announced as it starts
 // =====================================================================
 import './21_ach.js'; // load order: the previous file first
 import * as THREE from 'three';
 import { $, MATS, SUN_DIR, V3, renderer, scene, state, sun, toast } from './main.js';
-import { pickNow, world } from './10_destroy.js';
+import { world } from './10_destroy.js';
 import { ACH } from './21_ach.js';
+import { onLang, pick, tr } from './i18n/i18n.ts';
 world.nights = 0;
 const TOD = [
-  { n: '夕方', top: 0x1b2150, mid: 0x7a5a9a, bot: 0xf0a07e, hemi: 1.7, sun: 2.6, sc: 0xffb98a, exp: 1.25, emi: 1.15, sd: [-0.7, 0.12, -0.7], ld: [-0.7, 0.42, -0.58],
-    say: ['【時報】夕方です。帰れません', '空が照れています（夕焼け）', '夕焼けは昨日の使い回しです'] },
-  { n: '夜', top: 0x01020a, mid: 0x0b1030, bot: 0x242c60, hemi: 0.85, sun: 0.55, sc: 0x8fa8ff, exp: 1.2, emi: 1.7, sd: [0, -1, 0], ld: [0.35, 0.75, 0.3],
-    say: ['【時報】夜になりました（予告なし）。深夜手当でカオス度1.5倍', '太陽が早退しました。夜間はカオス度1.5倍', '空の電気を消しました（節電）。深夜手当つきます'] },
-  { n: '朝', top: 0x3f78d8, mid: 0xffb9a8, bot: 0xffe6b0, hemi: 1.9, sun: 2.4, sc: 0xffd9b0, exp: 1.2, emi: 0.7, sd: [0.7, 0.12, 0.7], ld: [0.7, 0.4, 0.58],
-    say: ['【時報】朝です。昨日の続きです', '太陽が出勤しました（遅刻）', '朝が来ました。頼んでないのに'] },
-  { n: '昼', top: 0x1f74ff, mid: 0x7fc0ff, bot: 0xd6ecff, hemi: 2.3, sun: 3.2, sc: 0xffffff, exp: 1.1, emi: 0.35, sd: [-0.4, 0.85, -0.3], ld: [-0.4, 0.85, -0.3],
-    say: ['【時報】昼です。影が短い。命も短い', '太陽が本気を出しています', '昼になりました。夜だった人は起きてください'] },
+  { n: ['夕方', 'Evening'], top: 0x1b2150, mid: 0x7a5a9a, bot: 0xf0a07e, hemi: 1.7, sun: 2.6, sc: 0xffb98a, exp: 1.25, emi: 1.15, sd: [-0.7, 0.12, -0.7], ld: [-0.7, 0.42, -0.58],
+    say: ['夕方になりました', 'Evening has come'] },
+  { n: ['夜', 'Night'], top: 0x01020a, mid: 0x0b1030, bot: 0x242c60, hemi: 0.85, sun: 0.55, sc: 0x8fa8ff, exp: 1.2, emi: 1.7, sd: [0, -1, 0], ld: [0.35, 0.75, 0.3],
+    say: ['夜になりました。夜のあいだはスコア1.5倍！', 'Night has fallen. Score ×1.5 until morning!'] },
+  { n: ['朝', 'Morning'], top: 0x3f78d8, mid: 0xffb9a8, bot: 0xffe6b0, hemi: 1.9, sun: 2.4, sc: 0xffd9b0, exp: 1.2, emi: 0.7, sd: [0.7, 0.12, 0.7], ld: [0.7, 0.4, 0.58],
+    say: ['朝になりました', 'Morning has come'] },
+  { n: ['昼', 'Day'], top: 0x1f74ff, mid: 0x7fc0ff, bot: 0xd6ecff, hemi: 2.3, sun: 3.2, sc: 0xffffff, exp: 1.1, emi: 0.35, sd: [-0.4, 0.85, -0.3], ld: [-0.4, 0.85, -0.3],
+    say: ['昼になりました', 'It is daytime'] },
 ];
 export const tod = { cur: 0, t: 75, emi: 1.15, hemi: scene.children.find((o) => o.isHemisphereLight) };
 // the weather (51_sky.js) leans on the time of day through these: light ×, how overcast the sky is (0..1), fog density, HUD label
@@ -33,7 +34,7 @@ function applyTod(a) {
   renderer.toneMappingExposure += (c.exp - renderer.toneMappingExposure) * a;
   tod.emi += (c.emi - tod.emi) * a; for (const k in MATS) MATS[k].emissiveIntensity = tod.emi;
 }
-export function todHud() { $('hudTod').textContent = TOD[tod.cur].n + (wx.label ? '・' + wx.label : '') + (tod.cur === 1 ? '（×1.5）' : ''); }
+export function todHud() { $('hudTod').textContent = pick(TOD[tod.cur].n) + (wx.label ? '・' + wx.label : '') + (tod.cur === 1 ? tr('（スコア×1.5）', ' (score ×1.5)') : ''); }
 export function setTod(k, snap) {
   tod.cur = k; tod.t = 70 + Math.random() * 45; if (k === 1) world.nights++;
   todHud();
@@ -44,9 +45,10 @@ export function updateTod(dt) {
     tod.t -= dt;
     if (tod.t <= 0) {
       const k = (tod.cur + 1) % TOD.length;
-      setTod(k); toast(pickNow(TOD[k].say));
+      setTod(k); toast(pick(TOD[k].say));
     }
   }
   applyTod(1 - Math.exp(-dt * 0.6));
 }
-ACH.push(['dn', '徹夜（3回）', '夜を3回むかえる', () => world.nights >= 3]);
+ACH.push(['dn', ['夜ふかし', 'Night owl'], ['夜を3回むかえる', 'See three nights fall'], () => world.nights >= 3]);
+onLang(todHud);

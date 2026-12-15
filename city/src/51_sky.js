@@ -11,11 +11,11 @@ import { tr } from './i18n/i18n.ts';
 
 const KIND = {
   clear: { sunK: 1, hemiK: 1, grey: 0, fog: 0.00085, rain: 0, label: () => '',
-    say: () => [tr('【天気】晴れました。雨は早退しました', '[Weather] Clear. The rain left work early'), tr('晴れです。空が通常営業に戻りました', 'Clear skies. The sky is back to normal business hours'), tr('【天気】晴れ。さっきまでのは気のせいです', '[Weather] Clear. What you saw before was your imagination')] },
+    say: () => [tr('天気：晴れてきました', 'Weather: the sky has cleared')] },
   rain: { sunK: 0.42, hemiK: 0.8, grey: 0.85, fog: 0.0017, rain: 1, label: () => tr('雨', 'Rain'),
-    say: () => [tr('【天気】雨です。空が泣いています（理由は非公開）', '[Weather] Rain. The sky is crying (reason withheld)'), tr('雨が降ってきました。傘は概念で配布済みです', 'It is raining. Umbrellas were handed out as a concept'), tr('【天気】雨。路面がやる気を出して光ります', '[Weather] Rain. The road got motivated and started to shine')] },
+    say: () => [tr('天気：雨が降ってきました', 'Weather: it has started to rain')] },
   fog: { sunK: 0.55, hemiK: 0.9, grey: 0.75, fog: 0.0052, rain: 0, label: () => tr('霧', 'Fog'),
-    say: () => [tr('【天気】霧です。街の解像度を下げました', '[Weather] Fog. The city lowered its resolution'), tr('霧が出ました。遠くのことは忘れてください', 'Fog rolled in. Please forget about faraway things'), tr('【天気】霧。見えないものは無いものとします', '[Weather] Fog. Anything you cannot see does not exist')] },
+    say: () => [tr('天気：霧が出てきました。遠くが見えにくくなります', 'Weather: fog is rolling in. It is hard to see far')] },
 };
 export const weather = { cur: 'clear', t: 95, rain: 0, wet: 0 }; // rain: how hard it falls now (0..1); wet: how wet the ground is (dries slowly)
 export function setWeather(k, snap) {

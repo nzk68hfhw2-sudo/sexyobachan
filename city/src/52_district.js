@@ -67,7 +67,7 @@ for (const m of lampMat) m.color.setScalar(1.8); // brighter than white: glows w
 // ---------------------------------------------------------------- stop lines and words painted on the road
 {
   const lines = new Acc(), words = new Acc(), white = col(0xe6e2d6), y = 0.028;
-  const WORDS = ['とまれ', 'とまるな', 'かえれ', 'ねむい'];
+  const WORDS = ['とまれ', '徐行', 'とまれ', 'バス'];
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 1024; const g = cv.getContext('2d');
   g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
   WORDS.forEach((w, k) => { g.font = `900 ${w.length > 3 ? 58 : 74}px sans-serif`; g.save(); g.translate(128, k * 256 + 128); g.scale(1, 2.6); g.fillText(w, 0, 0); g.restore(); }); // stretched along the road, as painted words are
@@ -101,14 +101,14 @@ for (const m of lampMat) m.color.setScalar(1.8); // brighter than white: glows w
   g.textAlign = 'center'; g.textBaseline = 'middle';
   const cell = (k, fn) => { g.save(); g.translate((k % 4) * 256 + 128, Math.floor(k / 4) * 256 + 128); fn(); g.restore(); };
   const txt = (s, y, px, c = '#111') => { g.fillStyle = c; g.font = `900 ${px}px sans-serif`; g.fillText(s, 0, y); };
-  cell(0, () => { g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, 118, 0, 7); g.fill(); g.strokeStyle = '#d32'; g.lineWidth = 26; g.beginPath(); g.arc(0, 0, 100, 0, 7); g.stroke(); txt('40', -14, 96, '#124'); txt('（概念）', 62, 30, '#124'); });
-  cell(1, () => { g.fillStyle = '#1560c0'; g.beginPath(); g.arc(0, 0, 118, 0, 7); g.fill(); txt('↑', -10, 150, '#fff'); txt('たぶん', 80, 34, '#fff'); });
-  cell(2, () => { g.rotate(Math.PI / 4); g.fillStyle = '#f5c400'; g.fillRect(-88, -88, 176, 176); g.strokeStyle = '#111'; g.lineWidth = 8; g.strokeRect(-78, -78, 156, 156); g.rotate(-Math.PI / 4); txt('！', -4, 120); txt('何かある', 76, 26); });
-  cell(3, () => { g.fillStyle = '#d32'; g.beginPath(); g.moveTo(-118, -100); g.lineTo(118, -100); g.lineTo(0, 110); g.closePath(); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 8; g.stroke(); txt('止まるな', -40, 46, '#fff'); });
-  cell(4, () => { g.fillStyle = '#1560c0'; g.fillRect(-110, -110, 220, 220); txt('P', -22, 150, '#fff'); txt('気持ちだけ', 78, 34, '#fff'); });
-  cell(5, () => { g.fillStyle = '#0a7a48'; g.fillRect(-124, -70, 248, 140); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(-116, -62, 232, 124); txt('← 現実', -26, 44, '#fff'); txt('虚無 →', 30, 44, '#fff'); });
-  cell(6, () => { g.rotate(Math.PI / 4); g.fillStyle = '#f5c400'; g.fillRect(-88, -88, 176, 176); g.strokeStyle = '#111'; g.lineWidth = 8; g.strokeRect(-78, -78, 156, 156); g.rotate(-Math.PI / 4); g.fillStyle = '#111'; g.fillRect(-30, -10, 60, 12); g.fillRect(-30, -60, 12, 60); g.fillRect(-30, 0, 10, 44); g.fillRect(20, 0, 10, 44); txt('イス注意', 82, 26); });
-  cell(7, () => { g.fillStyle = '#fff'; g.fillRect(-120, -84, 240, 168); g.strokeStyle = '#111'; g.lineWidth = 6; g.strokeRect(-112, -76, 224, 152); txt('この先', -34, 46); txt('ソーセージ', 26, 40, '#b3261e'); });
+  cell(0, () => { g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, 118, 0, 7); g.fill(); g.strokeStyle = '#d32'; g.lineWidth = 26; g.beginPath(); g.arc(0, 0, 100, 0, 7); g.stroke(); txt('40', -14, 96, '#124'); txt('km/h', 62, 30, '#124'); });
+  cell(1, () => { g.fillStyle = '#1560c0'; g.beginPath(); g.arc(0, 0, 118, 0, 7); g.fill(); txt('↑', -10, 150, '#fff'); txt('直進', 80, 34, '#fff'); });
+  cell(2, () => { g.rotate(Math.PI / 4); g.fillStyle = '#f5c400'; g.fillRect(-88, -88, 176, 176); g.strokeStyle = '#111'; g.lineWidth = 8; g.strokeRect(-78, -78, 156, 156); g.rotate(-Math.PI / 4); txt('！', -4, 120); txt('注意', 76, 26); });
+  cell(3, () => { g.fillStyle = '#d32'; g.beginPath(); g.moveTo(-118, -100); g.lineTo(118, -100); g.lineTo(0, 110); g.closePath(); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 8; g.stroke(); txt('止まれ', -40, 52, '#fff'); });
+  cell(4, () => { g.fillStyle = '#1560c0'; g.fillRect(-110, -110, 220, 220); txt('P', -22, 150, '#fff'); txt('駐車場', 78, 34, '#fff'); });
+  cell(5, () => { g.fillStyle = '#0a7a48'; g.fillRect(-124, -70, 248, 140); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(-116, -62, 232, 124); txt('← 港', -26, 44, '#fff'); txt('駅 →', 30, 44, '#fff'); });
+  cell(6, () => { g.rotate(Math.PI / 4); g.fillStyle = '#f5c400'; g.fillRect(-88, -88, 176, 176); g.strokeStyle = '#111'; g.lineWidth = 8; g.strokeRect(-78, -78, 156, 156); g.rotate(-Math.PI / 4); g.fillStyle = '#111'; g.fillRect(-56, 8, 112, 10); g.beginPath(); g.arc(0, 8, 30, Math.PI, 0); g.fill(); txt('段差あり', 82, 26); });
+  cell(7, () => { g.fillStyle = '#fff'; g.fillRect(-120, -84, 240, 168); g.strokeStyle = '#111'; g.lineWidth = 6; g.strokeRect(-112, -76, 224, 152); txt('この先', -34, 46); txt('工事中', 26, 46, '#b3261e'); });
   g.fillStyle = '#5a5e66'; g.fillRect(1016, 504, 8, 8); // a grey corner for the poles
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const mat = new THREE.MeshBasicMaterial({ map: tex, color: 0xd0d0d0, alphaTest: 0.5, side: THREE.DoubleSide });
@@ -168,8 +168,8 @@ const roofProps = []; // { r, it, y }: things standing on a roof; they vanish wi
   chunkInstances(P.mailbox, boxGeo([[-0.05, 0, -0.05, 0.05, 0.9, 0.05, 0x55585f], [-0.22, 0.9, -0.16, 0.22, 1.3, 0.16, 0xd0342c], [-0.16, 1.14, -0.17, 0.16, 1.19, -0.15, 0x1b1c20]]), lit(), 150);
   chunkInstances(P.busstop, boxGeo([[-1.6, 0, 0.5, -1.5, 2.4, 0.6, 0x4a4e58], [1.5, 0, 0.5, 1.6, 2.4, 0.6, 0x4a4e58], [-1.75, 2.4, -0.5, 1.75, 2.5, 0.7, 0x7fb6d8], [-1.5, 0.5, 0.52, 1.5, 2.2, 0.56, 0xaec8d8], [-1.2, 0.4, 0.05, 1.2, 0.48, 0.4, 0x8a5a36], [1.9, 0, -0.3, 1.98, 2.6, -0.22, 0x4a4e58], [1.72, 2.1, -0.34, 2.16, 2.6, -0.3, 0xf5c400]]), lit(), 220);
   chunkInstances(P.container, boxGeo([[-3, 0, -1.2, 3, 2.55, 1.2, 0xffffff], [-3.02, 0.2, -1.22, -2.9, 2.35, 1.22, 0xcccccc], [2.9, 0.2, -1.22, 3.02, 2.35, 1.22, 0xcccccc]]), new THREE.MeshLambertMaterial({ vertexColors: true }), 320, { castShadow: true });
-  // 高級街: a golden chair on a plinth (the city's most expensive object; nobody may sit on it)
-  chunkInstances(P.statue, boxGeo([[-0.7, 0, -0.7, 0.7, 0.9, 0.7, 0xe8e4dc], [-0.4, 0.9, -0.4, 0.4, 0.98, 0.4, 0xf2c230], [-0.4, 0.98, 0.3, 0.4, 2.0, 0.4, 0xf2c230], [-0.4, 0.9, -0.4, -0.32, 0.98, 0.4, 0xf2c230], [-0.38, 0.9, -0.38, -0.3, 1.45, -0.3, 0xf2c230], [0.3, 0.9, -0.38, 0.38, 1.45, -0.3, 0xf2c230], [-0.4, 1.45, -0.4, 0.4, 1.53, 0.4, 0xf2c230]]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.6 }), 240, { castShadow: true });
+  // Sunset Hills: a golden statue on a plinth — a figure with one arm raised
+  chunkInstances(P.statue, boxGeo([[-0.7, 0, -0.7, 0.7, 0.9, 0.7, 0xe8e4dc], [-0.22, 0.9, -0.1, -0.04, 1.5, 0.1, 0xf2c230], [0.04, 0.9, -0.1, 0.22, 1.5, 0.1, 0xf2c230], [-0.26, 1.5, -0.13, 0.26, 2.15, 0.13, 0xf2c230], [-0.15, 2.2, -0.15, 0.15, 2.5, 0.15, 0xf2c230], [-0.4, 1.6, -0.08, -0.26, 2.12, 0.08, 0xf2c230], [0.26, 2.0, -0.08, 0.4, 2.7, 0.08, 0xf2c230]]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.6 }), 240, { castShadow: true });
 
   // ---- roofs: chimneys and tanks (工業地), water tanks (住宅街), billboards (繁華街 / ミッドタウン)
   const chim = [], tank = [], water = [], frames = [], panels = [[], [], [], [], [], []];
@@ -194,8 +194,8 @@ const roofProps = []; // { r, it, y }: things standing on a roof; they vanish wi
   chunkInstances(onRoof(tank), tankG, new THREE.MeshStandardMaterial({ color: 0xb9c0c6, roughness: 0.45, metalness: 0.6 }), 600, { castShadow: true });
   chunkInstances(onRoof(water), boxGeo([[-0.9, 1.1, -0.9, 0.9, 2.5, 0.9, 0xd8d2c4], [-0.8, 0, -0.8, -0.68, 1.1, -0.68, 0x4a4e58], [0.68, 0, -0.8, 0.8, 1.1, -0.68, 0x4a4e58], [-0.8, 0, 0.68, -0.68, 1.1, 0.8, 0x4a4e58], [0.68, 0, 0.68, 0.8, 1.1, 0.8, 0x4a4e58]]), lit(), 300);
   chunkInstances(onRoof(frames), boxGeo([[-6.2, 0, -0.15, -5.9, 7.6, 0.15, 0x30323a], [5.9, 0, -0.15, 6.2, 7.6, 0.15, 0x30323a], [-6.2, 1.5, -0.12, 6.2, 7.6, 0.0, 0x1b1c20]]), lit(), 700);
-  // billboards: six advertisements that sell nothing
-  const ADS = [['電波、届いてますか', '受信料：気持ち', '#ff4fa3', '#1a0a1e'], ['イスに座るな', 'イスが座る', '#ffd23c', '#101820'], ['ソーセージ銀行', '預けても増えません', '#ff7a3c', '#fff6e6'], ['定時', '（都市伝説）', '#7ae9ff', '#0a1430'], ['うどん', '結ぶ・引く・帰る', '#ffffff', '#b3261e'], ['上の者', '見ています', '#f5c400', '#0c0c0c']];
+  // billboards: six advertisements for the city's own businesses
+  const ADS = [['サンセット観光', '夕日のきれいな街へ', '#ff4fa3', '#1a0a1e'], ['HOTEL SUNSET', 'ご予約 受付中', '#ffd23c', '#101820'], ['みなと銀行', 'あなたの街の銀行', '#ff7a3c', '#fff6e6'], ['COFFEE', 'いれたて 毎朝7時から', '#7ae9ff', '#0a1430'], ['ラーメン 一番星', 'ダウンタウン店 OPEN', '#ffffff', '#b3261e'], ['GRAND CITY', 'ようこそ', '#f5c400', '#0c0c0c']];
   ADS.forEach(([t1, t2, fg, bg], k) => {
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const g = cv.getContext('2d');
     g.fillStyle = bg; g.fillRect(0, 0, 512, 256); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';

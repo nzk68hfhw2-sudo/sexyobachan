@@ -217,8 +217,8 @@ button{font:inherit;cursor:pointer}
 <div id="select" class="hide">
   <h3>キャラクターを選ぼう</h3>
   <div class="cards">
-    <button class="card on" data-c="A"><b>サバイバー</b><span>手足を振って走る。ダッシュ＆ジャンプが得意。</span></button>
-    <button class="card" data-c="B"><b>スプリンター</b><span>足が速い。そのぶんジャンプは少し低い。</span></button>
+    <button class="card on" data-c="A"><b>サバイバー</b><span>バランス型。ダッシュもジャンプも得意。</span></button>
+    <button class="card" data-c="B"><b>スプリンター</b><span>スピード型。足が速く、ジャンプは少し低い。</span></button>
   </div>
   <button id="startBtn">ゲームスタート</button>
 </div>
@@ -229,21 +229,21 @@ button{font:inherit;cursor:pointer}
   <div id="barCol"></div>
   <div id="cross"></div>
   <div id="weapons"></div>
-  <div class="tl glass"><b id="hudName">PLAYER</b><br><span id="hudArea">セントラルプラザ</span> ・ <span id="hudSpeed">0</span> km/h ・ <span id="hudTod">夕方</span><br><span id="stars">★ 0 / 0</span> <span id="hudCombo"></span><span id="hudKiai"></span><br><span id="chaos">カオス度 0</span> ・ <span id="rank">まだ人間</span><br><span class="small" id="hudStat"></span><br><span class="small" id="hudBest"></span><br><span id="wanted"></span></div>
+  <div class="tl glass"><b id="hudName">PLAYER</b><br><span id="hudArea">セントラルプラザ</span> ・ <span id="hudSpeed">0</span> km/h ・ <span id="hudTod">夕方</span><br><span id="stars">★ 0 / 0</span> <span id="hudCombo"></span><span id="hudKiai"></span><br><span id="chaos">スコア 0</span> ・ <span id="rank">ルーキー</span><br><span class="small" id="hudStat"></span><br><span class="small" id="hudBest"></span><br><span id="wanted"></span><br><span id="hudEvent"></span></div>
   <canvas id="mini" width="300" height="300"></canvas>
   <div id="btnRow">
-    <button class="pill" id="btnMap">マップ / ワープ (M)</button>
+    <button class="pill" id="btnMap">マップ (M)</button>
     <button class="pill" id="btnBgm">BGM ON</button>
     <button class="pill" id="btnAch">実績</button>
   </div>
-  <div id="help" class="glass">WASD / 矢印：移動（走る）　Shift：ダッシュ　Space：ジャンプ（壁ぎわで押すとよじ登る）<br>左クリック/F：撃つ　1〜0・R/T：銃切替　右ドラッグ：カメラ　ホイール：ズーム<br>E：乗る・降りる・話す・入る（車／バイク／ボート／戦車／ヘリコプター）　V：ハンドブレーキ<br>M：地図（目的地・ファストトラベル）　N：ケータイ（ミッション一覧）　B：実績　U：強化<br>金色の光の柱がストーリー、色つきの柱がレース・配達・収集・タイムアタック。光る輪のジャンプ台で屋上へ</div>
+  <div id="help" class="glass">WASD / 矢印：移動　Shift：ダッシュ　Space：ジャンプ（壁ぎわで押すとよじ登る・空中で長押しするとホバー）<br>左クリック / F：撃つ　1〜0・R / T：武器切替　右ドラッグ：カメラ　ホイール：ズーム<br>E：乗る・降りる・話す・入る　V：ハンドブレーキ<br>M：マップ（目的地・ファストトラベル）　N：スマホ（ミッション一覧）　B：実績　U：アップグレード<br>金色の光の柱がストーリー、色つきの柱がレース・配達・収集・タイムアタックの受付です</div>
   <div id="toast"></div>
   <div id="joy" class="hide"><i></i></div>
   <div id="tbtns" class="hide"><button id="tCar">乗る</button><button id="tFire">FIRE</button><button id="tDash">DASH</button><button id="tJump">JUMP</button></div>
 </div>
 
 <div id="bigmap" class="hide">
-  <div class="t" id="mapHelp">押した場所が目的地になります（★ = 未取得のスター）</div>
+  <div class="t" id="mapHelp">押した場所が目的地になります（★ = まだ取っていないスター）</div>
   <canvas id="bigCanvas" width="1024" height="1024"></canvas>
   <button class="pill" id="mapClose">閉じる</button>
 </div>

@@ -1,5 +1,5 @@
 // =====================================================================
-// NEON SIGNS — glowing signboards for businesses that do not exist. Two kinds: tall ones sticking
+// NEON SIGNS — glowing signboards of the city's shops. Two kinds: tall ones sticking
 // out over the pavement, and wide shop signs flat on the wall at eye level (the camera looks down,
 // so those are the ones you actually read). Shoot one and it breaks (it is put back after a while).
 // They go down with their building.
@@ -10,10 +10,9 @@ import { BLOCK, N, blockMin, blocks, player, scene, solidAt, spark } from './mai
 import { debrisBurst, world } from './10_destroy.js';
 import { _cp, _o } from './11_cars.js';
 import { addChaos } from './13_chaos.js';
-import { ACH } from './21_ach.js';
 world.signHit = 0;
-const SIGN_TALL = ['虚無', '電波', '残業', '焼肉', 'ソーセージ', '部長', '納期', '概念', '税', '無', 'イス', '月曜', '定時', 'うどん', '受信中', '圏外', '有給', '来世', '営業中', '閉店', '歯科', '居酒屋虚無', '質', 'カラオケ', 'サウナ', '占い', '休業', '会社'];
-const SIGN_WIDE = ['居酒屋 虚無', '焼肉 概念', '電波ドリンク', '歯科（こわい）', 'ホテル来世', '本日休業（毎日）', '定時で帰る店', 'うどん（のびてる）', 'カラオケ無音', '喫茶 圏外', '不動産（更地）', 'スナック納期', '残業バー', '税務署（概念）', '占い あたらない', 'サウナ 整わない', '部長の店', 'ソーセージ専門', 'イス屋', '受信料', '有給センター', '銭湯 ぬるい', 'パン（かたい）', 'クリーニング虚無', '薬局（気休め）', '塾 わからない', '月曜ぎらい', '質屋 しち'];
+const SIGN_TALL = ['カフェ', 'ラーメン', 'ホテル', '焼肉', '居酒屋', 'カラオケ', 'サウナ', '薬局', '歯科', '書店', '銭湯', '寿司', 'そば', '喫茶', '花屋', 'パン', '営業中', '食堂', '美容室', 'ゲーム', '映画館', 'バー', 'ピザ', '学習塾', 'CAFE', 'HOTEL', 'BAR', '24H'];
+const SIGN_WIDE = ['CAFE ひだまり', 'ラーメン 一番星', 'HOTEL SUNSET', '焼肉 まんぷく', '居酒屋 みなと', 'カラオケ 24H', 'サウナ ゆけむり', 'みどり薬局', 'こども歯科', 'ブックストア', '銭湯 さくら湯', '回転寿司', '手打ちそば', '喫茶 こもれび', 'フラワーショップ', 'ベーカリー', 'OPEN 24H', '定食 おかわり', 'ヘアサロン', 'GAME CENTER', 'シネマ', 'BAR MOON', 'コインランドリー', 'クリーニング', 'スーパー マルシェ', '学習塾', '不動産', 'ピザ & パスタ'];
 const SIGN_NEON = ['#ff4ad0', '#4affea', '#ffe14a', '#7dff8a', '#ff8a3a', '#9ab8ff'];
 export const signs = [], signGrid = new Map(), signSets = [];
 let signT = 0;
@@ -124,4 +123,3 @@ export function updateSigns(dt, t) {
     if (!up && Math.hypot(s.x - player.pos.x, s.z - player.pos.z) < 130) { _cp.set(s.x, s.y, s.z); spark(_cp, 4, 0xff4ad0, 0.4); debrisBurst(s.x, s.y, s.z, 3, 1, 2); }
   }
 }
-ACH.push(['ne1', '文字化け職人', 'ネオン看板を20枚、撃ち落とす', () => world.signHit >= 20]);

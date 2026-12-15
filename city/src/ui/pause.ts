@@ -39,7 +39,7 @@ export class PauseMenu {
     );
     if (document.body.classList.contains('touch')) { // phones: the voice toggle lives here, its HUD button gave its place to メニュー
       const v = document.getElementById('btnVoice');
-      if (v) { const b = btn('pVoice', () => v.textContent || 'ボイス', () => { v.click(); b.textContent = v.textContent || 'ボイス'; }); this.main.append(b); }
+      if (v) { const b = btn('pVoice', () => v.textContent || t('voice.label'), () => { v.click(); b.textContent = v.textContent || t('voice.label'); }); this.main.append(b); }
     }
     const dk = desktop();
     if (dk) { // desktop build only: display settings and a real quit
