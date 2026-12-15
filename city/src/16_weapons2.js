@@ -27,7 +27,7 @@ function liftAll(q, R) {
 // ---------- the guns ----------
 {
   const add = [
-    { n: '重力銃', rate: 0.55, auto: false, speed: 75, spread: 0, pel: 1, plasma: true, snd: [150, 0.4, 0.0], c: 0x9a7cff, dmg: 0,
+    { n: 'グラビティガン', en: 'Gravity gun', rate: 0.55, auto: false, speed: 75, spread: 0, pel: 1, plasma: true, snd: [150, 0.4, 0.0], c: 0x9a7cff, dmg: 0,
       parts: [[.09, .09, .45, 0, .06, .12, 3], [.16, .04, .16, 0, .06, .42, 0x9a7cff], [.04, .16, .16, 0, .06, .42, 0x9a7cff], [.05, .12, .06, 0, -.05, .0, 1]], muz: .55,
       onHit(q) { liftAll(q, 15); } },
   ];

@@ -120,7 +120,7 @@ export let toggleCar = function () {
   if (drive.car) {
     const c = drive.car; drive.car = null; c.mode = 3; c.timer = 30;
     player.pos.set(c.x + Math.cos(c.yaw) * 2.4, 0, c.z - Math.sin(c.yaw) * 2.4); player.vel.set(0, 0, 0); player.vy = 4; player.onGround = false;
-    toast('降りた');
+    toast(tr('車を降りた', 'Out of the car'));
   } else {
     const c = nearestCar(6);
     if (!c) { toast(tr('近くに車がない', 'No car nearby')); return; }

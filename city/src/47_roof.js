@@ -5,7 +5,7 @@
 import './46_patrol.js'; // load order: the previous file first
 import * as THREE from 'three';
 import { C, CURB, N, ROAD, blocks, chime, forRectsNear, groundY, miniMarks, player, roadCenter, scene, spark, state, toast, whoosh } from './main.js';
-import { pickNow, setShake, shake, world } from './10_destroy.js';
+import { setShake, shake, world } from './10_destroy.js';
 import { _cp, _o, drive } from './11_cars.js';
 import { addChaos, banner } from './13_chaos.js';
 import { heli } from './18_heli.js';
@@ -16,8 +16,6 @@ import { ride } from './54_rides.js';
 import { tr } from './i18n/i18n.ts';
 Object.assign(world, { pads: 0, roofT: 0, roofMax: 0, roofChain: 0, yaruki: 0 });
 const PAD_R = 1.5, YARUKI_N = 90;
-const ROOF_LINES = ['屋上に着きました', '屋上、空いてます', 'ここは誰の屋上でもありません', '着地。室外機が見ています', '屋上は、道路です（今日から）'];
-const YARUKI_LINES = ['やる気を拾いました（誰のかは不明）', 'やる気、屋上に置き忘れられていた', '月曜のぶんのやる気です', 'やる気（個体）を回収', 'これは部長のやる気かもしれない', 'やる気が、少し湿っています', 'やる気は、高いところに溜まります'];
 export const roofSave = { got: '', lap: 0, tot: 0 };
 try { const s = JSON.parse(localStorage.getItem('gc_roof') || 'null'); if (s) { if (typeof s.got === 'string') roofSave.got = s.got; if (Number.isFinite(s.lap)) roofSave.lap = s.lap; if (Number.isFinite(s.tot)) roofSave.tot = s.tot; } } catch (e) { /* ignore */ }
 function saveRoof() { roofSave.got = yarukis.map((y) => (y.got ? '1' : '0')).join(''); try { localStorage.setItem('gc_roof', JSON.stringify(roofSave)); } catch (e) { /* ignore */ } }
@@ -91,10 +89,10 @@ export function yarukiGet(y) {
   y.got = true; yLeft--; world.yaruki++; roofSave.tot++;
   _cp.set(y.x, y.y, y.z); spark(_cp, 3, 0xffe27a, 0.4); spark(_cp, 1.5, 0xffffff, 0.25); chime();
   kiai.fuel = 1; kiai.lock = false; // motivation is fuel
-  addChaos(600, `${pickNow(YARUKI_LINES)}（${yarukis.length - yLeft} / ${yarukis.length}）`);
+  addChaos(600, tr('エナジーコアを手に入れた', 'Energy core collected') + `（${yarukis.length - yLeft} / ${yarukis.length}）`, true);
   if (yLeft <= 0) {
     roofSave.lap++; for (const o of yarukis) o.got = false; yLeft = yarukis.length;
-    banner('やる気、全回収', `街じゅうのやる気を拾いました（${roofSave.lap} 周目）。翌朝また屋上に戻ります`); addChaos(20000);
+    banner(tr('エナジーコア コンプリート！', 'ALL ENERGY CORES!'), tr('街じゅうのコアを集めた。コアはまた屋上に現れる', 'You found every core in the city. They will appear on the roofs again')); addChaos(20000, null, true);
   }
   saveRoof(); yMarkT = 0;
 }
@@ -107,9 +105,9 @@ export function updateRoof(dt, t) {
   const onFoot = !heli.ride && !tank.ride && !drive.car, up = onFoot && !!player.roof;
   if (play && up) {
     world.roofT += dt; if (P.y > world.roofMax) world.roofMax = P.y;
-    if (!roofSeen) { roofSeen = true; banner('屋上に、立てます', 'ビルの上は歩けます。落ちても平気です（丈夫なので）'); }
+    if (!roofSeen) { roofSeen = true; banner(tr('屋上に着いた', 'ON THE ROOF'), tr('ビルの上は歩ける。金色のエナジーコアを探そう', 'You can walk on rooftops. Look for golden energy cores')); }
     if (!roofWas || player.roof !== roofLast) {
-      if (player.roof !== roofLast) { roofChainN++; if (roofChainN > world.roofChain) world.roofChain = roofChainN; addChaos(50 + 40 * roofChainN, roofChainN > 1 ? `屋上 ${roofChainN} 棟目（地面に降りていません）` : pickNow(ROOF_LINES)); _cp.set(P.x, P.y + 0.3, P.z); spark(_cp, 1.6, 0xffffff, 0.2); }
+      if (player.roof !== roofLast) { roofChainN++; if (roofChainN > world.roofChain) world.roofChain = roofChainN; addChaos(50 + 40 * roofChainN, roofChainN > 1 ? tr(`屋上 ${roofChainN} 連続！`, `${roofChainN} roofs in a row!`) : tr('屋上に着いた', 'On the roof')); _cp.set(P.x, P.y + 0.3, P.z); spark(_cp, 1.6, 0xffffff, 0.2); }
       roofLast = player.roof;
     }
   } else if (play && onFoot && player.onGround) { roofChainN = 0; roofLast = null; }
@@ -129,11 +127,11 @@ export function updateRoof(dt, t) {
     if (play && d2 < 16) {
       const dy = y.y - (P.y + 1);
       if (onFoot) { if (d2 + dy * dy < 7.3) yarukiGet(y); }
-      else if (Math.abs(dy) < 6 && yHintT <= 0) { yHintT = 6; toast('やる気は、徒歩でしか拾えません'); }
+      else if (Math.abs(dy) < 6 && yHintT <= 0) { yHintT = 6; toast(tr('エナジーコアは、乗り物を降りて取ろう', 'Get out of the vehicle to pick up the energy core')); }
     }
   }
   if (near) { yMarkT = 0.5; yMark.on = !!best; if (best) { yMark.x = best.x; yMark.z = best.z; } }
 }
 let roofChainN = 0;
-ACH.push(['rf1', '屋上の住人', 'ビルの屋上に立つ（ジャンプ台で飛ぶ／うどん／気合い）', () => world.roofT > 0.5], ['rf2', '高いところが好き（煙ではない）', '高さ120m以上の屋上に立つ', () => world.roofMax >= 120], ['rf3', '屋上づたいに帰宅', '地面に降りずに屋上を5棟わたる', () => world.roofChain >= 5],
-  ['mh1', ['ハイジャンパー', 'High jumper'], ['ジャンプパッドで10回飛ぶ', 'Launch from jump pads 10 times'], () => world.pads >= 10], ['yk1', 'やる気、ありました', '屋上の「やる気」を1個拾う', () => roofSave.tot >= 1], ['yk2', 'やる気の在庫', '「やる気」を合計30個拾う（累計）', () => roofSave.tot >= 30], ['yk3', '全員ぶんのやる気', '街の「やる気」を全部拾う（1周）', () => roofSave.lap >= 1]);
+ACH.push(['rf1', ['ルーフトップ', 'Rooftop'], ['ビルの屋上に立つ', 'Stand on the roof of a building'], () => world.roofT > 0.5], ['rf2', ['スカイウォーカー', 'High ground'], ['高さ120m以上の屋上に立つ', 'Stand on a roof at least 120 m up'], () => world.roofMax >= 120], ['rf3', ['屋上ランナー', 'Roof runner'], ['地面に降りずに屋上を5棟わたる', 'Cross 5 roofs without touching the ground'], () => world.roofChain >= 5],
+  ['mh1', ['ハイジャンパー', 'High jumper'], ['ジャンプパッドで10回飛ぶ', 'Launch from jump pads 10 times'], () => world.pads >= 10], ['yk1', ['コア発見', 'Core finder'], ['屋上のエナジーコアを1個集める', 'Collect an energy core on a rooftop'], () => roofSave.tot >= 1], ['yk2', ['コアコレクター', 'Core collector'], ['エナジーコアを合計30個集める', 'Collect 30 energy cores in total'], () => roofSave.tot >= 30], ['yk3', ['コアコンプリート', 'Every core'], ['街のエナジーコアをすべて集める', 'Collect every energy core in the city'], () => roofSave.lap >= 1]);

@@ -116,5 +116,5 @@ export function updateTank(dt, t) {
   tank.bar.position.z = 1.1 - tank.kick * 0.5;
   const g = tank.grp; g.position.set(tank.x, tank.y, tank.z); g.rotation.y = tank.yaw;
 }
-ACH.push(['tk1', '軽自動車（自称）', '戦車に乗る', () => tank.ride]);
-ACH.push(['tk2', '車線変更（建物ごと）', '戦車の体当たりでビルを5棟たおす', () => world.tankKill >= 5]);
+ACH.push(['tk1', ['戦車乗り', 'Tank driver'], ['戦車に乗る', 'Get into the tank'], () => tank.ride]);
+ACH.push(['tk2', ['ブルドーザー', 'Bulldozer'], ['戦車の体当たりでビルを5棟こわす', 'Ram down 5 buildings with the tank'], () => world.tankKill >= 5]);

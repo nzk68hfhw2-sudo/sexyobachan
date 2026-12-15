@@ -26,8 +26,8 @@ import { updateSigns } from './44_neon.js';
 import { updatePatrol } from './46_patrol.js';
 import { updateRoof } from './47_roof.js';
 import { book } from './55_story.js';
-import { tr } from './i18n/i18n.ts';
-const RANKS = [[0, 'まだ人間'], [300, '挙動不審'], [1000, 'やや電波'], [2500, '回覧板に載る'], [5000, '市民の敵（概念）'], [10000, '歩く自然災害'], [20000, '町内会を永久追放'], [40000, '物理法則と絶交'], [80000, 'バグそのもの'], [150000, '神（デバッグ前）'], [300000, '伝説（未検証）'], [600000, '宇宙の仕様変更']];
+import { tr, trL } from './i18n/i18n.ts';
+const RANKS = [[0, ['ルーキー', 'Rookie']], [300, ['かけだし', 'Beginner']], [1000, ['一人前', 'Regular']], [2500, ['腕きき', 'Skilled']], [5000, ['ベテラン', 'Veteran']], [10000, ['エース', 'Ace']], [20000, ['エキスパート', 'Expert']], [40000, ['マスター', 'Master']], [80000, ['チャンピオン', 'Champion']], [150000, ['ヒーロー', 'Hero']], [300000, ['スーパーヒーロー', 'Super hero']], [600000, ['レジェンド', 'Legend']]];
 let rankIdx = 0, best = 0;
 try { best = +localStorage.getItem('gc_best') || 0; } catch (e) { /* ignore */ }
 /** Adds score. `clean`: something the police do not mind (robots destroyed, rewards), so the wanted level stays where it is. */
@@ -39,7 +39,7 @@ export function addChaos(pts, msg, clean) {
   if (!clean) world.heat = Math.min(6, (world.heat || 0) + pts / 450);
   world.chaos += pts * world.scoreMul; // the star rush doubles the score, not the trouble
   if (msg) toast(msg);
-  while (rankIdx + 1 < RANKS.length && world.chaos >= RANKS[rankIdx + 1][0]) { rankIdx++; banner(`称号：${RANKS[rankIdx][1]}`, 'おめでとうございます（？）'); chime(); }
+  while (rankIdx + 1 < RANKS.length && world.chaos >= RANKS[rankIdx + 1][0]) { rankIdx++; banner(tr('ランクアップ！', 'RANK UP!'), trL(RANKS[rankIdx][1])); chime(); }
 }
 export let bannerT = 0;
 const bannerQ = []; // a banner that has been up for less than 1.4 s is not stomped on: the next one waits its turn
@@ -81,12 +81,12 @@ export function updateChaos(dt, t) {
   hud2T -= dt;
   if (hud2T <= 0) {
     hud2T = 0.2;
-    $('chaos').textContent = `カオス度 ${Math.floor(world.chaos).toLocaleString()}`;
-    $('rank').textContent = RANKS[rankIdx][1];
-    $('hudStat').textContent = `崩壊 ${world.destroyed} 棟`;
+    $('chaos').textContent = tr('スコア ', 'Score ') + Math.floor(world.chaos).toLocaleString();
+    $('rank').textContent = trL(RANKS[rankIdx][1]);
+    $('hudStat').textContent = tr(`こわしたビル ${world.destroyed}`, `Buildings down: ${world.destroyed}`);
     if (world.chaos > best) { best = world.chaos; try { localStorage.setItem('gc_best', String(Math.floor(best))); } catch (e) { /* ignore */ } }
-    $('hudBest').textContent = `最高 ${Math.floor(best).toLocaleString()} ・ 電波Lv.${life.lv}`;
-    $('tCar').textContent = drive.car || heli.ride || tank.ride ? '降りる' : '乗る';
+    $('hudBest').textContent = tr('ベスト ', 'Best ') + Math.floor(best).toLocaleString() + ' ・ Lv.' + life.lv;
+    $('tCar').textContent = drive.car || heli.ride || tank.ride ? tr('降りる', 'EXIT') : tr('乗る', 'ENTER');
     updateTouchUi(); updateKiaiHud();
   }
 }

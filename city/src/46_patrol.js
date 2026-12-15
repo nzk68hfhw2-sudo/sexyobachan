@@ -101,4 +101,4 @@ export function updatePatrol(dt, t) {
   }
   if (act && near < 75) { patSirenT -= dt; if (patSirenT <= 0) { patSirenT = 0.42; sirenBlip(); } }
 }
-ACH.push(['pc1', '公務執行妨害（概念）', 'パトカー（概念）を1台、概念に還す', () => world.patrolKill >= 1], ['pc2', '税金の無駄づかい', 'パトカー（概念）を合計10台、概念に還す', () => world.patrolKill >= 10]);
+ACH.push(['pc1', ['カーチェイス', 'Hot pursuit'], ['パトカーを1台こわす', 'Wreck a patrol car'], () => world.patrolKill >= 1], ['pc2', ['止められない', 'Unstoppable'], ['パトカーを合計10台こわす', 'Wreck 10 patrol cars in total'], () => world.patrolKill >= 10]);

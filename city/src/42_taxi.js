@@ -102,4 +102,4 @@ export function updateTaxi(dt, t) {
   taxi.bar.textContent = tr(`タクシー：あと ${Math.round(d)} m ・ ${Math.ceil(taxi.left)} 秒 ・ ${placeName(taxi.dest)}`, `Taxi: ${Math.round(d)} m ・ ${Math.ceil(taxi.left)} s ・ ${placeName(taxi.dest)}`) + (d < 12 ? tr('（止まる）', ' (stop)') : ''); // numbers first: phones cut the end off
   taxi.bar.classList.toggle('hot', taxi.left < 8);
 }
-ACH.push(['tx1', '初乗り', '電波タクシーで客を1人送り届ける', () => world.taxi >= 1], ['tx2', '個人タクシー（無免許）', '客を合計10人送り届ける', () => world.taxi >= 10], ['tx3', '指名が入る', '客を5人連続で送り届ける', () => world.taxiBest >= 5]);
+ACH.push(['tx1', ['初めてのお客さん', 'First fare'], ['タクシーで客を1人送り届ける', 'Deliver a taxi passenger'], () => world.taxi >= 1], ['tx2', ['人気ドライバー', 'Popular driver'], ['客を合計10人送り届ける', 'Deliver 10 passengers in total'], () => world.taxi >= 10], ['tx3', ['連続送迎', 'On a roll'], ['客を5人連続で送り届ける', 'Deliver 5 passengers in a row'], () => world.taxiBest >= 5]);
