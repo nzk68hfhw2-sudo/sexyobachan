@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { SAVE_VERSION, SaveStore, memoryStorage, migrate, parseSave, type Save } from '../../src/save/save';
-import { START_MONEY, defaultProgress } from '../../src/game/progress';
+import { defaultProgress } from '../../src/game/progress';
 
-/** A save exactly as version 0.38 (format v1) wrote it. Kept as literal text: old players have this on disk. */
+/** Saves exactly as versions 0.38 (format v1) and 0.39 (format v2) wrote them. Kept as literal text: old players have these on disk. */
 const V1_TEXT = '{"v":1,"app":"0.38.0","savedAt":1800000000000,"playSec":123,"name":"サバイバー","char":"B","player":{"x":12.5,"y":0.25,"z":-40,"facing":1.2},"cam":{"yaw":0.3,"pitch":0.28},"stars":3,"chaos":4200,"heat":2.5}';
+const V2_TEXT = '{"v":2,"app":"0.39.0","savedAt":1800000000000,"playSec":123,"name":"サバイバー","char":"B","player":{"x":12.5,"y":0.25,"z":-40,"facing":1.2},"cam":{"yaw":0.3,"pitch":0.28},"stars":3,"chaos":4200,"heat":2.5,"prog":{"money":9999,"missions":{"s01":{"done":1}},"outfit":"default","outfits":["default"],"tune":{"engine":0,"grip":0,"armor":0,"paint":0},"paints":[0],"safehouses":["home"],"travel":["st_plaza"],"tod":0,"weather":"clear","dest":null}}';
 
 const good = (over: Partial<Save> = {}): Save => ({
-  v: 2, prog: defaultProgress(), app: '0.39.0', savedAt: 1_800_000_000_000, playSec: 123, name: 'サバイバー', char: 'A',
+  v: 3, prog: defaultProgress(), app: '0.40.0', savedAt: 1_800_000_000_000, playSec: 123, name: 'サバイバー', char: 'A',
   player: { x: 12.5, y: 0.25, z: -40, facing: 1.2 }, cam: { yaw: 0.3, pitch: 0.28 }, stars: 3, chaos: 4200, heat: 2.5, ...over,
 });
 
@@ -36,28 +37,28 @@ describe('parseSave / migrate', () => {
   });
 });
 
-describe('migration from format v1 (game 0.38 and older)', () => {
-  it('the current format is v2', () => { expect(SAVE_VERSION).toBe(2); });
-  it('keeps everything the old save had, and starts the story from the beginning', () => {
-    const s = parseSave(V1_TEXT)!;
-    expect(s).not.toBeNull(); expect(s.v).toBe(2);
-    expect(s).toMatchObject({ app: '0.38.0', savedAt: 1800000000000, playSec: 123, name: 'サバイバー', char: 'B', player: { x: 12.5, y: 0.25, z: -40, facing: 1.2 }, cam: { yaw: 0.3, pitch: 0.28 }, stars: 3, chaos: 4200, heat: 2.5 });
-    expect(s.prog).toEqual(defaultProgress()); expect(s.prog.money).toBe(START_MONEY); expect(s.prog.missions).toEqual({});
+describe('saves from older formats (v1: game 0.38, v2: game 0.39)', () => {
+  it('the current format is v3', () => { expect(SAVE_VERSION).toBe(3); });
+  it('an old save is not read, and reading it does not throw', () => {
+    for (const text of [V1_TEXT, V2_TEXT]) {
+      expect(() => parseSave(text)).not.toThrow();
+      expect(parseSave(text)).toBeNull();
+      expect(migrate(JSON.parse(text))).toBeNull();
+    }
   });
-  it('an old save in a slot loads, and saving over it keeps the old copy as the backup', () => {
-    const kv = memoryStorage({ gc_save_1: V1_TEXT, gc_save_auto: V1_TEXT }); const st = new SaveStore(kv);
-    expect(st.list().filter((i) => i.save).map((i) => i.slot)).toEqual(['auto', '1']); expect(st.info('1').unreadable).toBe(false);
-    const cur = st.read('1')!; cur.prog.money = 9999; cur.prog.missions.s01 = { done: 1 };
-    expect(st.write('1', cur)).toBe(true);
-    expect(st.read('1')!.prog.money).toBe(9999); expect(st.read('1')!.prog.missions).toEqual({ s01: { done: 1 } });
-    expect(kv.get('gc_save_1_bak')).toBe(V1_TEXT); // untouched: a damaged new copy falls back to it
-    kv.set('gc_save_1', '{"cut off'); expect(st.read('1')!.stars).toBe(3);
+  it('a slot holding an old save counts as empty: nothing to continue from, so a new game starts', () => {
+    const st = new SaveStore(memoryStorage({ gc_save_1: V2_TEXT, gc_save_1_bak: V1_TEXT, gc_save_auto: V1_TEXT }));
+    expect(st.latest()).toBeNull();
+    expect(st.read('1')).toBeNull(); expect(st.read('auto')).toBeNull();
+    for (const i of st.list()) expect(i).toMatchObject({ save: null, unreadable: false });
   });
-  it('a damaged v1 save is still rejected, not half-read', () => {
-    expect(parseSave(V1_TEXT.replace('"stars":3', '"stars":-3'))).toBeNull();
-    expect(parseSave(V1_TEXT.replace('"x":12.5', '"x":null'))).toBeNull();
+  it('saving over an old save works without force, and the old text does not become the backup', () => {
+    const kv = memoryStorage({ gc_save_auto: V2_TEXT, gc_save_1: V1_TEXT, gc_save_1_bak: V1_TEXT }); const st = new SaveStore(kv);
+    expect(st.write('auto', good({ chaos: 7 }))).toBe(true); expect(st.read('auto')!.chaos).toBe(7); expect(kv.get('gc_save_auto_bak')).toBeNull();
+    expect(st.write('1', good({ chaos: 8 }))).toBe(true); expect(st.read('1')!.chaos).toBe(8);
+    kv.set('gc_save_1', '{"cut off'); expect(st.read('1')).toBeNull(); // the v1 backup is never read back
   });
-  it('v2 stores progress; damaged progress falls back field by field instead of losing the save', () => {
+  it('a save stores progress; damaged progress falls back field by field instead of losing the save', () => {
     const p = defaultProgress(); p.money = 4321; p.missions = { s01: { done: 1 }, r01: { done: 3, best: 41.2 } }; p.outfits = ['default', 'aloha']; p.outfit = 'aloha';
     const back = parseSave(JSON.stringify(good({ prog: p })))!; expect(back.prog).toEqual(p);
     const odd = migrate({ ...good(), prog: { money: 'lots', missions: null, outfit: 'aloha' } })!;

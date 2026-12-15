@@ -1,6 +1,6 @@
 // Glue between the save store and the running game: manual saves, autosave, play time.
 import { getBridge } from '../game/bridge';
-import { SaveStore, browserStorage, type Save, type Slot } from './save';
+import { SAVE_VERSION, SaveStore, browserStorage, type Save, type Slot } from './save';
 
 declare const __APP_VERSION__: string;
 const AUTOSAVE_SEC = 30;
@@ -28,7 +28,7 @@ export class Session {
   /** Writes the current game into a slot. False if storage refused (private mode, sandbox, full). */
   save(slot: Slot, force = false): boolean {
     const s = getBridge().capture();
-    const data: Save = { v: 2, app: __APP_VERSION__, savedAt: Date.now(), playSec: Math.floor(this.playSec), ...s };
+    const data: Save = { v: SAVE_VERSION, app: __APP_VERSION__, savedAt: Date.now(), playSec: Math.floor(this.playSec), ...s };
     return this.store.write(slot, data, force);
   }
   /** Puts a stored game back. False if the slot is empty or unreadable. */

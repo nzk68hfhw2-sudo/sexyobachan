@@ -99,7 +99,7 @@ test('safehouse, clothes, garage, map and phone — and a save keeps them', asyn
   await expect(page.locator('#placeUI')).toHaveCount(0);
   expect(await page.evaluate(() => window.__gc.tod.cur)).not.toBe(tod0);
   const auto = await page.evaluate(() => JSON.parse(localStorage.getItem('gc_save_auto') || 'null'));
-  expect(auto, 'sleeping saves').toMatchObject({ v: 2, prog: { money: 100_000 } });
+  expect(auto, 'sleeping saves').toMatchObject({ v: 3, prog: { money: 100_000 } });
   expect(Math.hypot(auto.player.x - door.x, auto.player.z - door.z), 'the save remembers the door, not the room').toBeLessThan(3);
   await toSpot(page, '外に出る'); await prompt(page, '外に出る');
   await page.keyboard.press('KeyE');
@@ -124,7 +124,8 @@ test('safehouse, clothes, garage, map and phone — and a save keeps them', asyn
   await page.evaluate(() => window.__gc.goOut());
 
   // --- the garage: only the player's own car; tuning and paint cost money and stick
-  await page.evaluate(() => { const g = window.__gc; g.moveTo(g.myCar.x, g.myCar.z + 2.6); });
+  // the tank parks itself somewhere near the player, and E boards it when it is within reach: keep it out of reach of the car
+  await page.evaluate(() => { const g = window.__gc; g.moveTo(g.myCar.x, g.myCar.z + 2.6); g.tank.x = g.myCar.x + 60; g.tank.z = g.myCar.z; });
   await frames(page, 3);
   await page.keyboard.press('KeyE');
   await expect.poll(async () => (await places(page)).myCar.driving).toBe(true);
