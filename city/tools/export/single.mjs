@@ -37,11 +37,11 @@ export function buildSingle(distDir = DIST) {
   // unpacks the models, lets the browser draw the gauge again, and starts the program.
   const safe = (t) => t.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
   const start = `(function(){var L=window.gcLoad,$=function(i){return document.getElementById(i);};
-L.show(10,'データを展開中…');
+L.show(10,L.t('データを展開中…','Unpacking…'));
 L.paint(function(){
 var F=JSON.parse($('gcFiles').textContent);$('gcFiles').remove();
 var f=window.fetch;window.fetch=function(u){var k=String(u).split('?')[0].replace(/^\\.\\//,'');return Object.prototype.hasOwnProperty.call(F,k)?Promise.resolve(new Response(F[k])):f.apply(this,arguments);};
-L.show(40,'街を建設中…');
+L.show(40,L.t('街を建設中…','Building the city…'));
 L.paint(function(){var c=$('gcCode'),s=document.createElement('script');s.textContent=c.textContent;c.remove();document.body.appendChild(s);});
 });})();`;
   html = html.replace(tag, () => [

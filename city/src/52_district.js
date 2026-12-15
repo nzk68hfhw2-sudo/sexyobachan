@@ -64,6 +64,7 @@ for (const m of lampMat) m.color.setScalar(1.8); // brighter than white: glows w
   chunkInstances(items.map(({ x, z, matrix }) => ({ x, z, matrix })), lampG(false), lampMat[1], 300);
 }
 
+/*@slice*/
 // ---------------------------------------------------------------- stop lines and words painted on the road
 {
   const lines = new Acc(), words = new Acc(), white = col(0xe6e2d6), y = 0.028;
@@ -95,6 +96,7 @@ for (const m of lampMat) m.color.setScalar(1.8); // brighter than white: glows w
   scene.add(new THREE.Mesh(words.geometry(), new THREE.MeshBasicMaterial({ map: tex, color: 0xd8d2c0, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide, ...flat })));
 }
 
+/*@slice*/
 // ---------------------------------------------------------------- road signs (8 designs on one texture)
 {
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const g = cv.getContext('2d');
@@ -132,6 +134,7 @@ for (const m of lampMat) m.color.setScalar(1.8); // brighter than white: glows w
   for (const c of cells.values()) { const m = new THREE.Mesh(c.a.geometry(), mat); scene.add(m); chunkFar.push({ m, x: c.x / c.n, z: c.z / c.n, far: 240 }); }
 }
 
+/*@slice*/
 // ---------------------------------------------------------------- things on the pavement, by district
 const roofProps = []; // { r, it, y }: things standing on a roof; they vanish with the building and come back with it
 {
@@ -213,6 +216,7 @@ const roofProps = []; // { r, it, y }: things standing on a roof; they vanish wi
   chunkInstances(cranes, boxGeo([[-7, 0, -3, -6, 30, -2, 0xd9480f], [6, 0, -3, 7, 30, -2, 0xd9480f], [-7, 0, 2, -6, 30, 3, 0xd9480f], [6, 0, 2, 7, 30, 3, 0xd9480f], [-7.5, 30, -3.5, 7.5, 32, 3.5, 0xd9480f], [-1.2, 32, -12, 1.2, 34, 46, 0xe8590c], [-2, 26.5, 8, 2, 30, 13, 0xf1f3f5], [-0.2, 12, 30, 0.2, 32, 30.4, 0x30323a], [-1.6, 9.6, 28.8, 1.6, 12, 31.6, 0x1f6fb2]]), lit(), 0, { castShadow: true });
 }
 
+/*@slice*/
 // ---------------------------------------------------------------- smoke from the chimneys
 const puffs = [];
 {
@@ -250,4 +254,3 @@ onFrame((dt) => {
   }
   mesh.count = n; if (n) mesh.instanceMatrix.needsUpdate = true;
 });
-export function districtInfo() { return { roofProps: roofProps.length, puffs: puffs.length, signal: [signalFor(0), signalFor(1)] }; }

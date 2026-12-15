@@ -11,7 +11,7 @@ world.nights = 0;
 const TOD = [
   { n: ['夕方', 'Evening'], top: 0x1b2150, mid: 0x7a5a9a, bot: 0xf0a07e, hemi: 1.7, sun: 2.6, sc: 0xffb98a, exp: 1.25, emi: 1.15, sd: [-0.7, 0.12, -0.7], ld: [-0.7, 0.42, -0.58],
     say: ['夕方になりました', 'Evening has come'] },
-  { n: ['夜', 'Night'], top: 0x01020a, mid: 0x0b1030, bot: 0x242c60, hemi: 0.85, sun: 0.55, sc: 0x8fa8ff, exp: 1.2, emi: 1.7, sd: [0, -1, 0], ld: [0.35, 0.75, 0.3],
+  { n: ['夜', 'Night'], top: 0x01020a, mid: 0x0b1030, bot: 0x242c60, hemi: 1.05, sun: 0.75, sc: 0x8fa8ff, exp: 1.2, emi: 1.7, sd: [0, -1, 0], ld: [0.35, 0.75, 0.3],
     say: ['夜になりました。夜のあいだはスコア1.5倍！', 'Night has fallen. Score ×1.5 until morning!'] },
   { n: ['朝', 'Morning'], top: 0x3f78d8, mid: 0xffb9a8, bot: 0xffe6b0, hemi: 1.9, sun: 2.4, sc: 0xffd9b0, exp: 1.2, emi: 0.7, sd: [0.7, 0.12, 0.7], ld: [0.7, 0.4, 0.58],
     say: ['朝になりました', 'Morning has come'] },
