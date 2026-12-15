@@ -27,8 +27,8 @@ test('gravity.js: runs from a single <script src> on a page that allows no fetch
   await expect.poll(() => page.evaluate(() => window.__gc.state)).toBe('play');
   // the residents' models arrived (they are read with fetch)
   await expect.poll(() => page.evaluate(() => window.__gc.people.ready), { timeout: 60_000 }).toBeTruthy();
-  // the music file was carried too, so the in-game track reaches Web Audio here as well
-  await expect.poll(() => page.evaluate(() => (window.__gc.bgmInfo() as { web: boolean }).web), { timeout: 120_000 }).toBe(true);
+  // the music is not carried: it plays from the game's own site through the <audio> element, and nothing tries to fetch it
+  await expect.poll(() => page.evaluate(() => { const b = window.__gc.bgmInfo() as { web: boolean; paused: boolean; track: string }; return !b.web && !b.paused && b.track === 'game'; }), { timeout: 60_000 }).toBe(true);
   // the only refusals allowed are none: nothing may have tried the network with fetch
   expect(errors).toEqual([]);
   host.close();

@@ -11,6 +11,7 @@ import { perk } from './43_shop.js';
 import { bridge } from './98_bridge.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { settings } from './settings/settings.ts';
 import { tr } from './i18n/i18n.ts';
 import { Animator, BONES, footLift } from './anim/anim.ts';
@@ -52,6 +53,7 @@ let bgmOn = true;
 let mbuf = null, msrc = null, mgain = null, mAt = 0, mOff = 0, mAsked = false;
 function loadMusic() {
   if (mAsked) return; mAsked = true;
+  if (window.__gcBase !== undefined) return; // the one-script build runs where fetch is refused: the <audio> element plays there
   try {
     const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     const oc = new OC(2, 1, 32000); // (32 kHz: a third less memory than the speaker's own rate)
@@ -745,6 +747,22 @@ function setProgress(f) { const p = Math.round(f * 100); $('loadBar').style.widt
 setProgress(0.5);
 // `part(f)` is told how much of the file has arrived (0…1). `approx` is its size in bytes, used when the server does
 // not say (or says the size of a compressed copy).
+const PLAYER_FILE_BYTES = 371536; // size of assets/player.glb.txt (tools/assets/make-player.mjs prints it)
+// The model file stores its vertices packed (16-bit positions with the real size on the mesh's node, 8-bit normals).
+// The rig below reads positions in metres, so this unpacks them into ordinary float attributes, node transform applied.
+function plainGeometry(mesh) {
+  mesh.updateWorldMatrix(true, false);
+  const g = new THREE.BufferGeometry();
+  for (const name of ['position', 'normal', 'uv']) {
+    const a = mesh.geometry.attributes[name]; if (!a) continue;
+    const f = new Float32Array(a.count * a.itemSize);
+    for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) f[i * a.itemSize + c] = a.getComponent(i, c);
+    g.setAttribute(name, new THREE.BufferAttribute(f, a.itemSize));
+  }
+  g.setIndex(mesh.geometry.index);
+  g.applyMatrix4(mesh.matrixWorld); g.normalizeNormals();
+  return g;
+}
 function loadB64(url, ok, fail, part, approx) {
   fetch(url).then((r) => {
     if (!r.ok) throw new Error(url + ' ' + r.status);
@@ -756,7 +774,7 @@ function loadB64(url, ok, fail, part, approx) {
   }).then((t) => {
     const bin = atob(t.trim()), u8 = new Uint8Array(bin.length);
     for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
-    new GLTFLoader().parse(u8.buffer, '', ok, fail);
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', ok, fail);
   }).catch(fail);
 }
 let arrived = 0; // how much of the model is here; the last 10% is turning it into a mesh
@@ -769,10 +787,11 @@ function fallbackRigs() { const a = fallbackModel(), b = fallbackModel(); b.mesh
 loadB64('assets/player.glb.txt', (gltf) => {
   let src = null; gltf.scene.traverse((o) => { if (o.isMesh && !src) src = o; });
   try {
+    src = { geometry: plainGeometry(src), material: src.material };
     const mat = src.material.clone(); mat.color.setHex(B_TINT);
     setRigs(autoRig(src), autoRig({ geometry: src.geometry.clone(), material: mat }), 0.952);
   } catch (e) { console.error(e); fallbackRigs(); }
-}, (err) => { console.error(err); fallbackRigs(); }, part, 1207324);
+}, (err) => { console.error(err); fallbackRigs(); }, part, PLAYER_FILE_BYTES);
 function onLoaded() {
   loaded = true; setProgress(1); $('gate').classList.remove('loading');
   const b = $('loginBtn'); b.disabled = false; b.textContent = 'ログイン';

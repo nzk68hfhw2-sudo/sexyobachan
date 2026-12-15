@@ -41,7 +41,7 @@ markup = markup.replace(/(\s(?:src|href|poster)=")(assets\/[^"]+")/g, (_, a, b) 
 
 // ---- the files the game fetches ----
 const carried = {}; // name → { t: text } | { b: base64 }
-const FETCHED_BINARY = ['bgm.mp3']; // (also played by an <audio> element from the site; fetched to play it through Web Audio)
+const FETCHED_BINARY = []; // (binary files the game reads with fetch; the music is not carried: the <audio> element plays it from the site)
 for (const f of readdirSync(join(DIST, 'assets'))) {
   const p = join(DIST, 'assets', f);
   if (!statSync(p).isFile()) throw new Error(`dist/assets/${f} is a folder: gravity.mjs carries flat files only`);

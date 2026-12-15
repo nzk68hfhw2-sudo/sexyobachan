@@ -4,8 +4,8 @@
 import './30_life.js'; // load order: the previous file first
 import { settings } from './settings/settings.ts';
 import { $, tryPlay } from './main.js';
-export const voice = { ok: typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined', on: true, v: null, chat: 8, n: 0 };
-try { if (localStorage.getItem('gc_voice') === '0') voice.on = false; } catch (e) { /* ignore */ }
+export const voice = { ok: typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined', on: false, v: null, chat: 8, n: 0 };
+try { voice.on = localStorage.getItem('gc_voice') === '1'; } catch (e) { voice.on = false; } // off until the player switches it on
 function pickVoice() { try { voice.v = speechSynthesis.getVoices().find((v) => /^ja/i.test(v.lang)) || null; } catch (e) { /* ignore */ } }
 if (voice.ok) { pickVoice(); try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) { /* ignore */ } }
 export function denpaSay(text, force) {
@@ -18,7 +18,7 @@ export function denpaSay(text, force) {
     if (!s) return;
     const u = new SpeechSynthesisUtterance(s.slice(0, 64));
     u.lang = 'ja-JP'; if (voice.v) u.voice = voice.v;
-    u.pitch = 0.3 + Math.random() * 1.7; u.rate = 0.85 + Math.random() * 0.65; u.volume = 0.85 * settings.get().volVoice;
+    u.pitch = 1; u.rate = 1; u.volume = 0.85 * settings.get().volVoice;
     u.onstart = u.onend = u.onerror = () => tryPlay(); // a voice line must not leave the music stopped (phones pause it when speech starts)
     speechSynthesis.speak(u); voice.n++;
   } catch (e) { voice.ok = false; }
