@@ -3,8 +3,8 @@ import { applyShake, blast, damage, rectAt, world } from './10_destroy.js';
 import { _o, drive, driveCar, playerVsCars, toggleCar, updateCars } from './11_cars.js';
 import { hitEntities } from './12_npc.js';
 import { addChaos, updateChaos } from './13_chaos.js';
-import { aimTarget } from './14_missions.js';
-import { flyUfo, ufo } from './18_ufo.js';
+import { aimTarget } from './14_aim.js';
+import { flyHeli, heli, heliSound } from './18_heli.js';
 import { driveTank, rideH, tank } from './29_tank.js';
 import { kiaiStep } from './36_fly.js';
 import { perk } from './43_shop.js';
@@ -1088,7 +1088,7 @@ function updateWeapons(dt) {
   weapon.cd -= dt; weapon.kick = Math.max(0, weapon.kick - dt * 9);
   weapon.holder.position.z = 0.32 - weapon.kick * 0.07; weapon.holder.rotation.x = -weapon.kick * 0.12;
   if (flashT > 0) { flashT -= dt; if (flashT <= 0) flash.visible = false; }
-  if (state === 'play' && weapon.firing && weapon.cd <= 0 && !ufo.ride && !tank.ride) {
+  if (state === 'play' && weapon.firing && weapon.cd <= 0 && !tank.ride) { // (the helicopter's door is open: you can shoot from it)
     if (!GUNS[weapon.i].auto) weapon.firing = false;
     fire(); scare(player.pos.x, player.pos.z, 24);
     player.facing += Math.atan2(Math.sin(camYaw + Math.PI - player.facing), Math.cos(camYaw + Math.PI - player.facing)) * 0.5;
@@ -1126,7 +1126,7 @@ const curLook = new V3(0, 1.5, 26);
 const tmp = new V3(), tmp2 = new V3();
 let hudT = 0;
 export function step() {
-  if (bridge.paused) { clock.elapsedTime -= clock.getDelta(); renderFrame(0); requestAnimationFrame(step); return; } // paused: the picture stays, time does not move
+  if (bridge.paused) { heliSound(0); clock.elapsedTime -= clock.getDelta(); renderFrame(0); requestAnimationFrame(step); return; } // paused: the picture stays, time does not move
   const dt = Math.min(0.05, clock.getDelta());
   bridge.simSec += dt; // simulated seconds: slower than real time when the frame rate drops under 20
   const pf0 = performance.now();
@@ -1146,9 +1146,9 @@ export function step() {
     if (padIn.lx || padIn.ly) { const sv = settings.get(); camYaw -= padIn.lx * dt * 2.8 * sv.sens; camPitch = Math.max(-0.25, Math.min(1.2, camPitch + padIn.ly * dt * 1.7 * sv.sens * (sv.invertY ? -1 : 1))); }
     const il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
     const dash = keys.ShiftLeft || keys.ShiftRight || dashTouch;
-    const maxV = (dash ? 14 : 7) * world.speedMul * perk.spd * CHARS[player.char].speed * (player.swim ? 0.42 : 1);
-    if (ufo.ride || tank.ride || drive.car || ride.v) { player.roof = null; player.swim = false; }
-    if (ufo.ride) { flyUfo(dt, ix, iz, dash); speedH = ufo.sp; } else if (tank.ride) { driveTank(dt, ix, iz, dash); speedH = Math.abs(tank.v); } else if (drive.car) { driveCar(dt, ix, iz, dash); speedH = Math.abs(drive.v); } else if (ride.v) { driveRide(dt, ix, iz, dash); speedH = ride.v ? Math.abs(ride.v.v) : 0; } else {
+    const maxV = (dash ? 14 : 7) * perk.spd * CHARS[player.char].speed * (player.swim ? 0.42 : 1);
+    if (heli.ride || tank.ride || drive.car || ride.v) { player.roof = null; player.swim = false; }
+    if (heli.ride) { flyHeli(dt, ix, iz, dash); speedH = heli.sp; } else if (tank.ride) { driveTank(dt, ix, iz, dash); speedH = Math.abs(tank.v); } else if (drive.car) { driveCar(dt, ix, iz, dash); speedH = Math.abs(drive.v); } else if (ride.v) { driveRide(dt, ix, iz, dash); speedH = ride.v ? Math.abs(ride.v.v) : 0; } else {
     if (player.vy > (player.vyEnd || 0) + 9.9) player.hitT = 0.7; // something threw the player (a jump is 9 to 11 from standing, and is not counted: see below)
     if (player.climb) { // pulling up onto a ledge: up first, then over
       const c = player.climb; c.t += dt; const k = Math.min(1, c.t / CLIMB_T), up = Math.min(1, k / 0.68), ov = Math.max(0, (k - 0.5) / 0.5), sm = (v) => v * v * (3 - 2 * v);
@@ -1209,7 +1209,7 @@ export function step() {
     const cp = Math.cos(camPitch);
     const dir = tmp2.set(Math.sin(camYaw) * cp, Math.sin(camPitch), Math.cos(camYaw) * cp);
     // pull camera in front of buildings
-    const camD = drive.car || ufo.ride || tank.ride ? camDist * 1.9 : ride.v ? camDist * (ride.v.kind === 'boat' ? 2.1 : 1.45) : camDist;
+    const camD = drive.car || heli.ride || tank.ride ? camDist * 1.9 : ride.v ? camDist * (ride.v.kind === 'boat' ? 2.1 : 1.45) : camDist;
     let maxD = camD;
     for (let k = 1; k <= 24; k++) {
       const d = (k / 24) * camD;

@@ -9,7 +9,8 @@ import { $, chime, miniMarks, player, scene, starGot, state, toast } from './mai
 import { world } from './10_destroy.js';
 import { drive, setToggleCar, toggleCar } from './11_cars.js';
 import { banner } from './13_chaos.js';
-import { ufo } from './18_ufo.js';
+import { clearEnemies, onEnemy, spawnGroup } from './17_enemies.js';
+import { heli } from './18_heli.js';
 import { tank } from './29_tank.js';
 import { onFrame } from './50_gfx.js';
 import { onWanted, wanted } from './53_wanted.js';
@@ -50,7 +51,7 @@ setToggleCar(function () {
   _toggleCar5();
 });
 function findSpot() {
-  if (state !== 'play' || tank.ride || ufo.ride) return null;
+  if (state !== 'play' || tank.ride || heli.ride) return null;
   const inVeh = !!(drive.car || ride.v); let best = null, bd = 1e9;
   if (used && (!inVeh || Math.hypot(used.x - player.pos.x, used.z - player.pos.z) > used.r + 8)) used = null;
   for (const s of spots) {
@@ -117,19 +118,22 @@ const KIND = { story: [0xffd84a, 'ストーリー', 'Story'], race: [0xff5a5a, '
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 let line = null, lastX = 0, lastZ = 0, kmh = 0;
 function view() {
-  return { x: player.pos.x, y: player.pos.y, z: player.pos.z, vehicle: tank.ride ? 'tank' : ufo.ride ? 'ufo' : vehicleKind(),
-    counters: { buildings: world.destroyed || 0, cars: world.carBoom || 0, signs: world.signHit || 0 }, wantedLevel: wanted.level, wantedPhase: wanted.phase, kmh, skip: skipReq };
+  return { x: player.pos.x, y: player.pos.y, z: player.pos.z, vehicle: tank.ride ? 'tank' : heli.ride ? 'heli' : vehicleKind(),
+    counters: { buildings: world.destroyed || 0, cars: world.carBoom || 0, signs: world.signHit || 0, enemies: world.enemyKill || 0, bosses: world.bossKill || 0 }, wantedLevel: wanted.level, wantedPhase: wanted.phase, kmh, skip: skipReq };
 }
 export function startMission(id) {
-  if (tank.ride || ufo.ride) { toast(tr('その乗り物では受けられない（上の者が酔う）', 'Not in that vehicle (the One Above gets seasick)')); return false; }
+  if (tank.ride || heli.ride) { toast(tr('その乗り物では受けられない（上の者が酔う）', 'Not in that vehicle (the One Above gets seasick)')); return false; }
   if (!book.start(id)) return false;
   const d = book.run.def; banner(L(d.title), L(d.brief)); chime(); line = null; return true;
 }
 export function abortMission(reason) {
-  if (!book.run) return; const d = book.run.def; book.abort(); line = null;
+  if (!book.run) return; const d = book.run.def; book.abort(); line = null; clearEnemies(MISSION_TAG);
   banner(tr('ミッション失敗', 'MISSION FAILED'), `${L(d.title)}：${reason || tr('やめた', 'Abandoned')}`);
 }
 onWanted((e) => { if (e === 'busted' && book.run) abortMission(tr('逮捕された', 'Busted')); });
+onEnemy((e) => { if (e === 'down' && book.run) abortMission(tr('たおれた', 'Knocked out')); });
+/** enemies a mission step asked for carry this tag, so they can be taken away when the mission ends */
+const MISSION_TAG = 'mission';
 // the givers: one spot for every mission; which ones are live is decided when asked
 for (const d of MISSIONS) {
   spots.push({ x: d.giver.x, z: d.giver.z, r: 5, veh: true, mission: d,
@@ -144,9 +148,10 @@ function handle(ev) {
   for (const e of ev) {
     if (e.type === 'line') line = L(e.text);
     else if (e.type === 'step') { line = null; chime(); }
+    else if (e.type === 'spawn') spawnGroup({ x: e.group.at.x, z: e.group.at.z, drones: e.group.drones || 0, walkers: e.group.walkers || 0, boss: e.group.boss, tag: MISSION_TAG, aggro: true });
     else if (e.type === 'point') { chime(); toast(e.left ? tr(`あと ${e.left}`, `${e.left} to go`) : tr('ぜんぶ通った', 'All of them')); }
-    else if (e.type === 'done') { line = null; chime(); banner(tr('ミッション達成', 'MISSION COMPLETE'), `+${yen(e.reward)}` + (e.time > 0 ? `　${fmt(e.time)}${e.best ? tr('（自己ベスト）', ' (personal best)') : ''}` : '') + (e.first ? '' : tr('（2回目以降は3割）', ' (30% on replays)'))); window.dispatchEvent(new CustomEvent('gc-autosave')); }
-    else if (e.type === 'failed') { line = null; banner(tr('ミッション失敗', 'MISSION FAILED'), e.reason === 'time' ? tr('時間切れ（時間は概念ではなかった）', 'Out of time (time was not a concept after all)') : tr('やめた', 'Abandoned')); }
+    else if (e.type === 'done') { line = null; chime(); clearEnemies(MISSION_TAG); banner(tr('ミッション達成', 'MISSION COMPLETE'), `+${yen(e.reward)}` + (e.time > 0 ? `　${fmt(e.time)}${e.best ? tr('（自己ベスト）', ' (personal best)') : ''}` : '') + (e.first ? '' : tr('（2回目以降は3割）', ' (30% on replays)'))); window.dispatchEvent(new CustomEvent('gc-autosave')); }
+    else if (e.type === 'failed') { line = null; clearEnemies(MISSION_TAG); banner(tr('ミッション失敗', 'MISSION FAILED'), e.reason === 'time' ? tr('時間切れ（時間は概念ではなかった）', 'Out of time (time was not a concept after all)') : tr('やめた', 'Abandoned')); }
   }
 }
 function hud(t) {

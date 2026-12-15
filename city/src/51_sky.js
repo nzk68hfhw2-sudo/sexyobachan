@@ -87,7 +87,7 @@ const DRY = { road: new THREE.Color(0x4d4f58), ground: 0.95 }, WET = new THREE.C
 let simT = 0;
 onFrame((dt) => {
   simT += dt;
-  if (state === 'play' && !world.skyHold) {
+  if (state === 'play') {
     weather.t -= dt;
     if (weather.t <= 0) {
       const r = Math.random(), k = weather.cur !== 'clear' ? (r < 0.75 ? 'clear' : r < 0.9 ? 'rain' : 'fog') : r < 0.6 ? 'rain' : 'fog';

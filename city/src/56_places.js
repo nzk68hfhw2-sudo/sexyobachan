@@ -10,7 +10,7 @@ import { $, CURB, HALF, chime, col, mapHooks, player, redrawMap, scene, state, t
 import { world } from './10_destroy.js';
 import { cars, drive, paintCar, toggleCar } from './11_cars.js';
 import { banner } from './13_chaos.js';
-import { ufo } from './18_ufo.js';
+import { heli } from './18_heli.js';
 import { setTod, tod } from './24_time.js';
 import { tank } from './29_tank.js';
 import { onFrame } from './50_gfx.js';
@@ -136,7 +136,7 @@ for (const g of GARAGES) spots.push({ x: g.at.x, z: g.at.z, r: 7, veh: true, whe
 const canTravel = () => (wanted.phase !== 'none' ? tr('手配中は改札を通れない', 'No trains while wanted') : book.run ? tr('ミッション中は電車に乗れない（上の者が見ている）', 'No trains during a mission (the One Above is watching)') : null);
 export function travelTo(p) {
   const no = canTravel(); if (no) { toast(no); return false; }
-  if (indoor.room) goOut(); if (ride.v) leaveRide(); else if (drive.car || tank.ride || ufo.ride) toggleCar();
+  if (indoor.room) goOut(); if (ride.v) leaveRide(); else if (drive.car || tank.ride || heli.ride) toggleCar();
   player.pos.set(p.at.x + 2.5, CURB, p.at.z + 2.5); player.vel.set(0, 0, 0); player.vy = 0; player.roof = null; player.climb = null;
   whoosh(); toast(tr(`${L(p.name)}　に着いた（電車は概念）`, `Arrived: ${L(p.name)} (the train was a concept)`)); return true;
 }

@@ -4,15 +4,14 @@
 import './main.js'; // load order: the previous file first
 import { scare } from './54_rides.js';
 import * as THREE from 'three';
-import { CELL, HALF, N, ROAD, V3, actx, blocks, camera, forRectsNear, isTouch, mapCanvas, mapK, noiseBuf, player, scene, setNoiseBuf, sfxOut, spark, toast, towerGroup } from './main.js';
+import { CELL, HALF, N, ROAD, V3, actx, blocks, camera, forRectsNear, isTouch, mapCanvas, mapK, noiseBuf, player, scene, setNoiseBuf, sfxOut, spark, towerGroup } from './main.js';
 import { cars, drive, explodeCar } from './11_cars.js';
 import { flingNpc, npcs } from './12_npc.js';
-import { COLLAPSE_LINES, addChaos } from './13_chaos.js';
-import { vendBlast } from './41_vend.js';
+import { addChaos } from './13_chaos.js';
+import { blastEnemies } from './17_enemies.js';
 import { perk } from './43_shop.js';
 import { patrolBlast } from './46_patrol.js';
-export const GRAVITY = 26; // m/s², unless an event changes world.grav for a while
-export const world = { grav: GRAVITY, speedMul: 1, chaos: 0, carBoom: 0, destroyed: 0 };
+export const world = { grav: 26, chaos: 0, carBoom: 0, destroyed: 0 }; // grav: m/s²
 export let shake = 0;
 export function setShake(v) { return (shake = v); } // shake is assigned from other files
 export function applyShake(dt) {
@@ -30,7 +29,6 @@ export function rectAt(x, y, z, pad) {
   return null;
 }
 export const collapsing = [], ruins = [], growing = [];
-const REGROW_LINES = ['ビルが生えてきました（旬）', 'ビル「戻りました。お土産はありません」', '再建築（無許可）', 'にょき', 'ビルが反省して戻ってきた', '建て直しました。高さは気分です'];
 const mapG = mapCanvas.getContext('2d');
 function tintRect(r, k) {
   const a = r.acc; if (!a) return;
@@ -62,11 +60,11 @@ function collapse(r) {
   if (near < 260) { rumble(Math.min(1, 0.35 + H / 150) * Math.max(0.2, 1 - near / 260)); shake = Math.max(shake, Math.min(1.2, H / 90) * Math.max(0, 1 - near / 200)); }
   mapG.fillStyle = '#463a36'; mapG.fillRect((r.x0 + HALF) * mapK, (r.z0 + HALF) * mapK, (r.x1 - r.x0) * mapK, (r.z1 - r.z0) * mapK);
   if (r.tower) {
-    towerFall = { t: 0 }; world.towerDown = true; addChaos(5000, 'タワー「このたびは、誠に、申し訳ございませんでした」');
+    towerFall = { t: 0 }; world.towerDown = true; addChaos(5000);
     return;
   }
   collapsing.push({ r, t: 0, dur: Math.min(3.2, 0.9 + H / 60) });
-  addChaos(Math.round(40 + H * 4), H > 60 ? pickNow(COLLAPSE_LINES) : null);
+  addChaos(Math.round(40 + H * 4));
   debrisBurst(cx, r.base, cz, Math.min(36, 8 + H / 4), rad, Math.min(H, 40));
   blast(cx, 1, cz, rad + 5, 0, true);
   // tall buildings drag their neighbours down with them
@@ -76,7 +74,7 @@ export function updateCollapse(dt) {
   for (let i = collapsing.length - 1; i >= 0; i--) {
     const c = collapsing[i]; c.t += dt / c.dur;
     const u = Math.min(1, c.t), e = u * u, r = c.r, a = r.acc, pa = a.mesh.geometry.attributes.position, arr = pa.array, o = a.orig;
-    const f = r.f || 1, H = r.h - r.base, keep = Math.min(1, 1.3 / H), k = (1 - e * (1 - keep)) * f, sh = (1 - u) * 0.45;
+    const H = r.h - r.base, keep = Math.min(1, 1.3 / H), k = 1 - e * (1 - keep), sh = (1 - u) * 0.45;
     for (let v = r.v0; v < r.v1; v++) {
       const q = v * 3;
       arr[q + 1] = r.base + (o[q + 1] - r.base) * k;
@@ -87,31 +85,21 @@ export function updateCollapse(dt) {
     if (Math.random() < dt * 14) { _dp.set(rr2(r.x0, r.x1), r.base + H * k * Math.random(), rr2(r.z0, r.z1)); spark(_dp, 3 + Math.random() * 4, 0x8a7f78, 0.7); }
     if (u >= 1) { collapsing.splice(i, 1); tintRect(r, 0.28); ruins.push({ r, t: 45 + Math.random() * 50 }); }
   }
-  // the city grows back (wrong): rubble sprouts into a building of a different height
+  // the city repairs itself: after a while the rubble quietly rises back into the building it was
   for (let i = ruins.length - 1; i >= 0; i--) {
     const q = ruins[i]; q.t -= dt; if (q.t > 0) continue;
     const r = q.r, px = drive.car ? drive.car.x : player.pos.x, pz = drive.car ? drive.car.z : player.pos.z;
     if (px > r.x0 - 3 && px < r.x1 + 3 && pz > r.z0 - 3 && pz < r.z1 + 3) { q.t = 3; continue; }
-    ruins.splice(i, 1);
-    const H0 = (r.h - r.base) / (r.f || 1);
-    r.f = Math.random() < 0.5 ? 1 : 0.35 + Math.random() * 1.6; r.h = r.base + H0 * r.f;
-    growing.push({ r, t: 0 });
-    if (Math.hypot((r.x0 + r.x1) / 2 - px, (r.z0 + r.z1) / 2 - pz) < 150) toast(pickNow(REGROW_LINES));
+    ruins.splice(i, 1); growing.push({ r, t: 0 });
   }
   for (let i = growing.length - 1; i >= 0; i--) {
-    const c = growing[i]; c.t += dt / 2.6;
+    const c = growing[i]; c.t += dt / 4;
     const u = Math.min(1, c.t), e = 1 - (1 - u) * (1 - u), r = c.r, a = r.acc, pa = a.mesh.geometry.attributes.position, arr = pa.array, o = a.orig;
-    const k = r.f * e * (1 + Math.sin(u * 9) * 0.12 * (1 - u)), sh = (1 - u) * 0.3;
-    for (let v = r.v0; v < r.v1; v++) {
-      const q = v * 3;
-      arr[q + 1] = r.base + (o[q + 1] - r.base) * k;
-      arr[q] = o[q] + Math.sin(v * 12.9898 + c.t * 60) * sh;
-      arr[q + 2] = o[q + 2] + Math.cos(v * 78.233 + c.t * 50) * sh;
-    }
+    for (let v = r.v0; v < r.v1; v++) { const q = v * 3; arr[q + 1] = r.base + (o[q + 1] - r.base) * e; arr[q] = o[q]; arr[q + 2] = o[q + 2]; }
     pa.needsUpdate = true;
     tintRect(r, 0.28 + 0.72 * u);
     if (u >= 1) {
-      growing.splice(i, 1); r.dead = false; r.max = 10 + Math.cbrt((r.x1 - r.x0) * (r.z1 - r.z0) * (r.h - r.base)) * 2.2; r.hp = r.max; r.b.rects.push(r);
+      growing.splice(i, 1); r.dead = false; r.hp = r.max; r.b.rects.push(r);
       mapG.fillStyle = '#b9b0c4'; mapG.fillRect((r.x0 + HALF) * mapK, (r.z0 + HALF) * mapK, (r.x1 - r.x0) * mapK, (r.z1 - r.z0) * mapK);
     }
   }
@@ -179,7 +167,7 @@ export function blast(x, y, z, R, dmg, quiet) {
     if (d < R + 1 && Math.abs(n.y - y) < R + 4) flingNpc(n, dx / (d || 1) * (6 + Math.random() * 10), 8 + Math.random() * 12, dz / (d || 1) * (6 + Math.random() * 10));
   }
   if (dmg > 0) {
-    vendBlast(x, y, z, R); patrolBlast(x, y, z, R);
+    patrolBlast(x, y, z, R); blastEnemies(x, y, z, R, dmg);
     forRectsNear(x, z, (r) => {
       const cx = Math.max(r.x0, Math.min(x, r.x1)), cz = Math.max(r.z0, Math.min(z, r.z1)), d = Math.hypot(x - cx, z - cz);
       if (d < R && y < r.h + R) hurtList.push(r, dmg * (1 - d / R * 0.6));

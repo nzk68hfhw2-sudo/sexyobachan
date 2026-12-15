@@ -22,7 +22,7 @@ export const ACTIONS: readonly ActionDef[] = [
   { id: 'use', key: 'KeyE', pad: 3, label: ['乗る・降りる・入る・話す', 'Enter / Exit / Use'] },
   { id: 'next', key: 'KeyR', pad: 5, label: ['次の武器', 'Next weapon'] },
   { id: 'prev', key: 'KeyT', pad: 4, label: ['前の武器', 'Previous weapon'] },
-  { id: 'down', key: 'KeyX', pad: 6, label: ['下降（UFO）', 'Descend (UFO)'] },
+  { id: 'down', key: 'KeyX', pad: 6, label: ['下降（ヘリ）', 'Descend (helicopter)'] },
   { id: 'brake', key: 'KeyV', pad: 1, label: ['ハンドブレーキ', 'Handbrake'] },
   { id: 'camL', key: 'KeyQ', pad: -1, label: ['視点を左へ', 'Look left'] },
   { id: 'camR', key: 'KeyC', pad: -1, label: ['視点を右へ', 'Look right'] },

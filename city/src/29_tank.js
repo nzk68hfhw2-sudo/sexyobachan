@@ -1,25 +1,23 @@
 // =====================================================================
-// TANK — insists it is a kei car. Rams buildings down, main gun, and it can jump (it should not)
+// TANK — parked near the player. Pushes buildings down, fires its main gun, crushes cars and robots
 // =====================================================================
 import './28_touch.js'; // load order: the previous file first
 import * as THREE from 'three';
-import { $, HALF, PJ, V3, camPitch, camYaw, flash, groundY, gunSound, jumpReq, player, pushOut, scene, setFlashT, setJumpReq, snapToRoad, state, toast, weapon, whoosh } from './main.js';
-import { blast, damage, pickNow, rectAt, rr2, rumble, setShake, shake, world } from './10_destroy.js';
+import { $, HALF, PJ, V3, camPitch, camYaw, flash, groundY, gunSound, player, pushOut, scene, setFlashT, setJumpReq, snapToRoad, state, weapon, whoosh } from './main.js';
+import { damage, rectAt, rr2, rumble, setShake, shake, world } from './10_destroy.js';
 import { _cp, cars, drive, explodeCar, setToggleCar, toggleCar } from './11_cars.js';
-import { boing, flingNpc, npcs, say } from './12_npc.js';
-import { EVENTS, banner } from './13_chaos.js';
-import { aimTarget } from './14_missions.js';
-import { ufo } from './18_ufo.js';
+import { flingNpc, npcs } from './12_npc.js';
+import { banner } from './13_chaos.js';
+import { aimTarget } from './14_aim.js';
+import { heli } from './18_heli.js';
 import { ACH } from './21_ach.js';
 import { perk } from './43_shop.js';
-Object.assign(world, { tankKill: 0, tankJump: 0, tankShot: 0 });
-const TANK_LINES = ['戦車「軽自動車です」', '戦車「車検は通ってます（気持ちは）」', '戦車「燃費？ リッター300メートルです」', '戦車「エコカー減税の対象のはず」', '戦車「乗って。免許は心にあるでしょ」', '戦車「路駐じゃないです。待機です」', '戦車「主砲？ これはウインカーです」', '戦車「小回りがきくのが自慢です（きかない）」'];
-const TANK_HIT = ['戦車「いまの、ウインカーです」', '戦車「車線変更しました（ビルごと）」', '戦車「ゴールド免許です」', '戦車「当たってません。向こうが来ました」', '戦車「軽なので被害も軽いはず」'];
-const TANK_LAND = ['着地（震度あり）', '軽自動車は、跳ねる（跳ねない）', 'サスペンションが泣いています', '道路「やめて」'];
+import { tr } from './i18n/i18n.ts';
+Object.assign(world, { tankKill: 0, tankShot: 0 });
 const TANK_GUN = { n: '戦車砲', rate: 0.75, speed: 95, rocket: true, splash: 15, dmg: 260, c: 0xffc060, snd: [55, 0.6, 1.0] };
 /** how much higher the camera and the aim sit while the player is in the tank */
 export const rideH = () => (tank.ride ? 1.5 : 0);
-export const tank = { x: -6.5, y: 0, z: 12, yaw: 2.4, v: 0, vy: 0, cd: 0, ride: false, sc: 1.7, talk: 5, kick: 0, grp: new THREE.Group(), tur: new THREE.Group(), bar: new THREE.Group(), mz: new THREE.Object3D(), beacon: null };
+export const tank = { x: -6.5, y: 0, z: 12, yaw: 2.4, v: 0, vy: 0, cd: 0, ride: false, kick: 0, grp: new THREE.Group(), tur: new THREE.Group(), bar: new THREE.Group(), mz: new THREE.Object3D(), beacon: null };
 {
   const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, metalness: 0.2 });
   const box = (w, h, d, x, y, z, c, par) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.position.set(x, y, z); m.castShadow = true; (par || tank.grp).add(m); return m; };
@@ -33,16 +31,6 @@ export const tank = { x: -6.5, y: 0, z: 12, yaw: 2.4, v: 0, vy: 0, cd: 0, ride: 
   const brl = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 3.4, 10).rotateX(Math.PI / 2).translate(0, 0, 1.7), mat(0x3c4a25)); brl.castShadow = true; tank.bar.add(brl);
   tank.mz.position.set(0, 0, 3.5); tank.bar.add(tank.mz);
   tank.tur.add(tank.bar); tank.grp.add(tank.tur);
-  // the plate it uses as evidence
-  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 52; const c = cv.getContext('2d');
-  c.fillStyle = '#ffe14a'; c.fillRect(0, 0, 256, 52); c.fillStyle = '#16101f'; c.font = '900 36px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('軽自動車です', 128, 28);
-  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
-  for (const s of [-1, 1]) { const pl = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 0.56), new THREE.MeshBasicMaterial({ map: tx })); pl.position.set(s * 1.62, 1.26, 0); pl.rotation.y = s * Math.PI / 2; tank.grp.add(pl); }
-  // beginner-driver mark on the back
-  const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 64; const d = cv2.getContext('2d');
-  for (const [col, x0, x1] of [['#ffd400', 6, 32], ['#2bb24c', 58, 32]]) { d.fillStyle = col; d.beginPath(); d.moveTo(32, 14); d.lineTo(x0, 4); d.lineTo(x0, 40); d.lineTo(32, 60); d.closePath(); d.fill(); }
-  const tx2 = new THREE.CanvasTexture(cv2); tx2.colorSpace = THREE.SRGBColorSpace;
-  const bm = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), new THREE.MeshBasicMaterial({ map: tx2, transparent: true })); bm.position.set(0.9, 1.1, -2.62); bm.rotation.y = Math.PI; tank.grp.add(bm);
   // findable from street level
   tank.beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 70, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0x9aff5a, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
   tank.beacon.position.y = 38; tank.grp.add(tank.beacon);
@@ -50,7 +38,7 @@ export const tank = { x: -6.5, y: 0, z: 12, yaw: 2.4, v: 0, vy: 0, cd: 0, ride: 
 }
 function boardTank() {
   tank.ride = true; player.group.visible = false; $('tCar').classList.add('on'); whoosh();
-  banner('戦車に搭乗（自称・軽自動車）', '撃つ：主砲　JUMP：戦車ジャンプ　体当たり：ビルが折れる');
+  banner(tr('戦車', 'TANK'), tr('撃つ：主砲　体当たりでビルや車を押しつぶせる', 'Fire: main gun   Drive into buildings and cars to crush them'));
 }
 const _toggleCar3 = toggleCar;
 setToggleCar(function () {
@@ -58,9 +46,9 @@ setToggleCar(function () {
     tank.ride = false; player.group.visible = true;
     _cp.set(tank.x + Math.cos(tank.yaw) * 3.8, tank.y, tank.z - Math.sin(tank.yaw) * 3.8); pushOut(_cp, 0.6);
     player.pos.set(_cp.x, tank.y + 0.3, _cp.z); player.vel.set(0, 0, 0); player.vy = 3; player.onGround = false;
-    $('tCar').classList.remove('on'); toast('戦車から降りた（路駐）'); return;
+    $('tCar').classList.remove('on'); return;
   }
-  if (!drive.car && !ufo.ride && Math.hypot(tank.x - player.pos.x, tank.z - player.pos.z) < 6.5 && Math.abs(tank.y - player.pos.y) < 6) { boardTank(); return; }
+  if (!drive.car && !heli.ride && Math.hypot(tank.x - player.pos.x, tank.z - player.pos.z) < 6.5 && Math.abs(tank.y - player.pos.y) < 6) { boardTank(); return; }
   return _toggleCar3();
 });
 const _tm = new V3(), _tt = new V3(), _td = new V3();
@@ -74,7 +62,7 @@ function fireTank() {
   gunSound(TANK_GUN); setShake(Math.max(shake, 0.35)); tank.v -= 3; world.tankShot++;
 }
 export function driveTank(dt, ix, iz, dash) {
-  const maxV = (dash ? 25 : 15) * world.speedMul * perk.spd;
+  const maxV = (dash ? 25 : 15) * perk.spd;
   const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
   const wx = fx * iz + rx * ix, wz = fz * iz + rz * ix, m = Math.min(1, Math.hypot(wx, wz));
   if (m > 0.1) { // the hull turns toward where you push, then goes
@@ -85,16 +73,15 @@ export function driveTank(dt, ix, iz, dash) {
   const sx = Math.sin(tank.yaw), sz = Math.cos(tank.yaw);
   tank.x += sx * tank.v * dt; tank.z += sz * tank.v * dt;
   const gy = groundY(tank.x, tank.z);
-  if (jumpReq && tank.y <= gy + 0.02) { tank.vy = 13; world.tankJump++; boing(); }
-  setJumpReq(false);
+  setJumpReq(false); // a tank does not jump
   tank.vy -= world.grav * dt; tank.y += tank.vy * dt;
-  if (tank.y <= gy) { if (tank.vy < -8) { blast(tank.x, 1, tank.z, 11, 150); toast(pickNow(TANK_LAND)); } tank.y = gy; tank.vy = 0; }
+  if (tank.y <= gy) { tank.y = gy; tank.vy = 0; }
   // buildings: lean on them until they give up
   _cp.set(tank.x, tank.y, tank.z); const bx = tank.x, bz = tank.z;
   pushOut(_cp, 2.4);
   if (Math.abs(_cp.x - bx) + Math.abs(_cp.z - bz) > 0.001) {
     const sg = Math.sign(tank.v || 1), hr = rectAt(bx + sx * 3.2 * sg, tank.y + 0.6, bz + sz * 3.2 * sg, 1.6);
-    if (hr && !hr.tower && !hr.dead) { damage(hr, (130 + Math.abs(tank.v) * 30) * dt); setShake(Math.max(shake, 0.2)); rumble(0.25); if (hr.dead) { world.tankKill++; say(tank, pickNow(TANK_HIT), 2.4); } }
+    if (hr && !hr.tower && !hr.dead) { damage(hr, (130 + Math.abs(tank.v) * 30) * dt); setShake(Math.max(shake, 0.2)); rumble(0.25); if (hr.dead) world.tankKill++; }
     tank.x = _cp.x; tank.z = _cp.z; tank.v *= 1 - Math.min(1, dt * 3);
   }
   tank.x = Math.max(-HALF + 3, Math.min(HALF - 3, tank.x)); tank.z = Math.max(-HALF + 3, Math.min(HALF - 3, tank.z));
@@ -124,18 +111,10 @@ export function updateTank(dt, t) {
       _cp.set(r[0] + 3.5, 0, r[1] + 3.5); pushOut(_cp, 2.8);
       tank.x = _cp.x; tank.z = _cp.z; tank.yaw = rr2(0, 6.28); tank.y = groundY(tank.x, tank.z);
     }
-    tank.talk -= dt;
-    if (tank.talk <= 0 && d < 18 && state === 'play') { tank.talk = 6 + Math.random() * 6; say(tank, pickNow(TANK_LINES), 3); }
   }
   tank.beacon.visible = !tank.ride; tank.beacon.material.opacity = 0.4 + Math.sin(t * 3) * 0.15;
   tank.bar.position.z = 1.1 - tank.kick * 0.5;
   const g = tank.grp; g.position.set(tank.x, tank.y, tank.z); g.rotation.y = tank.yaw;
 }
-EVENTS.push({ n: '納車のお知らせ（頼んでない）', s: '戦車が届きました。本人は軽自動車だと言っています', d: 12, on() {
-  if (tank.ride) { toast('戦車「もう乗ってるでしょ」'); return; }
-  const a = camYaw + Math.PI; _cp.set(player.pos.x + Math.sin(a) * 7, 0, player.pos.z + Math.cos(a) * 7); pushOut(_cp, 2.8);
-  tank.x = _cp.x; tank.z = _cp.z; tank.y = groundY(tank.x, tank.z) + 30; tank.vy = 0; tank.yaw = a; tank.talk = 1.5; whoosh();
-}, off() {} });
 ACH.push(['tk1', '軽自動車（自称）', '戦車に乗る', () => tank.ride]);
 ACH.push(['tk2', '車線変更（建物ごと）', '戦車の体当たりでビルを5棟たおす', () => world.tankKill >= 5]);
-ACH.push(['tk3', '空飛ぶ軽自動車', '戦車で10回ジャンプする', () => world.tankJump >= 10]);

@@ -1,75 +1,70 @@
 // =====================================================================
-// ROOFTOPS — roofs are solid now (see roofUnder in main.js). Manholes point upward and deliver you there,
-// and everybody's lost motivation turns out to have been lying around on top the whole time
+// ROOFTOPS — roofs are solid (see roofUnder in main.js). Jump pads on the pavements throw you up onto them,
+// and there are things to collect up there.
 // =====================================================================
 import './46_patrol.js'; // load order: the previous file first
 import * as THREE from 'three';
-import { C, CURB, N, blocks, chime, forRectsNear, groundY, miniMarks, player, roadCenter, scene, spark, state, toast, whoosh } from './main.js';
-import { blast, pickNow, rr2, rumble, setShake, shake, world } from './10_destroy.js';
+import { C, CURB, N, ROAD, blocks, chime, forRectsNear, groundY, miniMarks, player, roadCenter, scene, spark, state, toast, whoosh } from './main.js';
+import { pickNow, setShake, shake, world } from './10_destroy.js';
 import { _cp, _o, drive } from './11_cars.js';
-import { boing } from './12_npc.js';
-import { EVENTS, addChaos, banner } from './13_chaos.js';
-import { ufo } from './18_ufo.js';
+import { addChaos, banner } from './13_chaos.js';
+import { heli } from './18_heli.js';
 import { ACH } from './21_ach.js';
 import { tank } from './29_tank.js';
 import { kiai } from './36_fly.js';
-Object.assign(world, { manhole: 0, mhCar: 0, roofT: 0, roofMax: 0, roofChain: 0, yaruki: 0 });
-const MH_R = 1.8, YARUKI_N = 90;
-const MH_LINES = ['マンホール（上向き）', '下水道から、推薦されました', '蓋は、あとから来ます', '行き先：上（各階には止まりません）', '地面が「どうぞ」と言いました', '噴射の理由は、区役所で聞いてください', '上へまいります（下はありません）'];
-const MH_CAR = ['車でも、上がります', '車検には通りません', 'マンホールを踏みました（車ごと）'];
+import { ride } from './54_rides.js';
+import { tr } from './i18n/i18n.ts';
+Object.assign(world, { pads: 0, roofT: 0, roofMax: 0, roofChain: 0, yaruki: 0 });
+const PAD_R = 1.5, YARUKI_N = 90;
 const ROOF_LINES = ['屋上に着きました', '屋上、空いてます', 'ここは誰の屋上でもありません', '着地。室外機が見ています', '屋上は、道路です（今日から）'];
 const YARUKI_LINES = ['やる気を拾いました（誰のかは不明）', 'やる気、屋上に置き忘れられていた', '月曜のぶんのやる気です', 'やる気（個体）を回収', 'これは部長のやる気かもしれない', 'やる気が、少し湿っています', 'やる気は、高いところに溜まります'];
 export const roofSave = { got: '', lap: 0, tot: 0 };
 try { const s = JSON.parse(localStorage.getItem('gc_roof') || 'null'); if (s) { if (typeof s.got === 'string') roofSave.got = s.got; if (Number.isFinite(s.lap)) roofSave.lap = s.lap; if (Number.isFinite(s.tot)) roofSave.tot = s.tot; } } catch (e) { /* ignore */ }
 function saveRoof() { roofSave.got = yarukis.map((y) => (y.got ? '1' : '0')).join(''); try { localStorage.setItem('gc_roof', JSON.stringify(roofSave)); } catch (e) { /* ignore */ } }
 
-// ---- manholes: every other crossing, plus one in the park where you start
-export const manholes = [], mhGrid = new Map(), mhLids = [];
-let mhMesh = null, mhRing = null, mhRingMat = null, mhAuto = 9, mhStorm = 0, mhStormT = 0;
-const mhKey = (x, z) => (Math.floor(x / 8) + 512) * 1024 + Math.floor(z / 8) + 512;
+// ---- jump pads: on the pavement at every other street corner, plus one in the plaza where you start
+export const pads = [], padGrid = new Map();
+let padRingMat = null, padBeamMat = null;
+const padKey = (x, z) => (Math.floor(x / 8) + 512) * 1024 + Math.floor(z / 8) + 512;
 {
-  for (let kx = 1; kx < N; kx++) for (let kz = 1; kz < N; kz++) if ((kx + kz) % 2 === 0) manholes.push({ x: roadCenter(kx), y: 0, z: roadCenter(kz), cd: 0 });
-  manholes.push({ x: 4, y: groundY(4, 21), z: 21, cd: 0 }); // in plain sight at the start
+  for (let kx = 1; kx < N; kx++) for (let kz = 1; kz < N; kz++) if ((kx + kz) % 2 === 0) { const x = roadCenter(kx) + ROAD / 2 + 3.2, z = roadCenter(kz) + ROAD / 2 + 3.2; pads.push({ x, y: groundY(x, z), z, cd: 0 }); }
+  pads.push({ x: 4, y: groundY(4, 21), z: 21, cd: 0 }); // in plain sight at the start
+  // the top of a pad: a dark plate with a bright rim and three arrowheads
   const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d');
-  c.fillStyle = '#2b2f36'; c.fillRect(0, 0, 128, 128);
-  c.strokeStyle = '#555c68'; c.lineWidth = 3;
-  for (let k = 0; k < 8; k++) { c.beginPath(); c.moveTo(64, 64); c.lineTo(64 + Math.cos(k * Math.PI / 4) * 60, 64 + Math.sin(k * Math.PI / 4) * 60); c.stroke(); }
-  for (const r of [56, 40]) { c.beginPath(); c.arc(64, 64, r, 0, 6.283); c.stroke(); }
-  c.fillStyle = '#2b2f36'; c.beginPath(); c.arc(64, 64, 27, 0, 6.283); c.fill();
-  c.fillStyle = '#8ff6ff'; c.font = 'bold 44px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('上', 64, 67);
+  c.fillStyle = '#10222c'; c.fillRect(0, 0, 128, 128);
+  c.strokeStyle = '#6ef2ff'; c.lineWidth = 7; c.beginPath(); c.arc(64, 64, 56, 0, 6.283); c.stroke();
+  c.lineWidth = 9; c.lineCap = c.lineJoin = 'round';
+  for (let k = 0; k < 3; k++) { c.strokeStyle = ['#ffffff', '#b8f8ff', '#6ef2ff'][k]; c.beginPath(); c.moveTo(38, 54 + k * 20); c.lineTo(64, 32 + k * 20); c.lineTo(90, 54 + k * 20); c.stroke(); }
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-  const side = new THREE.MeshBasicMaterial({ color: 0x1c1f24 }), top = new THREE.MeshBasicMaterial({ map: tex });
-  mhMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(1.3, 1.3, 0.08, 24), [side, top, side], manholes.length);
-  mhRingMat = new THREE.MeshBasicMaterial({ color: 0x6ef2ff, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-  mhRing = new THREE.InstancedMesh(new THREE.RingGeometry(1.36, 1.78, 30).rotateX(-Math.PI / 2), mhRingMat, manholes.length);
-  manholes.forEach((m, i) => {
+  const side = new THREE.MeshBasicMaterial({ color: 0x1c3a48 }), top = new THREE.MeshBasicMaterial({ map: tex });
+  const base = new THREE.InstancedMesh(new THREE.CylinderGeometry(1.3, 1.45, 0.16, 16), [side, top, side], pads.length);
+  padRingMat = new THREE.MeshBasicMaterial({ color: 0x6ef2ff, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const ring = new THREE.InstancedMesh(new THREE.RingGeometry(1.5, 1.95, 24).rotateX(-Math.PI / 2), padRingMat, pads.length);
+  // a short column of light over each pad, bright at the bottom and gone by the top, so it shows from down the street
+  const bg = new THREE.CylinderGeometry(1.25, 1.25, 5, 14, 1, true).translate(0, 2.5, 0), bp = bg.attributes.position, bc = new Float32Array(bp.count * 3);
+  for (let k = 0; k < bp.count; k++) { const f = 1 - bp.getY(k) / 5; bc[k * 3] = 0.43 * f; bc[k * 3 + 1] = 0.95 * f; bc[k * 3 + 2] = f; }
+  bg.setAttribute('color', new THREE.BufferAttribute(bc, 3));
+  padBeamMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+  const beam = new THREE.InstancedMesh(bg, padBeamMat, pads.length);
+  pads.forEach((m, i) => {
     m.i = i;
-    _o.position.set(m.x, m.y + 0.05, m.z); _o.rotation.set(0, 0, 0); _o.updateMatrix(); mhMesh.setMatrixAt(i, _o.matrix);
-    _o.position.y = m.y + 0.07; _o.updateMatrix(); mhRing.setMatrixAt(i, _o.matrix);
-    for (let a = -1; a <= 1; a += 2) for (let b = -1; b <= 1; b += 2) { const k = mhKey(m.x + a * 1.6, m.z + b * 1.6); let L = mhGrid.get(k); if (!L) mhGrid.set(k, L = []); if (!L.includes(m)) L.push(m); }
+    _o.position.set(m.x, m.y + 0.08, m.z); _o.rotation.set(0, 0, 0); _o.updateMatrix(); base.setMatrixAt(i, _o.matrix);
+    _o.position.y = m.y + 0.19; _o.updateMatrix(); ring.setMatrixAt(i, _o.matrix); beam.setMatrixAt(i, _o.matrix);
+    for (let a = -1; a <= 1; a += 2) for (let b = -1; b <= 1; b += 2) { const k = padKey(m.x + a * 1.6, m.z + b * 1.6); let L = padGrid.get(k); if (!L) padGrid.set(k, L = []); if (!L.includes(m)) L.push(m); }
   });
-  mhMesh.frustumCulled = mhRing.frustumCulled = false; scene.add(mhMesh, mhRing);
-  const lg = new THREE.CylinderGeometry(1.25, 1.25, 0.14, 16), lm = new THREE.MeshStandardMaterial({ color: 0x3a3f48, roughness: 0.6, metalness: 0.5 });
-  for (let k = 0; k < 5; k++) { const mesh = new THREE.Mesh(lg, lm); mesh.visible = false; scene.add(mesh); mhLids.push({ m: mesh, on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, wx: 0, wz: 0 }); }
+  base.frustumCulled = ring.frustumCulled = beam.frustumCulled = false; scene.add(base, ring, beam);
 }
-export function mhNear(x, z) { const L = mhGrid.get(mhKey(x, z)); if (!L) return null; for (const m of L) if (Math.hypot(m.x - x, m.z - z) < MH_R) return m; return null; }
-function mhFx(m) { // steam, and the lid leaves first
-  _cp.set(m.x, m.y + 1.2, m.z); spark(_cp, 2.2, 0xffffff, 0.35); _cp.y = m.y + 5; spark(_cp, 3, 0xcff4ff, 0.5); _cp.y = m.y + 11; spark(_cp, 3.8, 0xffffff, 0.7);
-  const l = mhLids.find((o) => !o.on);
-  if (l) { l.on = true; l.x = m.x; l.y = m.y + 0.4; l.z = m.z; l.vx = rr2(-3, 3); l.vz = rr2(-3, 3); l.vy = rr2(26, 40); l.wx = rr2(-7, 7); l.wz = rr2(-7, 7); l.m.visible = true; }
-  if (Math.hypot(m.x - player.pos.x, m.z - player.pos.z) < 90) whoosh();
-}
-function mhQuietBlast(x, y, z, R) { const q = world.quiet; world.quiet = true; blast(x, y, z, R, 0, true); world.quiet = q; }
-export function mhErupt(m) { m.cd = 1.5; mhFx(m); mhQuietBlast(m.x, 1, m.z, 4.5); }
-export function mhLaunch(m, veh) { // veh 0: on foot, 1: car, 2: tank
-  m.cd = 1.2; mhFx(m); boing(); setShake(Math.max(shake, 0.35));
-  if (veh === 2) { tank.vy = 21; world.mhCar++; toast('戦車も、上がります'); return; }
-  if (veh === 1) { drive.vy = 27; world.mhCar++; toast(pickNow(MH_CAR)); return; }
+/** the pad under (x, z), if any */
+export function padNear(x, z) { const L = padGrid.get(padKey(x, z)); if (!L) return null; for (const m of L) if (Math.hypot(m.x - x, m.z - z) < PAD_R) return m; return null; }
+/** Throws the player (on foot) high enough to clear the tallest roof nearby. */
+export function padLaunch(m) {
+  m.cd = 1.2; whoosh(); setShake(Math.max(shake, 0.25));
+  _cp.set(m.x, m.y + 1.2, m.z); spark(_cp, 2.2, 0x6ef2ff, 0.35); _cp.y = m.y + 5; spark(_cp, 3, 0xcff4ff, 0.5);
   let H = 26;
   forRectsNear(m.x, m.z, (r) => { if (r.tower || r.h <= H) return; const cx = Math.max(r.x0, Math.min(m.x, r.x1)), cz = Math.max(r.z0, Math.min(m.z, r.z1)); if (Math.hypot(cx - m.x, cz - m.z) < 45) H = r.h; });
   player.vy = Math.sqrt(2 * world.grav * (Math.min(H, 210) + 11)); player.onGround = false; player.vel.x *= 0.4; player.vel.z *= 0.4; // just clears the tallest roof nearby
-  world.manhole++; addChaos(40, pickNow(MH_LINES));
-  if (world.manhole === 1) banner('マンホール（上向き）', '屋上に立てます。上に「やる気」が落ちています');
+  world.pads++; addChaos(40, null, true);
+  if (world.pads === 1) banner(tr('ジャンプパッド', 'JUMP PAD'), tr('光る床に乗ると、屋上まで飛べる', 'Step on a glowing pad and it throws you up to the rooftops'));
 }
 
 // ---- motivation: 90 pieces on fixed roofs (the city is the same every time, so progress carries over)
@@ -105,29 +100,11 @@ export function yarukiGet(y) {
 }
 export function updateRoof(dt, t) {
   const P = player.pos, play = state === 'play';
-  mhRingMat.opacity = 0.42 + Math.sin(t * 4) * 0.22;
-  for (const l of mhLids) {
-    if (!l.on) continue;
-    l.vy -= world.grav * dt; l.x += l.vx * dt; l.y += l.vy * dt; l.z += l.vz * dt;
-    l.m.position.set(l.x, l.y, l.z); l.m.rotation.x += l.wx * dt; l.m.rotation.z += l.wz * dt;
-    if (l.y <= 0.2 && l.vy < 0) { l.on = false; l.m.visible = false; _cp.set(l.x, 0.6, l.z); spark(_cp, 2, 0xcfd6e0, 0.25); mhQuietBlast(l.x, 0.6, l.z, 3); if (Math.hypot(l.x - P.x, l.z - P.z) < 40) { rumble(0.2); toast('蓋が、戻ってきました'); } }
-  }
-  // they also go off on their own, because of course they do
-  mhAuto -= dt; if (mhStorm > 0) { mhStorm -= dt; mhStormT -= dt; }
-  if (mhAuto <= 0 || (mhStorm > 0 && mhStormT <= 0)) {
-    if (mhAuto <= 0) mhAuto = rr2(7, 13); mhStormT = 0.28;
-    const R = mhStorm > 0 ? 150 : 105; let pick = null, n = 0;
-    for (const m of manholes) { if (m.cd > 0) continue; const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < R && d > 6 && Math.random() < 1 / ++n) pick = m; }
-    if (pick) mhErupt(pick);
-  }
-  for (const m of manholes) if (m.cd > 0) m.cd -= dt;
-  if (play && !ufo.ride) {
-    const veh = tank.ride ? 2 : drive.car ? 1 : 0, vx = veh === 2 ? tank.x : veh === 1 ? drive.car.x : P.x, vz = veh === 2 ? tank.z : veh === 1 ? drive.car.z : P.z;
-    const down = veh === 2 ? tank.vy === 0 : veh === 1 ? drive.car.y <= 0.01 : player.onGround && !player.roof;
-    if (down) { const m = mhNear(vx, vz); if (m && m.cd <= 0) mhLaunch(m, veh); }
-  }
+  padRingMat.opacity = 0.42 + Math.sin(t * 4) * 0.22; padBeamMat.opacity = 0.3 + Math.sin(t * 4) * 0.12;
+  for (const m of pads) if (m.cd > 0) m.cd -= dt;
+  if (play && !heli.ride && !tank.ride && !drive.car && !ride.v && player.onGround && !player.roof) { const m = padNear(P.x, P.z); if (m && m.cd <= 0) padLaunch(m); }
   // rooftops: time spent up there, and a chain for crossing from roof to roof without touching the street
-  const onFoot = !ufo.ride && !tank.ride && !drive.car, up = onFoot && !!player.roof;
+  const onFoot = !heli.ride && !tank.ride && !drive.car, up = onFoot && !!player.roof;
   if (play && up) {
     world.roofT += dt; if (P.y > world.roofMax) world.roofMax = P.y;
     if (!roofSeen) { roofSeen = true; banner('屋上に、立てます', 'ビルの上は歩けます。落ちても平気です（丈夫なので）'); }
@@ -158,6 +135,5 @@ export function updateRoof(dt, t) {
   if (near) { yMarkT = 0.5; yMark.on = !!best; if (best) { yMark.x = best.x; yMark.z = best.z; } }
 }
 let roofChainN = 0;
-EVENTS.push({ n: 'マンホールが、いっせいに噴射', s: '下水道の総意です。蓋が降ります', d: 12, on() { mhStorm = 12; mhStormT = 0; }, off() { mhStorm = 0; } });
-ACH.push(['rf1', '屋上の住人', 'ビルの屋上に立つ（マンホールで飛ぶ／うどん／気合い）', () => world.roofT > 0.5], ['rf2', '高いところが好き（煙ではない）', '高さ120m以上の屋上に立つ', () => world.roofMax >= 120], ['rf3', '屋上づたいに帰宅', '地面に降りずに屋上を5棟わたる', () => world.roofChain >= 5],
-  ['mh1', '下水道の推薦', 'マンホールで10回飛ぶ', () => world.manhole >= 10], ['yk1', 'やる気、ありました', '屋上の「やる気」を1個拾う', () => roofSave.tot >= 1], ['yk2', 'やる気の在庫', '「やる気」を合計30個拾う（累計）', () => roofSave.tot >= 30], ['yk3', '全員ぶんのやる気', '街の「やる気」を全部拾う（1周）', () => roofSave.lap >= 1]);
+ACH.push(['rf1', '屋上の住人', 'ビルの屋上に立つ（ジャンプ台で飛ぶ／うどん／気合い）', () => world.roofT > 0.5], ['rf2', '高いところが好き（煙ではない）', '高さ120m以上の屋上に立つ', () => world.roofMax >= 120], ['rf3', '屋上づたいに帰宅', '地面に降りずに屋上を5棟わたる', () => world.roofChain >= 5],
+  ['mh1', ['ハイジャンパー', 'High jumper'], ['ジャンプパッドで10回飛ぶ', 'Launch from jump pads 10 times'], () => world.pads >= 10], ['yk1', 'やる気、ありました', '屋上の「やる気」を1個拾う', () => roofSave.tot >= 1], ['yk2', 'やる気の在庫', '「やる気」を合計30個拾う（累計）', () => roofSave.tot >= 30], ['yk3', '全員ぶんのやる気', '街の「やる気」を全部拾う（1周）', () => roofSave.lap >= 1]);

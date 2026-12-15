@@ -11,6 +11,7 @@ import { flingNpc, npcs } from './12_npc.js';
 import { addChaos } from './13_chaos.js';
 import { perk } from './43_shop.js';
 import { carSlide, carTune, trafficLimit } from './54_rides.js';
+import { tr } from './i18n/i18n.ts';
 export const cars = [];
 let carBody, carLights;
 export const _o = new THREE.Object3D();
@@ -102,7 +103,7 @@ export function playerVsCars() {
     if (d < 1.9) {
       if (c.mode === 0 && c.cur > 6) {
         player.vy = 12; player.onGround = false; player.vel.x = Math.sin(c.yaw) * c.cur * 1.3; player.vel.z = Math.cos(c.yaw) * c.cur * 1.3;
-        addChaos(100, 'はねられた（軽傷）（無傷）（むしろ元気）'); setShake(0.6);
+        addChaos(100, tr('車にぶつかった', 'Hit by a car')); setShake(0.6);
       } else { player.pos.x = c.x + dx / (d || 1) * 1.9; player.pos.z = c.z + dz / (d || 1) * 1.9; }
     }
   }
@@ -122,10 +123,10 @@ export let toggleCar = function () {
     toast('降りた');
   } else {
     const c = nearestCar(6);
-    if (!c) { toast('近くに車がない（概念としてはある）'); return; }
+    if (!c) { toast(tr('近くに車がない', 'No car nearby')); return; }
     if (c.burnt) { c.burnt = false; carBody.setColorAt(c.i, c.color); carBody.instanceColor.needsUpdate = true; }
     c.mode = 1; c.rx = c.rz = 0; drive.car = c; drive.v = 0; drive.vy = 0;
-    whoosh(); toast('乗った（屋根に）');
+    whoosh(); toast(tr('車に乗った', 'In the car'));
   }
   $('tCar').classList.toggle('on', !!drive.car);
 };
@@ -133,7 +134,7 @@ export function setToggleCar(v) { return (toggleCar = v); } // toggleCar is assi
 export function driveCar(dt, ix, iz, dash) {
   const c = drive.car;
   const tn = carTune(c); // the workshop's work, on the player's own car
-  const maxV = (dash ? 56 : 36) * world.speedMul * perk.spd * (tn ? tn.speed : 1);
+  const maxV = (dash ? 56 : 36) * perk.spd * (tn ? tn.speed : 1);
   if (iz > 0) drive.v += 22 * iz * dt * (dash ? 1.6 : 1) * (tn ? tn.accel : 1);
   else if (iz < 0) drive.v += 34 * iz * dt;
   else drive.v -= drive.v * Math.min(1, dt * 0.7);

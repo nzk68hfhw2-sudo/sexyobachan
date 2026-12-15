@@ -10,7 +10,7 @@ import { damage, rectAt, rr2, rumble, setShake, shake, world } from './10_destro
 import { cars, drive, explodeCar, nearestCar, setToggleCar, toggleCar } from './11_cars.js';
 import { flingNpc, npcs } from './12_npc.js';
 import { addChaos } from './13_chaos.js';
-import { ufo } from './18_ufo.js';
+import { heli } from './18_heli.js';
 import { tank } from './29_tank.js';
 import { perk } from './43_shop.js';
 import { onFrame } from './50_gfx.js';
@@ -87,7 +87,7 @@ export function leaveRide() {
 const _toggleCar4 = toggleCar;
 setToggleCar(function () {
   if (ride.v) { leaveRide(); return; }
-  if (!drive.car && !tank.ride && !ufo.ride) {
+  if (!drive.car && !tank.ride && !heli.ride) {
     const r = nearestRide(5), c = nearestCar(6);
     if (r && (!c || r.d <= Math.hypot(c.x - player.pos.x, c.z - player.pos.z))) {
       ride.v = r.v; r.v.v = 0; r.v.dir = r.v.yaw; player.enterT = 0.45; whoosh();
@@ -102,7 +102,7 @@ setToggleCar(function () {
 const turnTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 export function driveRide(dt, ix, iz, dash) {
   const v = ride.v, boat = v.kind === 'boat', hb = !!keys.KeyV;
-  const maxV = (boat ? (dash ? 34 : 22) : (dash ? 50 : 32)) * world.speedMul * perk.spd;
+  const maxV = (boat ? (dash ? 34 : 22) : (dash ? 50 : 32)) * perk.spd;
   if (hb) v.v -= v.v * Math.min(1, dt * (boat ? 1.6 : 3.2));
   else if (iz > 0) v.v += (boat ? 13 : 26) * iz * dt * (dash ? 1.5 : 1);
   else if (iz < 0) v.v += (boat ? 16 : 34) * iz * dt;
@@ -173,9 +173,13 @@ export function trafficLimit(c, target) {
 export const panic = { x: 0, z: 0, r: 0, t: 0 };
 /** something loud happened here: ordinary residents within r run away for a while */
 export function scare(x, z, r) { if (panic.t > 0 && r < panic.r && Math.hypot(x - panic.x, z - panic.z) < panic.r) { panic.t = Math.max(panic.t, 2.5); return; } panic.x = x; panic.z = z; panic.r = r; panic.t = 4; }
-/** Ordinary walkers: 0 = stand still (waiting at the kerb), 1 = carry on, more = run at that speed (panic). */
-export function walkerAI(n) {
-  if (panic.t > 0) { const dx = n.x - panic.x, dz = n.z - panic.z; if (dx * dx + dz * dz < panic.r * panic.r) { n.yaw = Math.atan2(dx, dz) + Math.sin(n.i * 7.3) * 0.5; n.t = 2; n.kerb = 0; return 6.5; } }
+/** Ordinary walkers: 0 = stand still (waiting at the kerb), 1 = carry on, more = run at that speed (frightened). */
+export function walkerAI(n, dt) {
+  if (panic.t > 0) { const dx = n.x - panic.x, dz = n.z - panic.z; if (dx * dx + dz * dz < panic.r * panic.r) { n.fear = Math.max(n.fear || 0, 5 + (n.i % 5)); n.fx = panic.x; n.fz = panic.z; } }
+  if (n.fear > 0) { // they keep running from where it happened for some seconds after it is over, then calm down
+    n.fear -= dt; if (n.fear <= 0) { n.fear = 0; n.fo = 0; n.t = 0; return 1; }
+    n.yaw = Math.atan2(n.x - n.fx, n.z - n.fz) + Math.sin(n.i * 7.3) * 0.5 + (n.fo || 0); n.t = 2; n.kerb = 0; return 6.5;
+  }
   if (!inBlock(n.x, n.z)) { n.kerb = 0; return 1; } // on the road: keep going, the other side is close
   const sx = Math.sin(n.yaw), sz = Math.cos(n.yaw);
   if (inBlock(n.x + sx * 1.1, n.z + sz * 1.1)) return 1;

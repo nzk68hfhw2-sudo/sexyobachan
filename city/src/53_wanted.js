@@ -9,7 +9,7 @@ import { world } from './10_destroy.js';
 import { drive } from './11_cars.js';
 import { npcs } from './12_npc.js';
 import { banner } from './13_chaos.js';
-import { ufo } from './18_ufo.js';
+import { heli } from './18_heli.js';
 import { tank } from './29_tank.js';
 import { patrols } from './46_patrol.js';
 import { Wanted } from './game/wanted.ts';
@@ -42,7 +42,7 @@ function clear(ax, az, bx, bz, y) {
 function officerSees() {
   if (state !== 'play' || world.hidden) return false;
   const p = where(), py = (tank.ride ? tank.y : player.pos.y) + 1.3;
-  if (ufo.ride && player.pos.y > 45) return false; // too high to make out
+  if (heli.ride && player.pos.y > 45) return false; // too high to make out
   for (const q of patrols) if (q.on && Math.hypot(q.x - p.x, q.z - p.z) < 85 && clear(q.x, q.z, p.x, p.z, 1.3)) return true;
   for (const n of npcs) {
     if (n.ty !== 12 || n.st !== 0) continue;

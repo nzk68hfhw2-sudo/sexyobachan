@@ -5,7 +5,7 @@ import { defaultProgress } from '../../src/game/progress';
 import { HALF, onLand, type P2 as P } from '../../src/world/grid';
 import { PIERS, pierEnd } from '../../src/game/catalog';
 
-const view = (over: Partial<WorldView> = {}): WorldView => ({ x: 0, y: 0, z: 0, vehicle: null, counters: { buildings: 0, cars: 0, signs: 0 }, wantedLevel: 0, wantedPhase: 'none', kmh: 0, skip: false, ...over });
+const view = (over: Partial<WorldView> = {}): WorldView => ({ x: 0, y: 0, z: 0, vehicle: null, counters: { buildings: 0, cars: 0, signs: 0, enemies: 0, bosses: 0 }, wantedLevel: 0, wantedPhase: 'none', kmh: 0, skip: false, ...over });
 const L = (s: string): [string, string] => [s, s];
 
 /** Plays a mission the way a perfect player would: looks at the objective and does exactly that. Returns the events. */
@@ -19,6 +19,8 @@ function autoplay(book: MissionBook, id: string, maxSteps = 2000): string[] {
     if (s.type === 'goto') { w.vehicle = s.vehicle ?? (s.foot ? null : w.vehicle); w.x = s.at.x; w.z = s.at.z; }
     if (s.type === 'collect' || s.type === 'checkpoints') { w.vehicle = s.vehicle ?? (s.foot ? null : w.vehicle); const t = run.objective()!.targets[0]; w.x = t.x; w.z = t.z; }
     if (s.type === 'destroy') w.counters[s.what] += 1;
+    if (s.type === 'defeat') w.counters.enemies += 1;
+    if (s.type === 'boss') w.counters.bosses += 1;
     if (s.type === 'wanted') { w.wantedLevel = s.level; w.wantedPhase = 'chase'; }
     if (s.type === 'escape') { w.wantedLevel = 0; w.wantedPhase = 'none'; }
     if (s.type === 'height') w.y = s.y + 1;
@@ -114,6 +116,29 @@ describe('mission engine', () => {
     const w = view(); w.counters.signs = 50; run.update(0.1, w); expect(run.status).toBe('active'); expect(run.count(w)).toEqual([0, 2]);
     w.counters.signs = 51; run.update(0.1, w); expect(run.count(w)).toEqual([1, 2]); w.counters.signs = 52; run.update(0.1, w); expect(run.status).toBe('done');
   });
+  it('defeat steps ask for their enemies once, then count the ones defeated since the step started', () => {
+    const at = { x: 30, z: -40 };
+    const run = new MissionRun({ id: 'e', kind: 'story', title: L('t'), brief: L('b'), giver: { x: 0, z: 0 }, reward: 1, steps: [{ type: 'defeat', count: 3, text: L('x'), spawn: { at, drones: 2, walkers: 1 } }] });
+    const w = view(); w.counters.enemies = 7;
+    expect(run.update(0.1, w)).toEqual([{ type: 'spawn', group: { at, drones: 2, walkers: 1 } }]);
+    expect(run.objective()!.targets).toEqual([at]); expect(run.count(w)).toEqual([0, 3]);
+    w.counters.enemies = 9; expect(run.update(0.1, w)).toEqual([]); expect(run.count(w)).toEqual([2, 3]); expect(run.status).toBe('active');
+    w.counters.enemies = 12; run.update(0.1, w); expect(run.status).toBe('done');
+  });
+  it('a defeat step without a group spawns nothing and has no target', () => {
+    const run = new MissionRun({ id: 'e2', kind: 'story', title: L('t'), brief: L('b'), giver: { x: 0, z: 0 }, reward: 1, steps: [{ type: 'defeat', count: 1, text: L('x') }] });
+    const w = view(); expect(run.update(0.1, w)).toEqual([]); expect(run.objective()!.targets).toEqual([]);
+    w.counters.enemies = 1; run.update(0.1, w); expect(run.status).toBe('done');
+  });
+  it('boss steps call the boss to its place and end when a boss is defeated', () => {
+    const at = { x: -200, z: 120 };
+    const book = new MissionBook([{ id: 'b', kind: 'story', title: L('t'), brief: L('b'), giver: { x: 0, z: 0 }, reward: 500, steps: [{ type: 'boss', boss: 'spider', at, text: L('x') }] }], defaultProgress());
+    const w = view(), m0 = book.progress.money; w.counters.bosses = 2; w.counters.enemies = 40; book.start('b');
+    expect(book.update(0.1, w)).toEqual([{ type: 'spawn', group: { at, boss: 'spider' } }]);
+    expect(book.run!.objective()!.targets).toEqual([at]); expect(book.run!.count(w)).toBeNull();
+    w.counters.enemies = 60; book.update(0.1, w); expect(book.run).not.toBeNull(); // ordinary robots do not count
+    w.counters.bosses = 3; expect(book.update(0.1, w).map((e) => e.type)).toEqual(['done']); expect(book.progress.money).toBe(m0 + 500);
+  });
   it('pays in full the first time, a share on replays, and keeps the best time', () => {
     const book = new MissionBook(MISSIONS, defaultProgress()), m = TIMES[0], m0 = book.progress.money;
     autoplay(book, m.id); expect(book.progress.money).toBe(m0 + m.reward);
@@ -131,7 +156,7 @@ describe('time limits', () => {
   // Nobody has played these with a stopwatch yet, so at least the arithmetic must hold: the distance along the streets
   // (straight lines at sea, plus a quarter), at a speed well under the vehicle's top speed, fits inside the limit with room to spare.
   // Top speeds in the game: car 36 m/s (56 boosted), bike 32 (50), boat 22 (34), on foot 14 (dash).
-  const MODEST = { car: 22, bike: 20, boat: 14, foot: 9, tank: 12, ufo: 30 }, BRISK = { car: 28, bike: 25, boat: 17, foot: 11, tank: 14, ufo: 34 };
+  const MODEST = { car: 22, bike: 20, boat: 14, foot: 9, tank: 12, heli: 30 }, BRISK = { car: 28, bike: 25, boat: 17, foot: 11, tank: 14, heli: 34 };
   type V = keyof typeof MODEST;
   function seconds(m: MissionDef, speed: Record<V, number>, route: (a: P, b: P) => P[], len: (p: P[]) => number): number {
     let at: P = m.giver, need = 0, veh: V = 'foot';

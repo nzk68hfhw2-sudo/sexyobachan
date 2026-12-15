@@ -2,14 +2,12 @@
 // POLICE ON FOOT — how many officers are on the street for the current wanted level
 // (the wanted rules themselves are in 53_wanted.js, the patrol cars in 46_patrol.js)
 // =====================================================================
-import './14_missions.js'; // load order: the previous file first
+import './14_aim.js'; // load order: the previous file first
 import { stepWanted, wanted } from './53_wanted.js';
 import { player } from './main.js';
 import { world } from './10_destroy.js';
 import { NPC_N, npcs, setForceCop, spawnNpc } from './12_npc.js';
-import { EVENTS } from './13_chaos.js';
-export const COP_LINES = ['止まりなさい（概念的に）', '職務質問です。あなたは何角形ですか', '逮捕します（気持ちの上で）', 'ピーポー（口で言ってる）', '免許証と座標を見せなさい', '公務執行妨害（公務は未定）', '署まで来い。署はない'];
-EVENTS.push({ n: '警察（概念）が本気を出しました', s: 'パトロールが増えます', d: 18, on() { world.heat = 6; }, off() {} });
+export const COP_LINES = [['止まりなさい！', 'Stop right there!'], ['警察だ！', 'Police!'], ['動くな！', 'Freeze!'], ['逃げてもむだだ！', 'There is nowhere to run!']]; // [日本語, English]
 // ---------- heat / wanted level ----------
 world.heat = 0;
 let copT = 0;

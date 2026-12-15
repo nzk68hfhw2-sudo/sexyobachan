@@ -30,6 +30,10 @@ export interface Bridge {
   wanted(): { level: number; phase: 'none' | 'chase' | 'search'; heat: number; seen: boolean; searchLeft: number; unseen: number; escapes: number; busts: number };
   /** seconds until the next random city event */
   holdEvents(sec: number): void;
+  /** robots and drones about, the boss if one is alive, and the player's health */
+  enemies(): { alive: number; drones: number; walkers: number; boss: { kind: string; hp: number; max: number; x: number; z: number } | null; kills: number; bossKills: number; hp: number; hpMax: number; downs: number };
+  /** the random event that is running (id null: none), seconds left, seconds until the next one */
+  event(): { id: string | null; left: number; next: number };
   inVehicle(): boolean;
   story(): { money: number; mission: string | null; step: number; stepType: string | null; status: string | null; time: number; targets: { x: number; z: number }[]; vehicle: string | null; foot: boolean; line: string | null; prompt: string | null; done: number; total: number; next: string | null; menu: string | null };
   places(): { indoor: string | null; outfit: string; hat: string; tune: { engine: number; grip: number; armor: number; paint: number }; myCar: { x: number; z: number; mode: number; driving: boolean }; safehouses: string[]; travel: string[]; dest: { x: number; z: number } | null; path: number };

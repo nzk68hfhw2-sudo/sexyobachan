@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { OUTFITS, PAINTS, SAFEHOUSES, TUNE_MAX, TUNE_PRICE, tuneEffect } from '../../src/game/catalog';
-import { START_MONEY, Shop, defaultProgress, earn, fine, sanitizeProgress } from '../../src/game/progress';
+import { START_MONEY, Shop, defaultProgress, earn, fine, sanitizeProgress, spend } from '../../src/game/progress';
 
 describe('progress', () => {
   it('a new game starts with a little money, the default outfit and the first safehouse', () => {
@@ -41,5 +41,6 @@ describe('shop', () => {
     expect(Shop.safehouse(p, 'port')).toBe('poor'); expect(p.safehouses).toEqual(['home']);
     p.money = SAFEHOUSES[1].price; expect(Shop.safehouse(p, 'port')).toBe('ok'); expect(Shop.safehouse(p, 'port')).toBe('owned'); expect(p.money).toBe(0);
   });
+  it('spending needs the whole price: nothing is taken when the player is short', () => { const p = defaultProgress(); p.money = 150; expect(spend(p, 120)).toBe(true); expect(p.money).toBe(30); expect(spend(p, 120)).toBe(false); expect(p.money).toBe(30); expect(spend(p, -5)).toBe(true); expect(p.money).toBe(30); });
   it('fines never take more than the player has', () => { const p = defaultProgress(); p.money = 300; expect(fine(p, 1000)).toBe(300); expect(p.money).toBe(0); earn(p, 50.7); expect(p.money).toBe(50); });
 });

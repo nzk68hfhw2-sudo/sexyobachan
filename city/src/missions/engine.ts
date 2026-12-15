@@ -6,9 +6,12 @@ import type { Progress } from '../game/progress';
 import type { WantedPhase } from '../game/wanted';
 import type { P2 } from '../world/grid';
 
-export type VehicleKind = 'car' | 'bike' | 'boat' | 'tank' | 'ufo';
+export type VehicleKind = 'car' | 'bike' | 'boat' | 'tank' | 'heli';
 export type MissionKind = 'story' | 'race' | 'delivery' | 'collect' | 'time';
-export type CounterKey = 'buildings' | 'cars' | 'signs';
+export type CounterKey = 'buildings' | 'cars' | 'signs' | 'enemies' | 'bosses';
+export type BossKind = 'mech' | 'gunship' | 'spider';
+/** a group of rogue machines the game should put into the city */
+export interface SpawnGroup { at: P2; drones?: number; walkers?: number; boss?: BossKind }
 
 export type Step =
   /** lines of dialogue, shown one after another */
@@ -23,6 +26,10 @@ export type Step =
   | { type: 'ride'; vehicle: VehicleKind; text: L }
   /** destroy a number of things (counted from when the step starts) */
   | { type: 'destroy'; what: CounterKey; count: number; text: L }
+  /** defeat a number of rogue robots or drones (counted from when the step starts); `spawn` puts a group there first */
+  | { type: 'defeat'; count: number; text: L; spawn?: SpawnGroup }
+  /** defeat a boss robot, which appears at `at` when the step starts */
+  | { type: 'boss'; boss: BossKind; at: P2; text: L }
   /** reach a wanted level */
   | { type: 'wanted'; level: number; text: L }
   /** lose the police (wanted level back to zero) */
@@ -61,6 +68,8 @@ export type MissionEvent =
   | { type: 'line'; text: L }
   | { type: 'step'; index: number }
   | { type: 'point'; index: number; left: number }
+  /** the step that just started wants these enemies in the city */
+  | { type: 'spawn'; group: SpawnGroup }
   | { type: 'done'; time: number; reward: number; first: boolean; best: boolean }
   | { type: 'failed'; reason: 'time' | 'abort' };
 export interface Objective { text: L; progress?: [number, number]; targets: P2[]; timeLeft?: number; vehicle?: VehicleKind; foot?: boolean; carry?: L }
@@ -91,6 +100,8 @@ export class MissionRun {
     if (s.type === 'collect') this.got = s.points.map(() => false);
     if (s.type === 'checkpoints') this.next = 0;
     if (s.type === 'destroy') this.base = w.counters[s.what];
+    if (s.type === 'defeat') { this.base = w.counters.enemies; if (s.spawn) ev.push({ type: 'spawn', group: s.spawn }); }
+    if (s.type === 'boss') { this.base = w.counters.bosses; ev.push({ type: 'spawn', group: { at: s.at, boss: s.boss } }); }
     if (s.type === 'say') { this.lineIx = 0; this.lineT = LINE_SEC; ev.push({ type: 'line', text: s.lines[0] }); }
   }
   /** true when the current step's condition is met */
@@ -112,6 +123,8 @@ export class MissionRun {
         return this.next >= s.points.length;
       case 'ride': return w.vehicle === s.vehicle;
       case 'destroy': return w.counters[s.what] - this.base >= s.count;
+      case 'defeat': return w.counters.enemies - this.base >= s.count;
+      case 'boss': return w.counters.bosses - this.base >= 1;
       case 'wanted': return w.wantedLevel >= s.level;
       case 'escape': return w.wantedLevel === 0 && w.wantedPhase === 'none';
       case 'height': return w.y >= s.y;
@@ -143,12 +156,18 @@ export class MissionRun {
       case 'collect': return { text: s.text, targets: s.points.filter((_, i) => !this.got[i]), progress: [this.got.filter(Boolean).length, s.points.length], timeLeft, vehicle: s.vehicle, foot: s.foot };
       case 'checkpoints': return { text: s.text, targets: s.points.slice(this.next, this.next + 2), progress: [this.next, s.points.length], timeLeft, vehicle: s.vehicle, foot: s.foot };
       case 'ride': return { text: s.text, targets: [], timeLeft, vehicle: s.vehicle };
-      case 'destroy': return { text: s.text, targets: [], timeLeft };
+      case 'defeat': return { text: s.text, targets: s.spawn ? [s.spawn.at] : [], timeLeft };
+      case 'boss': return { text: s.text, targets: [s.at], timeLeft };
       default: return { text: s.text, targets: [], timeLeft };
     }
   }
   /** how far the current counting step has got, given the world now (for the HUD) */
-  count(w: WorldView): [number, number] | null { const s = this.def.steps[this.step]; return this.status === 'active' && s.type === 'destroy' ? [Math.min(s.count, w.counters[s.what] - this.base), s.count] : null; }
+  count(w: WorldView): [number, number] | null {
+    const s = this.def.steps[this.step]; if (this.status !== 'active') return null;
+    if (s.type === 'destroy') return [Math.min(s.count, w.counters[s.what] - this.base), s.count];
+    if (s.type === 'defeat') return [Math.min(s.count, w.counters.enemies - this.base), s.count];
+    return null;
+  }
 }
 
 export const REPLAY_SHARE = 0.3; // a mission done before pays this share of its reward

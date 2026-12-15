@@ -104,8 +104,8 @@ export const STORY: MissionDef[] = [
     id: 's09', kind: 'story', requires: 's08', title: ['第9話　上の者に会いに行く', 'Ch.9  Going up to meet the one above'], brief: ['上の者は上にいる。上とはどこか。とりあえず60m。', 'The one above is above. How far above? Start with 60 m.'],
     giver: { x: 0, z: 44 }, reward: 8000,
     steps: [
-      { type: 'say', lines: [['＜上の者＞会いたいですか。では上がってきなさい。', '<The One Above> You wish to meet me? Then come up.'], ['＜上の者＞光るマンホールが、だいたい送ってくれます。', '<The One Above> The glowing manholes will more or less take you.']] },
-      { type: 'height', y: 60, text: ['高さ60m以上へ上がる（光るマンホール・屋上・気合い）', 'Get 60 m above the street (glowing manhole, roofs, willpower)'] },
+      { type: 'say', lines: [['＜上の者＞会いたいですか。では上がってきなさい。', '<The One Above> You wish to meet me? Then come up.'], ['＜上の者＞光るジャンプ台が、だいたい送ってくれます。', '<The One Above> The glowing jump pads will more or less take you.']] },
+      { type: 'height', y: 60, text: ['高さ60m以上へ上がる（光るジャンプ台・屋上・気合い）', 'Get 60 m above the street (glowing jump pad, roofs, willpower)'] },
       { type: 'say', lines: [['＜上の者＞そこではありません。もっと上です。', '<The One Above> Not there. Higher.']] },
       { type: 'height', y: 150, text: ['高さ150m以上へ上がる', 'Get 150 m above the street'] },
       { type: 'say', lines: [['＜上の者＞……実は私、下にいます。', '<The One Above> ...In truth, I am below.'], ['＜上の者＞「上の者」は名字です。', '<The One Above> "The One Above" is my surname.']] },
@@ -169,7 +169,7 @@ export const COLLECTS: MissionDef[] = [
 const time = (id: string, title: MissionDef['title'], brief: MissionDef['brief'], steps: MissionDef['steps'], timeLimit: number, reward: number, giver: P2): MissionDef => ({ id, kind: 'time', title, brief, giver, reward, timeLimit, steps });
 export const TIMES: MissionDef[] = [
   time('t01', ['タイムアタック：駅まで全力', 'Time attack: flat out to the station'], ['3ブロック先まで走る。遅刻の再現。', 'Run three blocks. A re-enactment of being late.'], [{ type: 'goto', at: X(10, 14), foot: true, text: ['3ブロック南まで走る（乗り物なし）', 'Run three blocks south (no vehicle)'] }], 34, 800, X(10, 11)),
-  time('t02', ['タイムアタック：階段は無い', 'Time attack: there are no stairs'], ['45秒で高さ40mへ。光るマンホールを探せ。', 'Reach 40 m in 45 seconds. Find a glowing manhole.'], [{ type: 'height', y: 40, text: ['高さ40m以上へ上がる', 'Get 40 m above the street'] }], 45, 1200, X(8, 8)),
+  time('t02', ['タイムアタック：階段は無い', 'Time attack: there are no stairs'], ['45秒で高さ40mへ。光るジャンプ台を探せ。', 'Reach 40 m in 45 seconds. Find a glowing jump pad.'], [{ type: 'height', y: 40, text: ['高さ40m以上へ上がる', 'Get 40 m above the street'] }], 45, 1200, X(8, 8)),
   time('t03', ['タイムアタック：反対側まで', 'Time attack: to the other side'], ['西の端から東の端まで、車で。', 'From the west edge to the east edge, by car.'], [{ type: 'ride', vehicle: 'car', text: ['車に乗る', 'Get into a car'] }, { type: 'goto', at: X(20, 12), vehicle: 'car', text: ['東の端まで走る', 'Drive to the east edge'] }], 92, 1800, X(1, 12)),
   time('t04', ['タイムアタック：二輪で直角', 'Time attack: right angle on two wheels'], ['街を斜めに渡りたいが、道は直角にしか無い。', 'You want to cross diagonally. The roads only do right angles.'], [{ type: 'ride', vehicle: 'bike', text: ['バイクに乗る', 'Get on a bike'] }, { type: 'checkpoints', vehicle: 'bike', points: [X(15, 5), X(15, 15)], text: ['角を曲がって南東へ', 'Round the corner and head south-east'] }], 95, 2000, X(5, 5)),
   time('t05', ['タイムアタック：徒歩で三角', 'Time attack: a triangle on foot'], ['3か所を足だけで回る。乗り物に乗ると数えない。', 'Three places on foot only. Vehicles do not count.'], [{ type: 'checkpoints', foot: true, points: [X(13, 13), X(14, 12), X(13, 11)], text: ['3か所を順に回る（乗り物なし）', 'Visit the three places in order (no vehicle)'] }], 66, 1500, X(12, 12)),

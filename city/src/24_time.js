@@ -1,5 +1,5 @@
 // =====================================================================
-// TIME OF DAY — evening → night → morning → noon, announced without warning (and sometimes out of order)
+// TIME OF DAY — evening → night → morning → noon, round and round
 // =====================================================================
 import './21_ach.js'; // load order: the previous file first
 import * as THREE from 'three';
@@ -25,7 +25,7 @@ const _tc = new THREE.Color(), _tv = new V3();
 function skyCol(hex) { _tc.setHex(hex); if (wx.grey > 0) { const l = (_tc.r * 0.3 + _tc.g * 0.5 + _tc.b * 0.2) * 0.82; _tc.r += (l * 0.94 - _tc.r) * wx.grey; _tc.g += (l - _tc.g) * wx.grey; _tc.b += (l * 1.08 - _tc.b) * wx.grey; } return _tc; }
 function applyTod(a) {
   const c = TOD[tod.cur], u = scene.userData.sky.material.uniforms;
-  if (!world.skyHold) { u.top.value.lerp(skyCol(c.top), a); u.mid.value.lerp(skyCol(c.mid), a); u.bot.value.lerp(skyCol(c.bot), a); scene.fog.color.copy(u.bot.value); }
+  u.top.value.lerp(skyCol(c.top), a); u.mid.value.lerp(skyCol(c.mid), a); u.bot.value.lerp(skyCol(c.bot), a); scene.fog.color.copy(u.bot.value);
   u.sun.value.lerp(_tv.set(c.sd[0], c.sd[1] - wx.grey * 1.2, c.sd[2]).normalize(), a); if (u.sun.value.lengthSq() > 1e-6) u.sun.value.normalize(); // clouds hide the sun's disc
   SUN_DIR.lerp(_tv.set(c.ld[0], c.ld[1], c.ld[2]).normalize(), a).normalize(); // shadows point away from where the sun (or the moon) is
   tod.hemi.intensity += (c.hemi * wx.hemiK - tod.hemi.intensity) * a; sun.intensity += (c.sun * wx.sunK - sun.intensity) * a; sun.color.lerp(_tc.setHex(c.sc), a);
@@ -43,9 +43,8 @@ export function updateTod(dt) {
   if (state === 'play') {
     tod.t -= dt;
     if (tod.t <= 0) {
-      let k = (tod.cur + 1) % TOD.length, msg = null;
-      if (Math.random() < 0.14) { k = (tod.cur + 2 + Math.floor(Math.random() * 2)) % TOD.length; msg = `時間の順番を間違えました → ${TOD[k].n}${k === 1 ? '（カオス度1.5倍）' : ''}`; }
-      setTod(k); toast(msg || pickNow(TOD[k].say));
+      const k = (tod.cur + 1) % TOD.length;
+      setTod(k); toast(pickNow(TOD[k].say));
     }
   }
   applyTod(1 - Math.exp(-dt * 0.6));

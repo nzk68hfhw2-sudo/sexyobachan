@@ -78,3 +78,5 @@ export const Shop = {
 export function earn(p: Progress, amount: number): void { p.money = Math.min(1e12, p.money + Math.max(0, Math.floor(amount))); }
 /** takes up to `amount`; returns what was actually taken (fines never push money below zero) */
 export function fine(p: Progress, amount: number): number { const t = Math.min(p.money, Math.max(0, Math.floor(amount))); p.money -= t; return t; }
+/** pays `amount` if there is enough money; returns whether it was paid */
+export function spend(p: Progress, amount: number): boolean { const a = Math.max(0, Math.floor(amount)); if (p.money < a) return false; p.money -= a; return true; }

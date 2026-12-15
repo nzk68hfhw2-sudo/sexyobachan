@@ -1,30 +1,34 @@
 // =====================================================================
-// VENDING MACHINES — they stand on every other kerb, take bullets instead of coins,
-// and pay out score: sometimes a jackpot, sometimes a bang. Four servings each, then "sold out" (it explodes).
+// VENDING MACHINES — they stand on the kerbs all over town. Walk up, press E, pay, drink: it restores health.
 // =====================================================================
 import './36_fly.js'; // load order: the previous file first
 import * as THREE from 'three';
-import { BLOCK, C, N, blockMin, chime, groundY, player, scene, solidAt, spark, state } from './main.js';
-import { blast, debrisBurst, pickNow, world } from './10_destroy.js';
-import { _o } from './11_cars.js';
-import { _nc, say } from './12_npc.js';
-import { addChaos } from './13_chaos.js';
+import { BLOCK, C, N, blockMin, chime, groundY, player, scene, solidAt, spark, toast } from './main.js';
+import { world } from './10_destroy.js';
+import { _o, drive } from './11_cars.js';
+import { _nc } from './12_npc.js';
+import { healPlayer, hp } from './17_enemies.js';
+import { heli } from './18_heli.js';
 import { ACH } from './21_ach.js';
-import { fwN, setFwN } from './30_life.js';
-import { perk } from './43_shop.js';
-world.vend = 0; world.vendSold = 0; world.vendWin = 0;
-const VEND_N = 260, VEND_USES = 4;
-export const vends = [], vendGrid = new Map(), vendAnim = [];
+import { tank } from './29_tank.js';
+import { ride } from './54_rides.js';
+import { spots } from './55_story.js';
+import { spend } from './game/progress.ts';
+import { game } from './game/state.ts';
+import { tr } from './i18n/i18n.ts';
+world.vend = 0;
+const VEND_N = 260;
+export const DRINK = { price: 120, heal: 50 };
+export const vends = [], vendGrid = new Map();
 const _vp = new THREE.Vector3();
-const VEND_TALK = ['いらっしゃいませ（撃ってください）', 'つめた〜い', 'あったか〜い', 'お金は要りません。弾をください', '当たりが出たら、もう一本（出ない）', '売り切れたら、爆発します', '中に人はいません（います）', '蹴っても出ます。蹴らないで'];
-let vendMesh = null, vendT = 0, vendTalk = 4;
+let vendMesh = null, spotsMade = false;
 {
   const cv = document.createElement('canvas'); cv.width = 128; cv.height = 224; const c = cv.getContext('2d');
   c.fillStyle = '#f4f4f4'; c.fillRect(0, 0, 128, 224);
   c.fillStyle = '#10151f'; c.fillRect(10, 10, 108, 92);
   const cols = ['#ff4d4d', '#ffd84a', '#4dc3ff', '#7dff8a', '#ff8ad0', '#ffffff'];
   for (let r = 0; r < 3; r++) for (let k = 0; k < 5; k++) { c.fillStyle = cols[(r * 2 + k) % 6]; c.fillRect(16 + k * 20, 16 + r * 29, 13, 21); c.fillStyle = '#ffffff'; c.fillRect(16 + k * 20, 38 + r * 29, 13, 3); }
-  c.fillStyle = '#222'; c.fillRect(10, 110, 108, 26); c.fillStyle = '#fff'; c.font = 'bold 19px sans-serif'; c.textAlign = 'center'; c.fillText('電波ドリンク', 64, 130);
+  c.fillStyle = '#222'; c.fillRect(10, 110, 108, 26); c.fillStyle = '#fff'; c.font = 'bold 20px sans-serif'; c.textAlign = 'center'; c.fillText('DRINKS', 64, 130);
   c.fillStyle = '#333'; c.fillRect(84, 144, 30, 22); c.fillStyle = '#ffd84a'; c.fillRect(90, 150, 18, 4);
   c.fillStyle = '#111'; c.fillRect(18, 182, 92, 26);
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
@@ -39,13 +43,10 @@ function vendReg(v, add) {
     if (add) { if (!L) vendGrid.set(k, L = []); if (!L.includes(v)) L.push(v); } else if (L) { const ix = L.indexOf(v); if (ix >= 0) L.splice(ix, 1); }
   }
 }
-function vendDraw(v, sy, sxz) {
-  _o.position.set(v.x, v.y + 1.025 * sy, v.z); _o.rotation.set(0, v.yaw, 0); _o.scale.set(sxz, sy, sxz); _o.updateMatrix();
-  vendMesh.setMatrixAt(v.i, _o.matrix); vendMesh.instanceMatrix.needsUpdate = true; _o.scale.set(1, 1, 1);
-}
 function vendPut(v, x, z, yaw) {
   if (v.on) vendReg(v, false);
-  v.x = x; v.z = z; v.y = groundY(x, z); v.yaw = yaw; v.n = 0; v.cd = 0; v.sq = 0; v.on = true; vendReg(v, true); vendDraw(v, 1, 1);
+  v.x = x; v.z = z; v.y = groundY(x, z); v.yaw = yaw; v.on = true; vendReg(v, true);
+  _o.position.set(v.x, v.y + 1.025, v.z); _o.rotation.set(0, v.yaw, 0); _o.updateMatrix(); vendMesh.setMatrixAt(v.i, _o.matrix); vendMesh.instanceMatrix.needsUpdate = true;
 }
 function vendPlace(v, near) { // on the kerb of some block, facing the road
   for (let k = 0; k < 40; k++) {
@@ -59,56 +60,31 @@ function vendPlace(v, near) { // on the kerb of some block, facing the road
     if (close) continue;
     vendPut(v, x, z, yaw); return;
   }
-  v.on = false; v.t = 20; vendDraw(v, 0.0001, 0.0001);
+  _o.position.set(0, -50, 0); _o.updateMatrix(); vendMesh.setMatrixAt(v.i, _o.matrix); // no room for this one: out of sight
 }
 for (let i = 0; i < VEND_N; i++) {
-  const v = { i, x: 0, y: 0, z: 0, yaw: 0, n: 0, cd: 0, sq: 0, t: 0, on: false, sc: 1.25 };
+  const v = { i, x: 0, y: 0, z: 0, yaw: 0, on: false };
   vends.push(v); vendPlace(v, i < 10);
   _nc.setHSL([0, 0.58, 0.33, 0.13, 0.9, 0.5][i % 6], 0.75, 0.62); vendMesh.setColorAt(i, _nc);
 }
 vendPut(vends[0], 6.5, 15, 0); vendPut(vends[1], -10, 20.5, 0.45); // two in plain sight at the start
 vendMesh.instanceColor.needsUpdate = true;
-export function vendPop(v, slow) {
-  if (!v.on || v.cd > 0) return false;
-  v.cd = slow ? 1.3 : 0.35; v.n++; world.vend++;
-  if (v.sq <= 0) vendAnim.push(v); v.sq = 1;
-  const X = v.x + Math.sin(v.yaw) * 1.3, Z = v.z + Math.cos(v.yaw) * 1.3, Y = v.y, r = Math.random() < perk.luk ? 0.7 : Math.random(); // (0.7: the jackpot)
-  _vp.set(X, Y + 1, Z); spark(_vp, 2.4, 0xfff0a0, 0.25); chime();
-  if (r < 0.6) addChaos(60, 'ガコン。');
-  else if (r < 0.8) { world.vendWin++; setFwN(Math.max(fwN, 4)); addChaos(777, 'あたり！ もう一本（出ない）'); }
-  else { addChaos(60, 'あったか〜い（爆発）'); blast(X, Y + 1, Z, 8, 70); }
-  if (v.n >= VEND_USES) vendBoom(v);
-  return true;
+/** Buys one drink from machine v. Returns 'ok', 'full' (health is already full) or 'poor' (not enough money). */
+export function buyDrink(v) {
+  if (hp.v >= hp.max) { toast(tr('体力は満タン', 'Your health is already full')); return 'full'; }
+  if (!spend(game.prog, DRINK.price)) { toast(tr('お金が足りない', 'Not enough money')); return 'poor'; }
+  healPlayer(DRINK.heal); world.vend++; chime();
+  _vp.set(v.x + Math.sin(v.yaw) * 0.8, v.y + 1, v.z + Math.cos(v.yaw) * 0.8); spark(_vp, 1.2, 0x7dff8a, 0.3);
+  toast(tr(`ドリンクを飲んだ　体力 +${DRINK.heal}`, `Drank it: health +${DRINK.heal}`));
+  return 'ok';
 }
-export function vendBoom(v) {
-  if (!v.on) return;
-  vendReg(v, false); v.on = false; v.t = 40 + Math.random() * 20; world.vendSold++;
-  vendDraw(v, 0.0001, 0.0001);
-  _vp.set(v.x, v.y + 1, v.z); spark(_vp, 9, 0xff8a30, 0.5); debrisBurst(v.x, v.y + 1, v.z, 10, 1.2, 2);
-  addChaos(200, '売り切れです（爆発でお知らせ）'); blast(v.x, v.y + 1, v.z, 9, 90);
-}
-export function hitVend(q) {
-  const L = vendGrid.get(vkey(q.x, q.z)); if (!L) return false;
-  for (const v of L) if (v.on && Math.abs(q.x - v.x) < 1.5 && Math.abs(q.z - v.z) < 1.5 && q.y < v.y + 2.7 && q.y > v.y - 0.3) { vendPop(v); return true; }
-  return false;
-}
-export function vendBlast(x, y, z, R) { for (const v of vends) if (v.on && Math.abs(v.x - x) < R && Math.abs(v.z - z) < R && Math.abs(v.y + 1 - y) < R + 2) vendPop(v); }
-export function updateVend(dt) {
-  for (let k = vendAnim.length - 1; k >= 0; k--) { // the "ga-kon" squash
-    const v = vendAnim[k]; v.sq -= dt * 3.4;
-    if (v.sq <= 0 || !v.on) { v.sq = 0; vendAnim.splice(k, 1); if (v.on) vendDraw(v, 1, 1); continue; }
-    const s = Math.sin(v.sq * Math.PI); vendDraw(v, 1 - 0.3 * s, 1 + 0.22 * s);
+export function updateVend() {
+  if (!spotsMade) { // the "press E" list belongs to a file that loads after this one, so the machines join it on the first frame
+    spotsMade = true;
+    for (const v of vends) if (v.on) spots.push({ x: v.x + Math.sin(v.yaw) * 0.9, z: v.z + Math.cos(v.yaw) * 0.9, y: v.y, r: 2.2, vend: v, label: () => tr(`ドリンクを買う（¥${DRINK.price}・体力回復）`, `Buy a drink (¥${DRINK.price}, restores health)`), act: () => buyDrink(v) });
   }
-  vendT -= dt; if (vendT > 0) return; const step = 0.12 - vendT; vendT = 0.12;
-  const px = player.pos.x, pz = player.pos.z, py = player.pos.y; let near = null, nd = 12;
-  for (const v of vends) {
-    if (v.cd > 0) v.cd -= step;
-    if (!v.on) { v.t -= step; if (v.t <= 0) vendPlace(v, false); continue; }
-    const d = Math.hypot(v.x - px, v.z - pz);
-    if (d < nd) { nd = d; near = v; }
-    if (d < 1.7 && Math.abs(py - v.y) < 2.6 && state === 'play') vendPop(v, true); // walk or drive into it: it pays out
-  }
-  vendTalk -= step;
-  if (near && vendTalk <= 0 && state === 'play') { vendTalk = 7 + Math.random() * 7; say(near, pickNow(VEND_TALK), 2.8); }
+  if (drive.car || tank.ride || heli.ride || ride.v) return;
+  const L = vendGrid.get(vkey(player.pos.x, player.pos.z)); if (!L) return; // a machine is solid: someone on foot walks round it
+  for (const v of L) { const dx = player.pos.x - v.x, dz = player.pos.z - v.z, d = Math.hypot(dx, dz); if (d < 0.95 && d > 0.01 && Math.abs(player.pos.y - v.y) < 2) { player.pos.x = v.x + dx / d * 0.95; player.pos.z = v.z + dz / d * 0.95; } }
 }
-ACH.push(['vd1', '常連', '自動販売機から10回なにか出す', () => world.vend >= 10], ['vd2', '売り切れ御礼', '自動販売機を5台、売り切れ（爆発）にする', () => world.vendSold >= 5], ['vd3', 'もう一本（出ない）', '自動販売機で「あたり」を引く', () => world.vendWin >= 1]);
+ACH.push(['vd1', ['ひと息', 'Refreshed'], ['自動販売機でドリンクを10本買う', 'Buy 10 drinks from vending machines'], () => world.vend >= 10]);

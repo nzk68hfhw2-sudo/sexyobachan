@@ -1,10 +1,10 @@
 // =====================================================================
-// PHONE LAYOUT — weapon switcher + grid, stacked status column, UFO descend button
+// PHONE LAYOUT — weapon switcher + grid, stacked status column, the helicopter's descend button
 // =====================================================================
 import './24_time.js'; // load order: the previous file first
 import { $, equip, isTouch, keys, state, weapon } from './main.js';
-import { ufo } from './18_ufo.js';
-let touchUfo = false;
+import { heli } from './18_heli.js';
+let touchHeli = false;
 if (isTouch) {
   document.body.classList.add('touch');
   const hud = $('hud');
@@ -21,7 +21,7 @@ if (isTouch) {
   tap('wNext', () => equip(weapon.i + 1));
   tap('wCur', () => { $('weapons').classList.toggle('open'); });
   document.addEventListener('pointerdown', (e) => { if (!e.target.closest || !e.target.closest('#weapons,#wsw')) $('weapons').classList.remove('open'); }, true);
-  // UFO: JUMP climbs, this one descends
+  // helicopter: JUMP climbs, this one descends
   const dn = document.createElement('button'); dn.id = 'tDown'; dn.textContent = '下降'; dn.className = 'hide';
   hud.appendChild(dn);
   dn.addEventListener('pointerdown', (e) => { e.stopPropagation(); keys.KeyX = true; dn.classList.add('on'); });
@@ -29,8 +29,8 @@ if (isTouch) {
 }
 export function updateTouchUi() {
   if (!isTouch) return;
-  const u = !!ufo.ride;
-  if (u === touchUfo) return;
-  touchUfo = u; $('tDown').classList.toggle('hide', !u); $('tJump').textContent = u ? '上昇' : 'JUMP';
+  const u = !!heli.ride;
+  if (u === touchHeli) return;
+  touchHeli = u; $('tDown').classList.toggle('hide', !u); $('tJump').textContent = u ? '上昇' : 'JUMP';
   if (!u) keys.KeyX = false;
 }
