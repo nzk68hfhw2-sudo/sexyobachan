@@ -86,7 +86,7 @@ test('safehouse, clothes, garage, map and phone — and a save keeps them', asyn
   await page.evaluate(() => { window.__gc.game.prog.money = 100_000; });
 
   // --- the safehouse: in by the door, sleep in the bed (time passes, the game is saved), out again
-  await toSpot(page, '四畳半'); await prompt(page, '入る');
+  await toSpot(page, '隠れ家（ダウンタウン）'); await prompt(page, '入る');
   const door = await page.evaluate(() => ({ x: window.__gc.player.pos.x, z: window.__gc.player.pos.z }));
   await page.keyboard.press('KeyE');
   await expect.poll(async () => (await places(page)).indoor).toBe('safe');
@@ -108,7 +108,7 @@ test('safehouse, clothes, garage, map and phone — and a save keeps them', asyn
   expect(Math.hypot(out.x - door.x, out.z - door.z)).toBeLessThan(3);
 
   // --- the clothes shop: buy an outfit, it is worn at once and paid for once
-  await toSpot(page, '服屋「着るもの'); await prompt(page, '入る');
+  await toSpot(page, 'ブティック ダウンタウン店'); await prompt(page, '入る');
   await page.keyboard.press('KeyE');
   await expect.poll(async () => (await places(page)).indoor).toBe('shop');
   await toSpot(page, '店員', 0, 0.5); await prompt(page, '店員');
@@ -129,7 +129,7 @@ test('safehouse, clothes, garage, map and phone — and a save keeps them', asyn
   await frames(page, 3);
   await page.keyboard.press('KeyE');
   await expect.poll(async () => (await places(page)).myCar.driving).toBe(true);
-  await toSpot(page, '改造屋「たぶん', -3); await prompt(page, '改造屋');
+  await toSpot(page, 'カスタムガレージ ミッドタウン店', -3); await prompt(page, 'カスタムガレージ');
   await page.keyboard.press('KeyE');
   await page.locator('#placeUI [data-id=engine]').click();
   await page.locator('#placeUI [data-id=paint5]').click();
