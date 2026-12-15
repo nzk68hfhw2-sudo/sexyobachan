@@ -206,7 +206,9 @@ onLang(() => { hudT = 0; lockSig = ''; });
 // ---------- weapons are earned: each story chapter's client hands some over (src/missions/data.ts) ----------
 GUNS.forEach((g, k) => { if (k < WEAPON_IDS.length && !g.id) g.id = WEAPON_IDS[k]; }); // later files give their own guns an id (or none: always available)
 const chapterOf = (g) => (g.id ? weaponChapter(g.id) : undefined);
-export const gunLocked = (g) => { const m = chapterOf(g); return !!m && !book.isDone(m); };
+let allGuns = false; // the automated tests hand over every weapon without playing the story
+export const setAllGuns = (v) => { allGuns = !!v; };
+export const gunLocked = (g) => { if (allGuns) return false; const m = chapterOf(g); return !!m && !book.isDone(m); };
 function weaponLocks() {
   const n = GUNS.length;
   if (gunLocked(GUNS[weapon.i])) { // the player switched to a gun they do not have yet

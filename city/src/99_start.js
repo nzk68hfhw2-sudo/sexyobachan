@@ -26,13 +26,13 @@ import { padLaunch, padNear, pads, roofSave, yarukiGet, yarukis } from './47_roo
 import { signalFor } from './52_district.js';
 import { bustPlayer, copTarget, wanted } from './53_wanted.js';
 import { bikes, boats, forceVehicle, moveTo, panic, ride, scare } from './54_rides.js';
-import { abortMission, book, openPhone, setDest, spots, startMission } from './55_story.js';
+import { abortMission, book, openPhone, setAllGuns, setDest, spots, startMission } from './55_story.js';
 import { goOut, indoor, myCar, travelTo } from './56_places.js';
 import { MISSIONS } from './missions/data.ts';
 import { game } from './game/state.ts';
 achLabel();
 requestAnimationFrame(step);
-window.__gc = { scene, renderer, animInfo, forRectsNear, spawnNpc, pads, padLaunch, padNear, yarukis, yarukiGet, roofSave, roofUnder, patrols, patrolSpawn, hitPatrol, signs, hitSign, signTall, signWide, shop, perk, PERKS, buyPerk, toggleShop, shopPts, taxi, taxiOffer, vends, buyDrink, DRINK, aimTarget, rectAt, V3: THREE.Vector3, kiai, udon, fireUdon, combo, voice, denpaSay, life, saveLife, tank, tod, setTod, achGot, ACH, toggleAch, setCam(y, p) { setCamYaw(y); setCamPitch(p); }, snapToRoad, heli, EVENTS, ruins, growing, world, drive, cars, npcs, damage, blast, toggleCar, startEvent, endEvent, eventInfo, weapon, GUNS, equip, player, camera, blocks, stars, get state() { return state; } };
+window.__gc = { setAllGuns, scene, renderer, animInfo, forRectsNear, spawnNpc, pads, padLaunch, padNear, yarukis, yarukiGet, roofSave, roofUnder, patrols, patrolSpawn, hitPatrol, signs, hitSign, signTall, signWide, shop, perk, PERKS, buyPerk, toggleShop, shopPts, taxi, taxiOffer, vends, buyDrink, DRINK, aimTarget, rectAt, V3: THREE.Vector3, kiai, udon, fireUdon, combo, voice, denpaSay, life, saveLife, tank, tod, setTod, achGot, ACH, toggleAch, setCam(y, p) { setCamYaw(y); setCamPitch(p); }, snapToRoad, heli, EVENTS, ruins, growing, world, drive, cars, npcs, damage, blast, toggleCar, startEvent, endEvent, eventInfo, weapon, GUNS, equip, player, camera, blocks, stars, get state() { return state; } };
 // robots and drones (17, 19): spawn, hurt and count them; the player's health
 Object.assign(window.__gc, { enemies, spawnEnemy, spawnGroup, clearEnemies, damageEnemy, enemyInfo, hp, hurtPlayer, healPlayer, holdSpawns });
 // story mode (53 to 56): rules objects and the hooks the automated playthrough uses

@@ -6,7 +6,7 @@ import { frames, newGame, watchErrors } from './helpers';
 
 /** stand on the open crossing near the start, on foot, healthy and not wanted */
 const reset = (page: Page): Promise<void> => page.evaluate(() => {
-  const g = window.__gc; g.clearEnemies(); g.endEvent('lost'); g.forceVehicle(null); g.moveTo(40, 40); g.player.pos.y = 0; g.player.vy = 0; g.world.heat = 0; g.hp.v = g.hp.max; g.hp.inv = 0;
+  const g = window.__gc; g.setAllGuns(true); /* the story hands the weapons out one by one: these tests are about what they do */ g.clearEnemies(); g.endEvent('lost'); g.forceVehicle(null); g.moveTo(40, 40); g.player.pos.y = 0; g.player.vy = 0; g.world.heat = 0; g.hp.v = g.hp.max; g.hp.inv = 0;
 });
 /** point the gun at the first enemy (the aim follows the camera: see aimTarget in 14_aim.js) */
 const aim = (page: Page): Promise<void> => page.evaluate(() => {
