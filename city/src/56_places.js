@@ -76,11 +76,11 @@ const hats = {}, hatMat = (c) => new THREE.MeshStandardMaterial({ color: c, roug
 }
 let worn = null;
 function dress() {
-  const o = outfitById(game.prog.outfit), rig = player.rig, key = o.id + (rig ? 1 : 0) + (player.seatMesh ? 1 : 0) + (player.seated ? 'B' : 'A');
+  const o = outfitById(game.prog.outfit), rig = player.rig, key = o.id + (rig ? 1 : 0) + player.char;
   if (key === worn) return; worn = key;
   const tint = col(o.tint);
-  for (const root of [rig && rig.mesh, player.seatMesh]) if (root) root.traverse((m) => { if (!m.isMesh) return; for (const mt of Array.isArray(m.material) ? m.material : [m.material]) { if (!mt.color) continue; if (!mt.userData.c0) mt.userData.c0 = mt.color.clone(); mt.color.copy(mt.userData.c0).multiply(tint); } });
-  for (const k in hats) { hats[k].visible = k === o.hat; hats[k].position.y = (player.seated ? 1.5 : 1.86) + (k === 'cap' || k === 'crown' ? 0.02 : 0); }
+  if (rig) rig.mesh.traverse((m) => { if (!m.isMesh) return; for (const mt of Array.isArray(m.material) ? m.material : [m.material]) { if (!mt.color) continue; if (!mt.userData.c0) mt.userData.c0 = mt.color.clone(); mt.color.copy(mt.userData.c0).multiply(tint); } });
+  for (const k in hats) { hats[k].visible = k === o.hat; hats[k].position.y = 1.86 + (k === 'cap' || k === 'crown' ? 0.02 : 0); }
 }
 function wardrobe(shop) {
   openMenu('placeUI', shop ? tr('服屋', 'Clothes shop') : tr('タンス（概念の引き出しつき）', 'Wardrobe (with a drawer for concepts)'), `${tr('所持金', 'Money')} ${yen(game.prog.money)}`, () => OUTFITS.filter((o) => shop || game.prog.outfits.includes(o.id)).map((o) => {
@@ -184,7 +184,7 @@ const HELP_JA = $('help').innerHTML;
 function labels() {
   $('btnMap').textContent = tr('マップ (M)', 'Map (M)');
   $('mapHelp').textContent = tr('押した場所が目的地になります（★ = 未取得のスター）', 'Click anywhere to set a destination (★ = a star not yet collected)');
-  $('help').innerHTML = lang() === 'en' ? 'WASD / arrows: move　Shift: dash　Space: jump (push into a wall to climb it)<br>Left click / F: fire　1–0, R / T: weapons　Right drag: camera　Wheel: zoom<br>E: get in, get out, talk, enter (car / bike / boat / tank / saucer / sausage)　V: handbrake<br>M: map (destination, fast travel)　N: phone (missions)　B: achievements　U: upgrades<br>The golden column of light is the story; coloured ones are races, deliveries, collections and time attacks' : HELP_JA;
+  $('help').innerHTML = lang() === 'en' ? 'WASD / arrows: move　Shift: dash　Space: jump (push into a wall to climb it)<br>Left click / F: fire　1–0, R / T: weapons　Right drag: camera　Wheel: zoom<br>E: get in, get out, talk, enter (car / bike / boat / tank / saucer)　V: handbrake<br>M: map (destination, fast travel)　N: phone (missions)　B: achievements　U: upgrades<br>The golden column of light is the story; coloured ones are races, deliveries, collections and time attacks' : HELP_JA;
 }
 labels(); onLang(labels);
 onProgress(() => { worn = null; parkMyCar(SAFEHOUSES[0].at); if (indoor.room) goOut(); setTod(game.prog.tod, true); if (weather.cur !== game.prog.weather) setWeather(game.prog.weather, true); pathT = 0; closeMenu(); });

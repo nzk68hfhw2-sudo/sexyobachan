@@ -7,11 +7,9 @@ import { $, HALF, PJ, V3, camPitch, camYaw, flash, groundY, gunSound, jumpReq, p
 import { blast, damage, pickNow, rectAt, rr2, rumble, setShake, shake, world } from './10_destroy.js';
 import { _cp, cars, drive, explodeCar, setToggleCar, toggleCar } from './11_cars.js';
 import { boing, flingNpc, npcs, say } from './12_npc.js';
-import { EVENTS, NEWS, banner } from './13_chaos.js';
+import { EVENTS, banner } from './13_chaos.js';
 import { aimTarget } from './14_missions.js';
-import { chairs, flingChair } from './15_chairs.js';
 import { ufo } from './18_ufo.js';
-import { flingSausage, sausages, setRideH, sgRide } from './19_sausage.js';
 import { ACH } from './21_ach.js';
 import { perk } from './43_shop.js';
 Object.assign(world, { tankKill: 0, tankJump: 0, tankShot: 0 });
@@ -19,6 +17,8 @@ const TANK_LINES = ['戦車「軽自動車です」', '戦車「車検は通っ�
 const TANK_HIT = ['戦車「いまの、ウインカーです」', '戦車「車線変更しました（ビルごと）」', '戦車「ゴールド免許です」', '戦車「当たってません。向こうが来ました」', '戦車「軽なので被害も軽いはず」'];
 const TANK_LAND = ['着地（震度あり）', '軽自動車は、跳ねる（跳ねない）', 'サスペンションが泣いています', '道路「やめて」'];
 const TANK_GUN = { n: '戦車砲', rate: 0.75, speed: 95, rocket: true, splash: 15, dmg: 260, c: 0xffc060, snd: [55, 0.6, 1.0] };
+/** how much higher the camera and the aim sit while the player is in the tank */
+export const rideH = () => (tank.ride ? 1.5 : 0);
 export const tank = { x: -6.5, y: 0, z: 12, yaw: 2.4, v: 0, vy: 0, cd: 0, ride: false, sc: 1.7, talk: 5, kick: 0, grp: new THREE.Group(), tur: new THREE.Group(), bar: new THREE.Group(), mz: new THREE.Object3D(), beacon: null };
 {
   const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, metalness: 0.2 });
@@ -49,18 +49,18 @@ export const tank = { x: -6.5, y: 0, z: 12, yaw: 2.4, v: 0, vy: 0, cd: 0, ride: 
   tank.grp.position.set(tank.x, tank.y, tank.z); tank.grp.rotation.y = tank.yaw; scene.add(tank.grp);
 }
 function boardTank() {
-  tank.ride = true; setRideH(1.5); player.group.visible = false; $('tCar').classList.add('on'); whoosh();
+  tank.ride = true; player.group.visible = false; $('tCar').classList.add('on'); whoosh();
   banner('戦車に搭乗（自称・軽自動車）', '撃つ：主砲　JUMP：戦車ジャンプ　体当たり：ビルが折れる');
 }
 const _toggleCar3 = toggleCar;
 setToggleCar(function () {
   if (tank.ride) {
-    tank.ride = false; setRideH(0); player.group.visible = true;
+    tank.ride = false; player.group.visible = true;
     _cp.set(tank.x + Math.cos(tank.yaw) * 3.8, tank.y, tank.z - Math.sin(tank.yaw) * 3.8); pushOut(_cp, 0.6);
     player.pos.set(_cp.x, tank.y + 0.3, _cp.z); player.vel.set(0, 0, 0); player.vy = 3; player.onGround = false;
     $('tCar').classList.remove('on'); toast('戦車から降りた（路駐）'); return;
   }
-  if (!drive.car && !ufo.ride && !sgRide && Math.hypot(tank.x - player.pos.x, tank.z - player.pos.z) < 6.5 && Math.abs(tank.y - player.pos.y) < 6) { boardTank(); return; }
+  if (!drive.car && !ufo.ride && Math.hypot(tank.x - player.pos.x, tank.z - player.pos.z) < 6.5 && Math.abs(tank.y - player.pos.y) < 6) { boardTank(); return; }
   return _toggleCar3();
 });
 const _tm = new V3(), _tt = new V3(), _td = new V3();
@@ -103,8 +103,6 @@ export function driveTank(dt, ix, iz, dash) {
   if (sp > 2 || tank.y > gy + 0.5) {
     for (const o of cars) { if (o.mode === 1 || o.mode === 2) continue; const dx = o.x - tank.x, dz = o.z - tank.z; if (Math.abs(dx) < 4.2 && Math.abs(dz) < 4.2 && Math.hypot(dx, dz) < 4 && Math.abs(o.y - tank.y) < 2.5) { explodeCar(o, sx * tank.v * 1.2, sz * tank.v * 1.2, false); setShake(Math.max(shake, 0.25)); } }
     for (const n of npcs) { if (n.st !== 0) continue; const dx = n.x - tank.x, dz = n.z - tank.z; if (Math.abs(dx) < 4 && Math.abs(dz) < 4 && Math.hypot(dx, dz) < 2.7 + 0.5 * n.sc && n.y - tank.y < 3) flingNpc(n, sx * tank.v * 0.8 + rr2(-5, 5), 7 + sp * 0.4, sz * tank.v * 0.8 + rr2(-5, 5)); }
-    for (const c of chairs) { if (c.st === 1) continue; if (Math.hypot(c.x - tank.x, c.z - tank.z) < 3.2) flingChair(c, sx * tank.v + rr2(-4, 4), 9 + sp * 0.3, sz * tank.v + rr2(-4, 4)); }
-    for (const s of sausages) { if (s.st !== 0 && s.st !== 2) continue; if (Math.hypot(s.x - tank.x, s.z - tank.z) < 3.4) flingSausage(s, sx * tank.v + rr2(-4, 4), 10 + sp * 0.3, sz * tank.v + rr2(-4, 4)); }
   }
   player.pos.set(tank.x, tank.y, tank.z); player.vel.set(0, 0, 0); player.vy = 0; player.onGround = true; player.facing = tank.yaw;
 }
@@ -138,7 +136,6 @@ EVENTS.push({ n: '納車のお知らせ（頼んでない）', s: '戦車が届�
   const a = camYaw + Math.PI; _cp.set(player.pos.x + Math.sin(a) * 7, 0, player.pos.z + Math.cos(a) * 7); pushOut(_cp, 2.8);
   tank.x = _cp.x; tank.z = _cp.z; tank.y = groundY(tank.x, tank.z) + 30; tank.vy = 0; tank.yaw = a; tank.talk = 1.5; whoosh();
 }, off() {} });
-NEWS.push('【交通】戦車、軽自動車として車検に挑み、検査場が半壊', '【速報】路上駐車の戦車、「待機です」と供述', '【経済】軽自動車税、戦車にも適用か。本人は歓迎');
 ACH.push(['tk1', '軽自動車（自称）', '戦車に乗る', () => tank.ride]);
 ACH.push(['tk2', '車線変更（建物ごと）', '戦車の体当たりでビルを5棟たおす', () => world.tankKill >= 5]);
 ACH.push(['tk3', '空飛ぶ軽自動車', '戦車で10回ジャンプする', () => world.tankJump >= 10]);

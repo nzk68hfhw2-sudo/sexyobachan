@@ -56,13 +56,13 @@ test('boot → title → play → move 30 s → star → save → restart → lo
   // --- collect a star: stand a few metres from one (test hook), then walk into it (real input)
   await page.evaluate(() => {
     const g = window.__gc, s = g.stars.find((o) => !o.got)!;
-    g.daruma.next = 1e9; g.bowl.next = 1e9; for (const n of g.npcs) n.x += 3000; // keep the street empty so nothing shoves the player
+    for (const n of g.npcs) n.x += 3000; // keep the street empty so nothing shoves the player
     for (const c of g.cars) if (c.mode === 0) { c.mode = 3; c.timer = 1e9; c.x = c.z = 5000; } // traffic too: the approach starts in a driving lane, and a passing car throws the player far away
     window.GC!.holdEvents(900); g.world.heat = 0; // and no police: 30 s of dashing through residents raises the wanted level, and an officer who reaches the player takes them away (seen: ★★★★★ at this point, star missed)
     const [rx, rz] = g.snapToRoad(s.p.x, s.p.z), dx = s.p.x - rx, dz = s.p.z - rz, d = Math.hypot(dx, dz) || 1;
     // approach along the line from the road centre to the star, 4 m short of it
     const ax = d > 0.5 ? dx / d : 1, az = d > 0.5 ? dz / d : 0;
-    g.player.pos.set(s.p.x - ax * 4, 0.3, s.p.z - az * 4); g.player.vel.set(0, 0, 0);
+    g.player.pos.set(s.p.x - ax * 4, 0.3, s.p.z - az * 4); g.player.vel.set(0, 0, 0); g.player.vy = 0; // vy too: a manhole on the street may have just launched the player upwards
     g.setCam(Math.atan2(-ax, -az), 0.3); // camera looks along the approach direction; W walks that way
   });
   await page.keyboard.down('KeyW');

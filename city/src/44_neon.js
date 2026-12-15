@@ -1,22 +1,23 @@
 // =====================================================================
 // NEON SIGNS — glowing signboards for businesses that do not exist. Two kinds: tall ones sticking
 // out over the pavement, and wide shop signs flat on the wall at eye level (the camera looks down,
-// so those are the ones you actually read). Shoot one and it garbles into a different word.
+// so those are the ones you actually read). Shoot one and it breaks (it is put back after a while).
 // They go down with their building.
 // =====================================================================
 import './43_shop.js'; // load order: the previous file first
 import * as THREE from 'three';
-import { BLOCK, N, blockMin, blocks, player, scene, solidAt, spark, toast } from './main.js';
-import { debrisBurst, pickNow, world } from './10_destroy.js';
+import { BLOCK, N, blockMin, blocks, player, scene, solidAt, spark } from './main.js';
+import { debrisBurst, world } from './10_destroy.js';
 import { _cp, _o } from './11_cars.js';
-import { EVENTS, NEWS, addChaos } from './13_chaos.js';
+import { addChaos } from './13_chaos.js';
 import { ACH } from './21_ach.js';
 world.signHit = 0;
 const SIGN_TALL = ['虚無', '電波', '残業', '焼肉', 'ソーセージ', '部長', '納期', '概念', '税', '無', 'イス', '月曜', '定時', 'うどん', '受信中', '圏外', '有給', '来世', '営業中', '閉店', '歯科', '居酒屋虚無', '質', 'カラオケ', 'サウナ', '占い', '休業', '会社'];
 const SIGN_WIDE = ['居酒屋 虚無', '焼肉 概念', '電波ドリンク', '歯科（こわい）', 'ホテル来世', '本日休業（毎日）', '定時で帰る店', 'うどん（のびてる）', 'カラオケ無音', '喫茶 圏外', '不動産（更地）', 'スナック納期', '残業バー', '税務署（概念）', '占い あたらない', 'サウナ 整わない', '部長の店', 'ソーセージ専門', 'イス屋', '受信料', '有給センター', '銭湯 ぬるい', 'パン（かたい）', 'クリーニング虚無', '薬局（気休め）', '塾 わからない', '月曜ぎらい', '質屋 しち'];
 const SIGN_NEON = ['#ff4ad0', '#4affea', '#ffe14a', '#7dff8a', '#ff8a3a', '#9ab8ff'];
 export const signs = [], signGrid = new Map(), signSets = [];
-let signT = 0, signScramble = 0;
+let signT = 0;
+const SIGN_OUT_SEC = 40; // how long a sign that was shot down stays down
 function makeSignSet(words, W, H, max, wide) {
   const NW = words.length, CW = wide ? 320 : 64, CH = wide ? 72 : 304, cv = document.createElement('canvas');
   cv.width = wide ? CW : CW * NW; cv.height = wide ? CH * NW : CH; const c = cv.getContext('2d');
@@ -59,10 +60,10 @@ function signDraw(s, show) {
   _o.position.set(s.x, s.y, s.z); _o.rotation.set(0, s.yaw, 0); _o.scale.set(k, k, k); _o.updateMatrix(); _o.scale.set(1, 1, 1);
   t.face.setMatrixAt(s.i, _o.matrix); t.body.setMatrixAt(s.i, _o.matrix); t.face.instanceMatrix.needsUpdate = t.body.instanceMatrix.needsUpdate = true;
 }
-function signWord(s, k) { s.w = k; s.set.col.array[s.i] = k; s.set.col.needsUpdate = true; }
+function signWord(s, k) { s.set.col.array[s.i] = k; s.set.col.needsUpdate = true; }
 function signAdd(set, r, x, y, z, yaw, sc) {
   if (set.n >= set.max || solidAt(x, y, z, 0.25)) return; // full, or another building is in the way
-  const s = { i: set.n++, set, r, x, y, z, yaw, sc, w: 0, up: true };
+  const s = { i: set.n++, set, r, x, y, z, yaw, sc, up: true, out: 0 };
   signs.push(s); signWord(s, Math.floor(Math.random() * set.words.length)); signDraw(s, true);
   const key = skey(x, z); let L = signGrid.get(key); if (!L) signGrid.set(key, L = []); L.push(s);
 }
@@ -97,7 +98,6 @@ function signAdd(set, r, x, y, z, yaw, sc) {
   }
   for (const t of signSets) t.face.count = t.body.count = Math.max(1, t.n);
 }
-const SIGN_LINES = ['文字化けしました', '看板「言いたいことが変わった」', 'ネオンが別の人格に', '店名変更（無届け）', '看板が受信した'];
 export function hitSign(q) {
   for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
     const L = signGrid.get(skey(q.x + a * 8, q.z + b * 8)); if (!L) continue;
@@ -105,8 +105,8 @@ export function hitSign(q) {
       if (!s.up) continue;
       const dx = q.x - s.x, dz = q.z - s.z, cs = Math.cos(s.yaw), sn = Math.sin(s.yaw);
       if (Math.abs(dx * cs - dz * sn) < s.set.W * s.sc / 2 + 0.4 && Math.abs(dx * sn + dz * cs) < 1.5 && Math.abs(q.y - s.y) < s.set.H * s.sc / 2 + 0.4) {
-        let k = Math.floor(Math.random() * (s.set.words.length - 1)); if (k >= s.w) k++; signWord(s, k);
-        world.signHit++; spark(q, 2.2, 0xff4ad0, 0.25); addChaos(15); if (Math.random() < 0.3) toast(`${pickNow(SIGN_LINES)}：「${s.set.words[k]}」`);
+        s.out = SIGN_OUT_SEC; s.up = false; signDraw(s, false);
+        world.signHit++; spark(q, 2.2, 0xff4ad0, 0.25); debrisBurst(s.x, s.y, s.z, 3, 1, 2); addChaos(15);
         return true;
       }
     }
@@ -115,15 +115,13 @@ export function hitSign(q) {
 }
 export function updateSigns(dt, t) {
   const glow = 0.88 + 0.12 * Math.sin(t * 7) * Math.sin(t * 1.3); for (const st of signSets) st.mat.color.setScalar(glow); // the whole city's neon breathes a little
-  if (signScramble > 0) { signScramble -= dt; for (let k = 0; k < 30; k++) { const s = signs[Math.floor(Math.random() * signs.length)]; if (s) signWord(s, Math.floor(Math.random() * s.set.words.length)); } }
   signT -= dt; if (signT > 0) return; signT = 0.4;
   for (const s of signs) { // a sign shares its building's fate
-    const up = !s.r.dead;
+    if (s.out > 0) s.out -= 0.4;
+    const up = !s.r.dead && s.out <= 0;
     if (up === s.up) continue;
     s.up = up; signDraw(s, up);
     if (!up && Math.hypot(s.x - player.pos.x, s.z - player.pos.z) < 130) { _cp.set(s.x, s.y, s.z); spark(_cp, 4, 0xff4ad0, 0.4); debrisBurst(s.x, s.y, s.z, 3, 1, 2); }
   }
 }
-EVENTS.push({ n: '看板が、いっせいに文字化け', s: '街じゅうのネオンが、言いたいことを見失いました', d: 12, on() { signScramble = 12; }, off() { signScramble = 0; } });
-ACH.push(['ne1', '文字化け職人', 'ネオン看板を20回撃って、別の言葉にする', () => world.signHit >= 20]);
-NEWS.push('【景観】ネオン看板「虚無」が人気。店の実体はない', '【苦情】看板の文字が撃たれるたびに変わり、常連が迷子に', '【経済】「居酒屋 虚無」、本日も満席（無人）');
+ACH.push(['ne1', '文字化け職人', 'ネオン看板を20枚、撃ち落とす', () => world.signHit >= 20]);

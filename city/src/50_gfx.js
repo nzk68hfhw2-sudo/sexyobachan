@@ -1,7 +1,7 @@
 // =====================================================================
 // GRAPHICS — quality presets, post-processing, the frame itself
 // =====================================================================
-import './48_bowl.js'; // load order: the previous file first
+import './47_roof.js'; // load order: the previous file first
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';

@@ -4,15 +4,14 @@
 // =====================================================================
 import './41_vend.js'; // load order: the previous file first
 import * as THREE from 'three';
-import { $, HALF, chime, groundY, isTouch, miniMarks, player, scene, snapToRoad, solidAt, toast, whoosh } from './main.js';
+import { $, HALF, chime, groundY, miniMarks, player, scene, snapToRoad, solidAt, toast, whoosh } from './main.js';
 import { pickNow, rr2, world } from './10_destroy.js';
 import { drive } from './11_cars.js';
 import { flingNpc, npcs, say, spawnNpc } from './12_npc.js';
-import { NEWS, addChaos, banner } from './13_chaos.js';
+import { addChaos, banner } from './13_chaos.js';
 import { ACH } from './21_ach.js';
 import { tank } from './29_tank.js';
 import { fwN, setFwN } from './30_life.js';
-import { farIdle } from './41_vend.js';
 import { perk } from './43_shop.js';
 world.taxi = 0; world.taxiBest = 0;
 export const taxi = { st: 0, t: 7, left: 0, dx: 0, dz: 0, fare: 0, dest: '', streak: 0, cust: null, talk: 0, vx: 0, vz: 0, vyaw: 0, vsp: 0, told: false,
@@ -25,13 +24,11 @@ const TAXI_DEST = ['来世', '部長のいないところ', '実家（概念）'
 {
   taxi.beam = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 130, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe14a, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
   taxi.beam.visible = false; scene.add(taxi.beam);
-  taxi.bar = document.createElement('div'); taxi.bar.id = 'taxiBar'; ($('bigBar') || $('bossBar')).after(taxi.bar);
+  taxi.bar = document.createElement('div'); taxi.bar.id = 'taxiBar'; $('barCol').append(taxi.bar); // status bars share one column, so they stack
   miniMarks.push(taxi.mark);
-  if (!isTouch) { // desktop: every status bar shares one column, so they stack instead of sitting at fixed heights
-    const col = document.createElement('div'); col.id = 'barCol'; $('bossBar').before(col);
-    for (const id of ['taxiBar', 'bossBar', 'dayBar', 'dlBar', 'bigBar']) { const e = $(id); if (e) col.append(e); }
-  }
 }
+/** the item of `list` that passes `ok` and is furthest from the player (so nobody sees it being borrowed) */
+function farIdle(list, ok) { let best = null, bd = -1; for (const o of list) { if (!ok(o)) continue; const d = Math.hypot(o.x - player.pos.x, o.z - player.pos.z); if (d > bd) { bd = d; best = o; } } return best; }
 const taxiVeh = () => (drive.car ? drive.car : tank.ride ? tank : null);
 function taxiPoint(x, z, c) { taxi.beam.position.set(x, 65, z); taxi.beam.material.color.setHex(c); taxi.beam.visible = true; taxi.mark.x = x; taxi.mark.z = z; taxi.mark.c = c === 0xffe14a ? '#ffe14a' : '#ff5ac8'; taxi.mark.on = true; }
 function taxiEnd(msg, wait) { taxi.st = 0; taxi.t = wait; taxi.cust = null; taxi.beam.visible = false; taxi.mark.on = false; taxi.bar.style.display = 'none'; taxi.bar.classList.remove('hot'); if (msg) toast(msg); }
@@ -40,9 +37,9 @@ export function taxiOffer(v) {
     const d = 50 + Math.random() * 45, a = v.yaw + (Math.random() - 0.5) * 1.3;
     const [x, z] = snapToRoad(v.x + Math.sin(a) * d, v.z + Math.cos(a) * d);
     if (Math.abs(x) > HALF - 25 || Math.abs(z) > HALF - 25 || solidAt(x, 1, z, 1) || Math.hypot(x - v.x, z - v.z) < 32) continue;
-    const n = farIdle(npcs, (o) => o.st === 0 && !o.fan && o.ty !== 12 && o.ty !== 4 && o.ty !== 5);
+    const n = farIdle(npcs, (o) => o.st === 0 && o.ty === 0);
     if (!n) return;
-    n.ty = 17; n.x = x; n.z = z; n.y = groundY(x, z); n.sc = 1.05; n.sp = 0; n.t = 99; n.hs = 0; n.hz = 1;
+    n.ty = 17; n.x = x; n.z = z; n.y = groundY(x, z); n.sc = 1.05; n.sp = 0; n.t = 99;
     taxi.cust = n; taxi.st = 1; taxi.left = 55; taxi.talk = 1;
     taxiPoint(x, z, 0xffe14a); taxi.bar.style.display = 'block';
     if (!taxi.told) { taxi.told = true; banner('お客さんです', '黄色い光の所へ。ゆっくり近づくと、勝手に乗ってきます'); } else toast('お客さんです（黄色い光）');
@@ -64,10 +61,10 @@ function taxiBoard(v, n) {
   say(taxi.bub, pickNow(TAXI_IN), 3);
 }
 function taxiDrop(line) { // the passenger gets off the only way anyone gets off anything here
-  const n = farIdle(npcs, (o) => o.st === 0 && !o.fan && o.ty !== 12 && o.ty !== 17);
+  const n = farIdle(npcs, (o) => o.st === 0 && o.ty === 0);
   if (!n) return;
   n.x = taxi.vx; n.y = 1.6; n.z = taxi.vz; n.ty = 0; n.sp = 1.4; n.sc = 1.05;
-  world.quiet = true; flingNpc(n, Math.sin(taxi.vyaw) * (6 + taxi.vsp * 0.5) + rr2(-3, 3), 9, Math.cos(taxi.vyaw) * (6 + taxi.vsp * 0.5) + rr2(-3, 3)); world.quiet = false;
+  flingNpc(n, Math.sin(taxi.vyaw) * (6 + taxi.vsp * 0.5) + rr2(-3, 3), 9, Math.cos(taxi.vyaw) * (6 + taxi.vsp * 0.5) + rr2(-3, 3));
   say(n, line, 2.8);
 }
 export function updateTaxi(dt, t) {
@@ -100,4 +97,3 @@ export function updateTaxi(dt, t) {
   taxi.bar.classList.toggle('hot', taxi.left < 8);
 }
 ACH.push(['tx1', '初乗り', '電波タクシーで客を1人送り届ける', () => world.taxi >= 1], ['tx2', '個人タクシー（無免許）', '客を合計10人送り届ける', () => world.taxi >= 10], ['tx3', '指名が入る', '客を5人連続で送り届ける', () => world.taxiBest >= 5]);
-NEWS.push('【交通】屋根に客を乗せるタクシーが人気。「風が直接くる」', '【経済】タクシーの行き先、1位は「部長のいないところ」', '【交通】戦車のタクシーに乗客「乗り心地は、戦車」');

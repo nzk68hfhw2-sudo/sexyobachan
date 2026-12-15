@@ -5,7 +5,7 @@ import { defaultProgress } from '../../src/game/progress';
 import { HALF, onLand, type P2 as P } from '../../src/world/grid';
 import { PIERS, pierEnd } from '../../src/game/catalog';
 
-const view = (over: Partial<WorldView> = {}): WorldView => ({ x: 0, y: 0, z: 0, vehicle: null, counters: { buildings: 0, npcs: 0, cars: 0, signs: 0 }, wantedLevel: 0, wantedPhase: 'none', kmh: 0, skip: false, ...over });
+const view = (over: Partial<WorldView> = {}): WorldView => ({ x: 0, y: 0, z: 0, vehicle: null, counters: { buildings: 0, cars: 0, signs: 0 }, wantedLevel: 0, wantedPhase: 'none', kmh: 0, skip: false, ...over });
 const L = (s: string): [string, string] => [s, s];
 
 /** Plays a mission the way a perfect player would: looks at the objective and does exactly that. Returns the events. */

@@ -8,7 +8,7 @@ import type { P2 } from '../world/grid';
 
 export type VehicleKind = 'car' | 'bike' | 'boat' | 'tank' | 'ufo';
 export type MissionKind = 'story' | 'race' | 'delivery' | 'collect' | 'time';
-export type CounterKey = 'buildings' | 'npcs' | 'cars' | 'signs';
+export type CounterKey = 'buildings' | 'cars' | 'signs';
 
 export type Step =
   /** lines of dialogue, shown one after another */

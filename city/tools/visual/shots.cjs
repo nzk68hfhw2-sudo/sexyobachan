@@ -17,7 +17,7 @@ const { chromium } = require('playwright');
   await p.click('#loginBtn'); await p.waitForTimeout(800); await p.screenshot({ path: out + '_2title.png' });
   await p.click('#startBtn'); await p.waitForTimeout(2500);
   const G = (f, a) => p.evaluate(f, a);
-  await G(() => { document.getElementById('help').style.display = 'none'; document.getElementById('ticker') && (document.getElementById('ticker').style.visibility = 'hidden'); const g = window.__gc; g.daruma.next = 9999; if (g.bowl) g.bowl.next = 9999; for (const n of g.npcs) { n.x = 900; n.z = 900; } for (const c of g.cars) if (c.mode === 0) { c.s = 900; } });
+  await G(() => { document.getElementById('help').style.display = 'none'; const g = window.__gc; for (const n of g.npcs) { n.x = 900; n.z = 900; } for (const c of g.cars) if (c.mode === 0) { c.s = 900; } });
   const view = async (name, f) => { await G(f); await p.waitForTimeout(1800); await G(() => { for (const n of window.__gc.npcs) { n.x = 900; n.z = 900; } document.getElementById('eventBanner').classList.remove('on'); document.getElementById('toast').classList.remove('on'); }); await p.waitForTimeout(400); await p.screenshot({ path: out + '_' + name + '.png' }); };
   await view('3start', () => { const g = window.__gc; g.player.pos.set(0, 0.25, 26); g.player.vel.set(0, 0, 0); g.setCam(0, 0.28); });
   await view('4road', () => { const g = window.__gc, [x, z] = g.snapToRoad(100, 300); g.player.pos.set(x, 0, z); g.player.vel.set(0, 0, 0); g.setCam(-Math.PI / 2, 0.2); });

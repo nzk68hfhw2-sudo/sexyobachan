@@ -43,7 +43,7 @@ function officerSees() {
   if (state !== 'play' || world.hidden) return false;
   const p = where(), py = (tank.ride ? tank.y : player.pos.y) + 1.3;
   if (ufo.ride && player.pos.y > 45) return false; // too high to make out
-  for (const q of patrols) if (q.on && Math.hypot(q.x - p.x, q.z - p.z) < 85) return true; // patrol cars are concepts: walls do not apply
+  for (const q of patrols) if (q.on && Math.hypot(q.x - p.x, q.z - p.z) < 85 && clear(q.x, q.z, p.x, p.z, 1.3)) return true;
   for (const n of npcs) {
     if (n.ty !== 12 || n.st !== 0) continue;
     const d = Math.hypot(n.x - p.x, n.z - p.z);
@@ -51,7 +51,7 @@ function officerSees() {
   }
   return false;
 }
-/** Runs every frame from updateHeat (15_chairs.js), in place of the old "heat just fades" line. */
+/** Runs every frame from updateHeat (15_police.js). */
 export function stepWanted(dt) {
   const h = world.heat || 0;
   if (h > known + 1e-9) emit(wanted.crime(h - known)); else if (h < known - 1e-9) wanted.setHeat(h); // older files add and remove heat directly

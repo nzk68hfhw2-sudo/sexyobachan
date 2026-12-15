@@ -20,7 +20,7 @@ export async function newGame(page: Page): Promise<void> {
   await toSelectScreen(page);
   await page.locator('#startBtn').click();
   await expect.poll(() => page.evaluate(() => window.__gc.state)).toBe('play');
-  await page.evaluate(() => { window.GC!.holdEvents(1e6); const g = window.__gc; g.daruma.next = 1e9; g.bowl.next = 1e9; });
+  await page.evaluate(() => { window.GC!.holdEvents(1e6); });
 }
 /** wait until the game has simulated this many seconds (software rendering runs it several times slower than real time) */
 export async function simWait(page: Page, sec: number, maxMs = 280_000): Promise<void> {

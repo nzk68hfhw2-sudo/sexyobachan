@@ -8,7 +8,6 @@ import * as THREE from 'three';
 import { $, chime, miniMarks, player, scene, starGot, state, toast } from './main.js';
 import { world } from './10_destroy.js';
 import { drive, setToggleCar, toggleCar } from './11_cars.js';
-import { flungCount } from './12_npc.js';
 import { banner } from './13_chaos.js';
 import { ufo } from './18_ufo.js';
 import { tank } from './29_tank.js';
@@ -119,7 +118,7 @@ const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(
 let line = null, lastX = 0, lastZ = 0, kmh = 0;
 function view() {
   return { x: player.pos.x, y: player.pos.y, z: player.pos.z, vehicle: tank.ride ? 'tank' : ufo.ride ? 'ufo' : vehicleKind(),
-    counters: { buildings: world.destroyed || 0, npcs: flungCount, cars: world.carBoom || 0, signs: world.signHit || 0 }, wantedLevel: wanted.level, wantedPhase: wanted.phase, kmh, skip: skipReq };
+    counters: { buildings: world.destroyed || 0, cars: world.carBoom || 0, signs: world.signHit || 0 }, wantedLevel: wanted.level, wantedPhase: wanted.phase, kmh, skip: skipReq };
 }
 export function startMission(id) {
   if (tank.ride || ufo.ride) { toast(tr('その乗り物では受けられない（上の者が酔う）', 'Not in that vehicle (the One Above gets seasick)')); return false; }

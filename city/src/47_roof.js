@@ -8,14 +8,12 @@ import { C, CURB, N, blocks, chime, forRectsNear, groundY, miniMarks, player, ro
 import { blast, pickNow, rr2, rumble, setShake, shake, world } from './10_destroy.js';
 import { _cp, _o, drive } from './11_cars.js';
 import { boing } from './12_npc.js';
-import { EVENTS, NEWS, addChaos, banner } from './13_chaos.js';
+import { EVENTS, addChaos, banner } from './13_chaos.js';
 import { ufo } from './18_ufo.js';
 import { ACH } from './21_ach.js';
-import { starPower } from './26_giant.js';
 import { tank } from './29_tank.js';
 import { kiai } from './36_fly.js';
-import { bowlCovers } from './48_bowl.js';
-Object.assign(world, { manhole: 0, mhCar: 0, roofT: 0, roofMax: 0, roofLift: 0, roofChain: 0, yaruki: 0 });
+Object.assign(world, { manhole: 0, mhCar: 0, roofT: 0, roofMax: 0, roofChain: 0, yaruki: 0 });
 const MH_R = 1.8, YARUKI_N = 90;
 const MH_LINES = ['マンホール（上向き）', '下水道から、推薦されました', '蓋は、あとから来ます', '行き先：上（各階には止まりません）', '地面が「どうぞ」と言いました', '噴射の理由は、区役所で聞いてください', '上へまいります（下はありません）'];
 const MH_CAR = ['車でも、上がります', '車検には通りません', 'マンホールを踏みました（車ごと）'];
@@ -101,7 +99,7 @@ export function yarukiGet(y) {
   addChaos(600, `${pickNow(YARUKI_LINES)}（${yarukis.length - yLeft} / ${yarukis.length}）`);
   if (yLeft <= 0) {
     roofSave.lap++; for (const o of yarukis) o.got = false; yLeft = yarukis.length;
-    banner('やる気、全回収', `街じゅうのやる気を拾いました（${roofSave.lap} 周目）。翌朝また屋上に戻ります`); addChaos(20000); starPower();
+    banner('やる気、全回収', `街じゅうのやる気を拾いました（${roofSave.lap} 周目）。翌朝また屋上に戻ります`); addChaos(20000);
   }
   saveRoof(); yMarkT = 0;
 }
@@ -119,14 +117,14 @@ export function updateRoof(dt, t) {
   if (mhAuto <= 0 || (mhStorm > 0 && mhStormT <= 0)) {
     if (mhAuto <= 0) mhAuto = rr2(7, 13); mhStormT = 0.28;
     const R = mhStorm > 0 ? 150 : 105; let pick = null, n = 0;
-    for (const m of manholes) { if (m.cd > 0) continue; const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < R && d > 6 && !bowlCovers(m.x, m.z) && Math.random() < 1 / ++n) pick = m; }
+    for (const m of manholes) { if (m.cd > 0) continue; const d = Math.hypot(m.x - P.x, m.z - P.z); if (d < R && d > 6 && Math.random() < 1 / ++n) pick = m; }
     if (pick) mhErupt(pick);
   }
   for (const m of manholes) if (m.cd > 0) m.cd -= dt;
   if (play && !ufo.ride) {
     const veh = tank.ride ? 2 : drive.car ? 1 : 0, vx = veh === 2 ? tank.x : veh === 1 ? drive.car.x : P.x, vz = veh === 2 ? tank.z : veh === 1 ? drive.car.z : P.z;
     const down = veh === 2 ? tank.vy === 0 : veh === 1 ? drive.car.y <= 0.01 : player.onGround && !player.roof;
-    if (down) { const m = mhNear(vx, vz); if (m && m.cd <= 0 && !bowlCovers(m.x, m.z)) mhLaunch(m, veh); }
+    if (down) { const m = mhNear(vx, vz); if (m && m.cd <= 0) mhLaunch(m, veh); }
   }
   // rooftops: time spent up there, and a chain for crossing from roof to roof without touching the street
   const onFoot = !ufo.ride && !tank.ride && !drive.car, up = onFoot && !!player.roof;
@@ -163,4 +161,3 @@ let roofChainN = 0;
 EVENTS.push({ n: 'マンホールが、いっせいに噴射', s: '下水道の総意です。蓋が降ります', d: 12, on() { mhStorm = 12; mhStormT = 0; }, off() { mhStorm = 0; } });
 ACH.push(['rf1', '屋上の住人', 'ビルの屋上に立つ（マンホールで飛ぶ／うどん／気合い）', () => world.roofT > 0.5], ['rf2', '高いところが好き（煙ではない）', '高さ120m以上の屋上に立つ', () => world.roofMax >= 120], ['rf3', '屋上づたいに帰宅', '地面に降りずに屋上を5棟わたる', () => world.roofChain >= 5],
   ['mh1', '下水道の推薦', 'マンホールで10回飛ぶ', () => world.manhole >= 10], ['yk1', 'やる気、ありました', '屋上の「やる気」を1個拾う', () => roofSave.tot >= 1], ['yk2', 'やる気の在庫', '「やる気」を合計30個拾う（累計）', () => roofSave.tot >= 30], ['yk3', '全員ぶんのやる気', '街の「やる気」を全部拾う（1周）', () => roofSave.lap >= 1]);
-NEWS.push('【生活】屋上で「やる気」の落とし物が相次ぐ。持ち主は全員「自分のではない」', '【交通】マンホール、上向きに開通。行き先は「上」のみ', '【天気】ところにより、蓋が降るでしょう', '【不動産】屋上が道路として認定される。家賃は据え置き');

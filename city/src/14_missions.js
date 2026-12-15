@@ -1,21 +1,18 @@
 // =====================================================================
-// AIM (level shots + projected crosshair) and MISSIONS (denpa orders)
+// AIM (level shots + projected crosshair) and the timed street challenges
 // =====================================================================
 import './13_chaos.js'; // load order: the previous file first
 import { $, HALF, N, V3, camPitch, camYaw, camera, chime, player, roadCenter, solidAt, starGot, stars, state, whoosh } from './main.js';
 import { pickNow, rr2, world } from './10_destroy.js';
 import { drive } from './11_cars.js';
-import { flungCount } from './12_npc.js';
 import { addChaos, banner } from './13_chaos.js';
 import { ufo } from './18_ufo.js';
-import { rideH } from './19_sausage.js';
-import { giantS } from './26_giant.js';
-import { tank } from './29_tank.js';
+import { rideH, tank } from './29_tank.js';
 const _ao = new V3(), _ad = new V3();
 export function aimTarget(out) {
   const ap = -(camPitch - 0.3) * 1.15;
   _ad.set(-Math.sin(camYaw) * Math.cos(ap), Math.sin(ap), -Math.cos(camYaw) * Math.cos(ap));
-  _ao.set(player.pos.x, player.pos.y + 1.25 * giantS + rideH, player.pos.z);
+  _ao.set(player.pos.x, player.pos.y + 1.25 + rideH(), player.pos.z);
   let hit = 90;
   for (let d = 3; d < 90; d += 2) { out.copy(_ao).addScaledVector(_ad, d); if (out.y < 0.1 || solidAt(out.x, out.y, out.z, 0)) { hit = d; break; } }
   return out.copy(_ao).addScaledVector(_ad, hit);
@@ -33,7 +30,6 @@ export const curSpeedKmh = () => (tank.ride ? Math.abs(tank.v) : ufo.ride ? ufo.
 let airT = 0;
 const MISSIONS = [
   { t: (n) => `ビルを${n}棟、退職させろ`, n: [2, 3, 5], time: 45, get: () => world.destroyed },
-  { t: (n) => `住人を${n}人、離陸させろ`, n: [8, 15, 25], time: 35, get: () => flungCount },
   { t: (n) => `車を${n}台、空へ返せ`, n: [3, 5, 8], time: 40, get: () => world.carBoom },
   { t: (n) => `時速${n}kmを出せ（手段は問わない）`, n: [110, 150, 190], time: 45, abs: true, get: curSpeedKmh },
   { t: (n) => `カオス度を${n}稼げ（税込）`, n: [1500, 3000, 6000], time: 40, get: () => world.chaos },
@@ -67,7 +63,6 @@ export function updateMissions(dt) {
   el.textContent = `お題：${m.t(mission.goal)}　${Math.min(prog, mission.goal)} / ${mission.goal}　残り${Math.ceil(mission.left)}秒${mission.combo ? '　コンボ×' + mission.combo : ''}`;
 }
 // stars come back so there is always something to chase
-let starReviveT = 30;
 setInterval(() => {
   if (state !== 'play') return;
   const s = stars.find((x) => x.got); if (!s) return;

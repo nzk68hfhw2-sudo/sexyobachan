@@ -41,8 +41,7 @@ test('every mission: start at its marker, play each step, get paid — then the 
           const p = g.player.pos;
           if (s.what === 'buildings') { let hit = false; for (let r = 0; r < 400 && !hit; r += 40) for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, -r]]) { g.forRectsNear(p.x + a, p.z + b, (q: { dead: boolean }) => { if (!hit && !q.dead) { hit = true; g.damage(q, 1e9); } }); if (hit) break; } }
           else if (s.what === 'signs') { for (const sg of g.signs) if (sg.up) { if (g.hitSign(new g.V3(sg.x, sg.y, sg.z))) return s.type; } }
-          else if (s.what === 'cars') { const c = g.cars.find((o: { mode: number; mine?: boolean }) => o.mode === 0 && !o.mine); g.explodeCar(c, 0, 0, false); }
-          else { const q = g.npcs.find((o) => o.st === 0); g.flingNpc(q, 0, 8, 0); }
+          else { const c = g.cars.find((o: { mode: number; mine?: boolean }) => o.mode === 0 && !o.mine); g.explodeCar(c, 0, 0, false); }
         }
         return s.type as string;
       }, m.id);

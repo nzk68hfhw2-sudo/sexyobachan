@@ -1,7 +1,7 @@
 // =====================================================================
 // DENPA VOICE — the browser's speech synthesiser reads the city's announcements, at a random pitch
 // =====================================================================
-import './31_rain.js'; // load order: the previous file first
+import './30_life.js'; // load order: the previous file first
 import { settings } from './settings/settings.ts';
 import { $, tryPlay } from './main.js';
 export const voice = { ok: typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined', on: true, v: null, chat: 8, n: 0 };

@@ -5,10 +5,7 @@ import { hitEntities } from './12_npc.js';
 import { addChaos, updateChaos } from './13_chaos.js';
 import { aimTarget } from './14_missions.js';
 import { flyUfo, ufo } from './18_ufo.js';
-import { rideH, sgRide } from './19_sausage.js';
-import { giantS, starPower } from './26_giant.js';
-import { driveTank, tank } from './29_tank.js';
-import { tilt } from './33_tilt.js';
+import { driveTank, rideH, tank } from './29_tank.js';
 import { kiaiStep } from './36_fly.js';
 import { perk } from './43_shop.js';
 import { bridge } from './98_bridge.js';
@@ -20,7 +17,6 @@ import { Animator, BONES, footLift } from './anim/anim.ts';
 import { SEA_LIMIT, SWIM_Y, offLand, seaGround } from './world/sea.ts';
 import { driveRide, ride, scare } from './54_rides.js';
 import { renderFrame, resizeGfx } from './50_gfx.js';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export const $ = (id) => document.getElementById(id);
 export const isTouch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
@@ -429,13 +425,11 @@ export const towerGroup = new THREE.Group();
 }
 
 // build chunk meshes
-export const cityMeshes = [];
 for (const ch of chunks) for (const t of FTYPES) {
   const a = ch[t]; if (!a.p.length) continue;
   const m = new THREE.Mesh(a.geometry(), MATS[t]);
   m.castShadow = true; m.receiveShadow = true; scene.add(m);
   a.mesh = m; a.orig = m.geometry.attributes.position.array.slice(); a.ocol = m.geometry.attributes.color.array.slice();
-  cityMeshes.push(m);
 }
 {
   const gm = new THREE.Mesh(groundAcc.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
@@ -542,7 +536,7 @@ function updateStars(t) {
       const dx = player.pos.x - s.p.x, dz = player.pos.z - s.p.z, dy = (player.pos.y + 1) - s.p.y;
       if (dx * dx + dz * dz < 2.6 && Math.abs(dy) < 1.8) {
         s.got = true; starGot++; chime(); updateStarHud();
-        toast(`★ スターゲット！ ${starGot}個め`); addChaos(200); starPower();
+        toast(`★ スターゲット！ ${starGot}個め`); addChaos(200);
       }
     }
   }
@@ -621,7 +615,7 @@ export function snapToRoad(x, z) {
 // =====================================================================
 // PLAYER: load GLB, auto-rig it, procedural run animation
 // =====================================================================
-export const player = { seated: false, seatMesh: null, pos: new V3(0, CURB, 26), vel: new V3(), vy: 0, onGround: true, facing: 0, phase: 0, amp: 0, rig: null, group: new THREE.Group() };
+export const player = { char: 'A', pos: new V3(0, CURB, 26), vel: new V3(), vy: 0, onGround: true, facing: 0, phase: 0, amp: 0, rig: null, group: new THREE.Group() };
 scene.add(player.group);
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -705,32 +699,33 @@ function fallbackModel() {
   return { mesh: m, B: null };
 }
 
-function seatAnim(dt, speed, airborne, t) {
-  // slot layout: select screen = side by side, play = chosen one at the origin
+// The two selectable characters are the same model: B wears different colours and is tuned differently (CHARS).
+// Each has its own skeleton, so both can stand side by side on the select screen.
+const CHARS = { A: { speed: 1, jump: 1 }, B: { speed: 1.15, jump: 0.9 } };
+const rigs = { A: null, B: null };
+function placeSlots() {
+  // select screen = side by side, play = the chosen one at the origin
   const sel = state !== 'play';
-  const ax = sel ? -1.5 : 0, bx = sel ? 1.5 : 0;
-  slotA.position.x = ax; slotB.position.x = bx;
-  slotA.visible = sel || !player.seated; slotB.visible = sel || player.seated;
-  const m = player.seatMesh; if (!m) return;
-  const k = Math.min(1, speed / 7);
-  player.lean = (player.lean || 0) + (k - (player.lean || 0)) * Math.min(1, dt * 6);
-  m.rotation.x = player.lean * 0.12; // leans forward while gliding
-  m.rotation.z = Math.sin(t * 6.5) * 0.012 * k;
-  m.position.y = 0.95 * 0.82 + Math.sin(t * 13) * 0.012 * k + (sel ? Math.sin(t * 1.5) * 0.008 : 0);
+  slotA.position.x = sel ? -1.5 : 0; slotB.position.x = sel ? 1.5 : 0;
+  slotA.visible = sel || player.char === 'A'; slotB.visible = sel || player.char === 'B';
+  player.rig = rigs[player.char];
 }
 // The skeleton follows the animator (src/anim/anim.ts): states blended by weight, steps tied to the distance covered.
 const animator = new Animator(), _foot = new V3();
 export const CLIMB_T = 0.62; // seconds a ledge climb takes
-function animatePlayer(dt, speed, airborne, t) {
-  seatAnim(dt, speed, airborne, t);
+function animatePlayer(dt, speed, airborne) {
+  placeSlots();
   const R = player.rig; if (!R || !R.B) return;
   const B = R.B, play = state === 'play';
   player.hitT = Math.max(0, (player.hitT || 0) - dt);
   const pose = animator.update(dt, { speed, airborne, vy: player.vy, climb: player.climb ? player.climb.t / CLIMB_T : -1, enter: player.enterK >= 0 ? player.enterK : -1, hit: play ? player.hitT : 0, swimming: !!player.swim });
-  for (let k = 0; k < BONES.length; k++) B[BONES[k]].rotation.set(pose[k * 3], pose[k * 3 + 1], pose[k * 3 + 2]);
-  B.hips.position.y = B.hips.userData.rest.y + pose[BONES.length * 3];
+  for (const id in rigs) { // both skeletons take the pose: on the select screen the two stand next to each other
+    const Q = rigs[id].B;
+    for (let k = 0; k < BONES.length; k++) Q[BONES[k]].rotation.set(pose[k * 3], pose[k * 3 + 1], pose[k * 3 + 2]);
+    Q.hips.position.y = Q.hips.userData.rest.y + pose[BONES.length * 3];
+  }
   // foot grounding: a foot over a kerb or a roof's edge rests on it (the bones' positions are last frame's: close enough)
-  if (play && !airborne && !player.climb && !player.swim && giantS < 1.5) {
+  if (play && !airborne && !player.climb && !player.swim) {
     for (const k of ['L', 'R']) {
       B['ft' + k].getWorldPosition(_foot);
       const rise = Math.max(groundY(_foot.x, _foot.z), roofUnder(_foot.x, _foot.z, player.pos.y + 0.4)) - player.pos.y;
@@ -745,7 +740,7 @@ export function animInfo() { return { state: animator.state, phase: animator.pha
 // =====================================================================
 export let loaded = false, gateDone = false, state = 'gate';
 // The gauge on the start screen. Up to 40% belongs to the loader in the page (the program arriving: see vite.config.ts);
-// from here on the city exists, and the two character models are what is left.
+// from here on the city exists, and the character model is what is left.
 function setProgress(f) { const p = Math.round(f * 100); $('loadBar').style.width = p + '%'; $('loadTxt').textContent = p >= 100 ? '準備OK！' : `キャラクターを読み込み中… ${p}%`; }
 setProgress(0.5);
 // `part(f)` is told how much of the file has arrived (0…1). `approx` is its size in bytes, used when the server does
@@ -764,25 +759,20 @@ function loadB64(url, ok, fail, part, approx) {
     new GLTFLoader().parse(u8.buffer, '', ok, fail);
   }).catch(fail);
 }
-let modelsLeft = 2;
-const arrived = [0, 0]; // how much of each model is here; the last 10% of each is turning it into a mesh
-const gauge = () => { if (!loaded) setProgress(Math.min(0.99, 0.5 + 0.25 * (arrived[0] + arrived[1]))); };
-const part = (k) => (f) => { arrived[k] = Math.max(arrived[k], Math.min(1, f) * 0.9); gauge(); };
-const done = (k) => { arrived[k] = 1; if (--modelsLeft === 0) onLoaded(); else gauge(); };
+let arrived = 0; // how much of the model is here; the last 10% is turning it into a mesh
+const part = (f) => { arrived = Math.max(arrived, Math.min(1, f) * 0.9); if (!loaded) setProgress(Math.min(0.99, 0.5 + 0.5 * arrived)); };
 const slotA = new THREE.Group(), slotB = new THREE.Group();
 player.group.add(slotA, slotB);
+const B_TINT = 0x9fc4ff; // character B: the same clothes under a cool blue light
+function setRigs(a, b, y) { rigs.A = a; rigs.B = b; a.mesh.position.y = b.mesh.position.y = y; slotA.add(a.mesh); slotB.add(b.mesh); player.rig = rigs[player.char]; onLoaded(); }
+function fallbackRigs() { const a = fallbackModel(), b = fallbackModel(); b.mesh.material.color.setHex(B_TINT); setRigs(a, b, 0.9); }
 loadB64('assets/player.glb.txt', (gltf) => {
   let src = null; gltf.scene.traverse((o) => { if (o.isMesh && !src) src = o; });
-  try { player.rig = autoRig(src); } catch (e) { console.error(e); player.rig = fallbackModel(); }
-  player.rig.mesh.position.y = 0.952; slotA.add(player.rig.mesh); done(0);
-}, (err) => { console.error(err); player.rig = fallbackModel(); player.rig.mesh.position.y = 0.9; slotA.add(player.rig.mesh); done(0); }, part(0), 1207324);
-loadB64('assets/seat.glb.txt', (gltf) => {
-  let src = null; gltf.scene.traverse((o) => { if (o.isMesh && !src) src = o; });
-  src.material.side = THREE.DoubleSide;
-  src.castShadow = true; src.receiveShadow = true;
-  const inner = new THREE.Group(); inner.add(src); inner.scale.setScalar(0.82); inner.position.y = 0.95 * 0.82; // chair feet on ground
-  slotB.add(inner); player.seatMesh = inner; done(1);
-}, (err) => { console.error(err); const m = fallbackModel().mesh; m.position.y = 0.9; slotB.add(m); player.seatMesh = m; done(1); }, part(1), 1399504);
+  try {
+    const mat = src.material.clone(); mat.color.setHex(B_TINT);
+    setRigs(autoRig(src), autoRig({ geometry: src.geometry.clone(), material: mat }), 0.952);
+  } catch (e) { console.error(e); fallbackRigs(); }
+}, (err) => { console.error(err); fallbackRigs(); }, part, 1207324);
 function onLoaded() {
   loaded = true; setProgress(1); $('gate').classList.remove('loading');
   const b = $('loginBtn'); b.disabled = false; b.textContent = 'ログイン';
@@ -826,7 +816,7 @@ $('startBtn').addEventListener('click', () => {
   $('select').classList.add('hide');
   $('hud').classList.remove('hide');
   if (isTouch) { $('joy').classList.remove('hide'); $('tbtns').classList.remove('hide'); $('help').classList.add('hide'); }
-  player.seated = chosen === 'B';
+  player.char = chosen;
   camFrom.copy(camera.position); lookFrom.copy(curLook);
   state = 'play'; transT = 0;
   player.facing = Math.PI; camYaw = 0; camPitch = 0.28;
@@ -988,7 +978,7 @@ big.addEventListener('click', (e) => {
 export function redrawMap() { if (!$('bigmap').classList.contains('hide')) drawBig(); }
 
 // =====================================================================
-// WEAPONS — 10 guns, all available from the start, infinite ammo
+// WEAPONS — ten guns here (later files add more to GUNS), all available from the start, infinite ammo
 // =====================================================================
 export const GUNS = [
   { n: 'ピストル', rate: 0.2, auto: false, speed: 160, spread: 0.004, pel: 1, snd: [900, 0.12, 0.5], c: 0xffe27a, parts: [[.05, .07, .26, 0, .05, .1, 0], [.05, .13, .06, 0, -.04, .0, 1], [.035, .035, .1, 0, .03, .27, 0]], muz: .33 },
@@ -1056,7 +1046,7 @@ export function gunSound(g) {
   o.frequency.setValueAtTime(g.laser ? f : f * 0.4, t); o.frequency.exponentialRampToValueAtTime(g.laser ? f * 0.25 : 40, t + d);
   const og = actx.createGain(); og.gain.value = g.laser || g.plasma ? 0.5 : 0.8; o.connect(og); og.connect(gn); o.start(t); o.stop(t + d + 0.05);
 }
-const _mz = new V3(), _tg = new V3(), _dir = new V3(), _cd = new V3();
+const _mz = new V3(), _tg = new V3(), _dir = new V3();
 function fire() {
   const g = GUNS[weapon.i];
   weapon.cd = g.rate; weapon.kick = 1;
@@ -1137,7 +1127,7 @@ export function step() {
     if (padIn.lx || padIn.ly) { const sv = settings.get(); camYaw -= padIn.lx * dt * 2.8 * sv.sens; camPitch = Math.max(-0.25, Math.min(1.2, camPitch + padIn.ly * dt * 1.7 * sv.sens * (sv.invertY ? -1 : 1))); }
     const il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
     const dash = keys.ShiftLeft || keys.ShiftRight || dashTouch;
-    const maxV = (dash ? 14 : 7) * world.speedMul * perk.spd * (sgRide ? 1.8 : 1) * world.slow * (1 + (giantS - 1) * 0.22) * (player.swim ? 0.42 : 1);
+    const maxV = (dash ? 14 : 7) * world.speedMul * perk.spd * CHARS[player.char].speed * (player.swim ? 0.42 : 1);
     if (ufo.ride || tank.ride || drive.car || ride.v) { player.roof = null; player.swim = false; }
     if (ufo.ride) { flyUfo(dt, ix, iz, dash); speedH = ufo.sp; } else if (tank.ride) { driveTank(dt, ix, iz, dash); speedH = Math.abs(tank.v); } else if (drive.car) { driveCar(dt, ix, iz, dash); speedH = Math.abs(drive.v); } else if (ride.v) { driveRide(dt, ix, iz, dash); speedH = ride.v ? Math.abs(ride.v.v) : 0; } else {
     if (player.vy > (player.vyEnd || 0) + 9.9) player.hitT = 0.7; // something threw the player (a jump is 9 to 11 from standing, and is not counted: see below)
@@ -1151,7 +1141,7 @@ export function step() {
     const acc = player.onGround ? 12 : 4;
     player.vel.x += (tx - player.vel.x) * Math.min(1, dt * acc);
     player.vel.z += (tz - player.vel.z) * Math.min(1, dt * acc);
-    if (jumpReq && player.onGround && !player.swim) { player.vy = (dash ? 11 : 9) * (sgRide ? 1.6 : 1) * (1 + (giantS - 1) * 0.25); player.onGround = false; player.vyEnd = player.vy; }
+    if (jumpReq && player.onGround && !player.swim) { player.vy = (dash ? 11 : 9) * CHARS[player.char].jump; player.onGround = false; player.vyEnd = player.vy; }
     jumpReq = false;
     player.vy -= world.grav * dt;
     kiaiStep(dt);
@@ -1172,7 +1162,7 @@ export function step() {
     player.roof = player.onGround && roof > 1 ? roofR : null;
     speedH = Math.hypot(player.vel.x, player.vel.z);
     // ledge grab: in the air, pushing toward a wall whose top is within reach → climb onto it
-    if (airborne && il > 0.3 && player.vy < 7 && giantS < 1.5 && !sgRide) {
+    if (airborne && il > 0.3 && player.vy < 7) {
       const tl = Math.hypot(tx, tz) || 1, px = player.pos.x + tx / tl * 0.95, pz = player.pos.z + tz / tl * 0.95, top = roofUnder(px, pz, player.pos.y + 2.3);
       if (top > player.pos.y + 0.35 && roofHit && !roofHit.dead && roofUnder(player.pos.x, player.pos.z, player.pos.y + 2.3) < top - 0.1) {
         player.climb = { t: 0, x0: player.pos.x, y0: player.pos.y, z0: player.pos.z, x1: px, y1: top, z1: pz, r: roofHit }; player.facing = Math.atan2(tx, tz); world.climbs = (world.climbs || 0) + 1;
@@ -1192,19 +1182,19 @@ export function step() {
   player.enterT = Math.max(0, (player.enterT || 0) - dt); player.enterK = player.enterT > 0 ? 1 - player.enterT / 0.45 : -1; // getting into / onto a vehicle
   player.group.position.copy(player.pos);
   player.group.rotation.y = player.facing;
-  animatePlayer(dt, ride.v ? 0 : speedH, airborne, t); // on a bike or a boat the legs stay still
+  animatePlayer(dt, ride.v ? 0 : speedH, airborne); // on a bike or a boat the legs stay still
 
   // camera
-  const head = tmp.set(player.pos.x, player.pos.y + (drive.car || ride.v ? 0.9 : player.seated ? 1.25 : 1.55) * (1 + (giantS - 1) * 0.8) + rideH, player.pos.z);
+  const head = tmp.set(player.pos.x, player.pos.y + (drive.car || ride.v ? 0.9 : 1.55) + rideH(), player.pos.z);
   if (state === 'play') {
     const cp = Math.cos(camPitch);
     const dir = tmp2.set(Math.sin(camYaw) * cp, Math.sin(camPitch), Math.cos(camYaw) * cp);
     // pull camera in front of buildings
-    const camD = (drive.car || ufo.ride || tank.ride ? camDist * 1.9 : ride.v ? camDist * (ride.v.kind === 'boat' ? 2.1 : 1.45) : sgRide ? camDist * 1.6 : camDist) * (1 + (giantS - 1) * 0.5);
+    const camD = drive.car || ufo.ride || tank.ride ? camDist * 1.9 : ride.v ? camDist * (ride.v.kind === 'boat' ? 2.1 : 1.45) : camDist;
     let maxD = camD;
     for (let k = 1; k <= 24; k++) {
       const d = (k / 24) * camD;
-      if (giantS < 2 && solidAt(head.x + dir.x * d, head.y + dir.y * d, head.z + dir.z * d, 0.35)) { maxD = Math.max(1.2, d - 0.6); break; } // a giant's camera ignores walls
+      if (solidAt(head.x + dir.x * d, head.y + dir.y * d, head.z + dir.z * d, 0.35)) { maxD = Math.max(1.2, d - 0.6); break; }
     }
     camDistCur += (maxD - camDistCur) * Math.min(1, dt * (maxD < camDistCur ? 20 : 3));
     const want = new V3(head.x + dir.x * camDistCur, Math.max(0.5, head.y + dir.y * camDistCur), head.z + dir.z * camDistCur);
@@ -1213,7 +1203,6 @@ export function step() {
     camera.position.lerpVectors(camFrom, want, e);
     curLook.lerpVectors(lookFrom, head, e);
     camera.lookAt(curLook);
-    if (tilt.roll) camera.rotateZ(tilt.roll);
     applyShake(dt);
   } else {
     // 3D login screen: slow orbit around the hero with the tower behind

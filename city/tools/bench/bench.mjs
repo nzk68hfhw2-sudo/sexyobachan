@@ -71,7 +71,7 @@ async function oneRun(browser, base) {
   const f0 = await page.evaluate(() => window.GC.perf.frames);
   await page.waitForFunction((f) => window.GC.perf.frames >= f + 2, f0);
   const play = Date.now() - t2; // start button → two frames of the city drawn
-  await page.evaluate(() => { const g = window.__gc; window.GC.holdEvents(1e9); g.daruma.next = 1e9; g.bowl.next = 1e9; });
+  await page.evaluate(() => { window.GC.holdEvents(1e9); });
 
   const scenes = {};
   for (const sc of SCENES) {

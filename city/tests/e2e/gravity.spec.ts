@@ -25,7 +25,7 @@ test('gravity.js: runs from a single <script src> on a page that allows no fetch
   await page.locator('#loginBtn').click();
   await page.locator('#startBtn').click();
   await expect.poll(() => page.evaluate(() => window.__gc.state)).toBe('play');
-  // the residents' models and the far-away chair model arrived (both are read with fetch)
+  // the residents' models arrived (they are read with fetch)
   await expect.poll(() => page.evaluate(() => window.__gc.people.ready), { timeout: 60_000 }).toBeTruthy();
   // the music file was carried too, so the in-game track reaches Web Audio here as well
   await expect.poll(() => page.evaluate(() => (window.__gc.bgmInfo() as { web: boolean }).web), { timeout: 120_000 }).toBe(true);

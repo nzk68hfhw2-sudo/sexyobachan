@@ -1,16 +1,16 @@
 // =====================================================================
 // PHONE LAYOUT — weapon switcher + grid, stacked status column, UFO descend button
 // =====================================================================
-import './27_sgun.js'; // load order: the previous file first
+import './24_time.js'; // load order: the previous file first
 import { $, equip, isTouch, keys, state, weapon } from './main.js';
 import { ufo } from './18_ufo.js';
 let touchUfo = false;
 if (isTouch) {
   document.body.classList.add('touch');
   const hud = $('hud');
-  // status panel and boss bars share one column so they can never sit on top of each other
+  // the status panel and the status bars share one column so they can never sit on top of each other
   const lc = document.createElement('div'); lc.id = 'lcol';
-  const tl = hud.querySelector('.tl'); tl.before(lc); lc.append(tl, $('bossBar')); if ($('dayBar')) lc.append($('dayBar'));
+  const tl = hud.querySelector('.tl'); tl.before(lc); lc.append(tl, $('barCol'));
   $('btnMap').textContent = 'マップ';
   // weapons: ◀ current ▶, tap the name for the full grid
   const sw = document.createElement('div'); sw.id = 'wsw';

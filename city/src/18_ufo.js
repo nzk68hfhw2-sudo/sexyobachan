@@ -1,16 +1,14 @@
 // =====================================================================
 // UFO — a flyable saucer with a tractor beam. E boards it; E with nothing nearby summons it.
 // =====================================================================
-import './17_boss.js'; // load order: the previous file first
+import './16_weapons2.js'; // load order: the previous file first
 import * as THREE from 'three';
 import { $, HALF, V3, camYaw, groundY, keys, player, pushOut, scene, setJumpReq, toast, weapon, whoosh } from './main.js';
 import { damage, pickNow, rectAt, rr2, world } from './10_destroy.js';
 import { _cp, cars, drive, explodeCar, nearestCar, setToggleCar, toggleCar } from './11_cars.js';
 import { flingNpc, npcs } from './12_npc.js';
-import { addChaos, banner } from './13_chaos.js';
-import { chairs, flingChair } from './15_chairs.js';
+import { banner } from './13_chaos.js';
 import { pull } from './16_weapons2.js';
-import { boss, hurtBoss } from './17_boss.js';
 import { perk } from './43_shop.js';
 export const ufo = { x: 14, y: 1.3, z: 34, vx: 0, vy: 0, vz: 0, sp: 0, ride: false, beam: false, grp: new THREE.Group(), beamMesh: null, lights: null };
 {
@@ -73,10 +71,8 @@ export function updateUfo(dt, t) {
     const H = ufo.y; ufo.beamMesh.scale.set(1, H, 1); ufo.beamMesh.material.opacity = 0.2 + Math.sin(t * 30) * 0.08;
     _uh.p.set(ufo.x, ufo.y - 1, ufo.z);
     const R = 7.5;
-    for (const n of npcs) { if (n.st === 2) continue; const d = Math.hypot(n.x - ufo.x, n.z - ufo.z); if (d < R && n.y < ufo.y) { if (n.st === 0) flingNpc(n, 0, 5, 0); if (pull(n, _uh, 15) < 3) { n.vx = rr2(-25, 25); n.vy = 10; n.vz = rr2(-25, 25); n.x += n.vx * 0.2; n.z += n.vz * 0.2; addChaos(40); } n.b = 1; } }
+    for (const n of npcs) { if (n.st === 2) continue; const d = Math.hypot(n.x - ufo.x, n.z - ufo.z); if (d < R && n.y < ufo.y) { if (n.st === 0) flingNpc(n, 0, 5, 0); if (pull(n, _uh, 15) < 3) { n.vx = rr2(-25, 25); n.vy = 10; n.vz = rr2(-25, 25); n.x += n.vx * 0.2; n.z += n.vz * 0.2; } n.b = 1; } }
     for (const c of cars) { if (c.mode === 1) continue; const d = Math.hypot(c.x - ufo.x, c.z - ufo.z); if (d < R && c.y < ufo.y) { if (c.mode !== 2) explodeCar(c, 0, 0, true); if (pull(c, _uh, 14) < 4) { c.vx = rr2(-30, 30); c.vy = 8; c.vz = rr2(-30, 30); c.x += c.vx * 0.2; c.z += c.vz * 0.2; } } }
-    for (const c of chairs) { const d = Math.hypot(c.x - ufo.x, c.z - ufo.z); if (d < R && c.y < ufo.y) { if (c.st !== 1) flingChair(c, 0, 5, 0); if (pull(c, _uh, 15) < 3) { c.vx = rr2(-25, 25); c.vz = rr2(-25, 25); c.x += c.vx * 0.2; c.z += c.vz * 0.2; } } }
     const r = rectAt(ufo.x, 2, ufo.z, 3); if (r && !r.tower) damage(r, 45 * dt);
-    if (boss.on && Math.hypot(boss.x - ufo.x, boss.z - ufo.z) < 12) hurtBoss(60 * dt);
   }
 }

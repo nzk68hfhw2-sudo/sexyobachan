@@ -8,16 +8,11 @@ import { CELL, HALF, N, ROAD, V3, actx, blocks, camera, forRectsNear, isTouch, m
 import { cars, drive, explodeCar } from './11_cars.js';
 import { flingNpc, npcs } from './12_npc.js';
 import { COLLAPSE_LINES, addChaos } from './13_chaos.js';
-import { chairs, flingChair } from './15_chairs.js';
-import { boss, hurtBoss } from './17_boss.js';
-import { blastSausages } from './19_sausage.js';
-import { day, hurtDay } from './25_week.js';
-import { dl, hurtDl } from './35_deadline.js';
-import { bucho, hurtBig } from './37_big.js';
 import { vendBlast } from './41_vend.js';
 import { perk } from './43_shop.js';
 import { patrolBlast } from './46_patrol.js';
-export const world = { grav: 26, speedMul: 1, npcScale: 1, chaos: 0, carBoom: 0, follow: false, dance: false, breath: 0, destroyed: 0 };
+export const GRAVITY = 26; // m/s², unless an event changes world.grav for a while
+export const world = { grav: GRAVITY, speedMul: 1, chaos: 0, carBoom: 0, destroyed: 0 };
 export let shake = 0;
 export function setShake(v) { return (shake = v); } // shake is assigned from other files
 export function applyShake(dt) {
@@ -99,15 +94,14 @@ export function updateCollapse(dt) {
     if (px > r.x0 - 3 && px < r.x1 + 3 && pz > r.z0 - 3 && pz < r.z1 + 3) { q.t = 3; continue; }
     ruins.splice(i, 1);
     const H0 = (r.h - r.base) / (r.f || 1);
-    r.f = q.boost ? 1.7 + Math.random() * 1.8 : Math.random() < 0.5 ? 1 : 0.35 + Math.random() * 1.6; r.h = r.base + H0 * r.f;
+    r.f = Math.random() < 0.5 ? 1 : 0.35 + Math.random() * 1.6; r.h = r.base + H0 * r.f;
     growing.push({ r, t: 0 });
     if (Math.hypot((r.x0 + r.x1) / 2 - px, (r.z0 + r.z1) / 2 - pz) < 150) toast(pickNow(REGROW_LINES));
   }
   for (let i = growing.length - 1; i >= 0; i--) {
     const c = growing[i]; c.t += dt / 2.6;
     const u = Math.min(1, c.t), e = 1 - (1 - u) * (1 - u), r = c.r, a = r.acc, pa = a.mesh.geometry.attributes.position, arr = pa.array, o = a.orig;
-    if (c.f0 && r.dead) { growing.splice(i, 1); r.growing = false; continue; } // knocked down mid-sprout
-    const k = ((c.f0 || 0) + (r.f - (c.f0 || 0)) * e) * (1 + Math.sin(u * 9) * 0.12 * (1 - u)), sh = (1 - u) * 0.3;
+    const k = r.f * e * (1 + Math.sin(u * 9) * 0.12 * (1 - u)), sh = (1 - u) * 0.3;
     for (let v = r.v0; v < r.v1; v++) {
       const q = v * 3;
       arr[q + 1] = r.base + (o[q + 1] - r.base) * k;
@@ -115,9 +109,9 @@ export function updateCollapse(dt) {
       arr[q + 2] = o[q + 2] + Math.cos(v * 78.233 + c.t * 50) * sh;
     }
     pa.needsUpdate = true;
-    if (!c.f0) tintRect(r, 0.28 + 0.72 * u);
+    tintRect(r, 0.28 + 0.72 * u);
     if (u >= 1) {
-      growing.splice(i, 1); r.dead = false; r.growing = false; if (c.f0) { const ix = r.b.rects.indexOf(r); if (ix >= 0) r.b.rects.splice(ix, 1); tintRect(r, 1); } r.max = 10 + Math.cbrt((r.x1 - r.x0) * (r.z1 - r.z0) * (r.h - r.base)) * 2.2; r.hp = r.max; r.b.rects.push(r);
+      growing.splice(i, 1); r.dead = false; r.max = 10 + Math.cbrt((r.x1 - r.x0) * (r.z1 - r.z0) * (r.h - r.base)) * 2.2; r.hp = r.max; r.b.rects.push(r);
       mapG.fillStyle = '#b9b0c4'; mapG.fillRect((r.x0 + HALF) * mapK, (r.z0 + HALF) * mapK, (r.x1 - r.x0) * mapK, (r.z1 - r.z0) * mapK);
     }
   }
@@ -172,7 +166,7 @@ export function updateDebris(dt) {
 
 // ---------- explosions: fling cars, residents, the player; hurt buildings ----------
 export function blast(x, y, z, R, dmg, quiet) {
-  R *= (world.blastMul || 1) * perk.bla; // law of the day
+  R *= perk.bla; // the shop's upgrade
   if (!quiet) scare(x, z, R * 2.5 + 12);
   for (const c of cars) {
     if (c.mode === 1 || c.mode === 2) continue;
@@ -184,13 +178,7 @@ export function blast(x, y, z, R, dmg, quiet) {
     const dx = n.x - x, dz = n.z - z, d = Math.hypot(dx, dz);
     if (d < R + 1 && Math.abs(n.y - y) < R + 4) flingNpc(n, dx / (d || 1) * (6 + Math.random() * 10), 8 + Math.random() * 12, dz / (d || 1) * (6 + Math.random() * 10));
   }
-  for (const c of chairs) { if (c.st === 1) continue; const dx = c.x - x, dz = c.z - z, d = Math.hypot(dx, dz); if (d < R + 1) flingChair(c, dx / (d || 1) * 9, 10 + Math.random() * 8, dz / (d || 1) * 9); }
-  blastSausages(x, z, R);
   if (dmg > 0) {
-    if (boss.on && Math.hypot(boss.x - x, boss.z - z) < R + 8) hurtBoss(dmg * 0.7);
-    if (day.on && Math.hypot(day.x - x, day.z - z) < R + 8 && Math.abs(day.y - y) < R + 8) hurtDay(dmg * 0.7);
-    if (dl.on && Math.hypot(dl.x - x, dl.z - z) < R + 7 && Math.abs(dl.y - y) < R + 6) hurtDl(dmg * 0.7);
-    if (bucho.on && Math.hypot(bucho.x - x, bucho.z - z) < R + 9 && Math.abs(bucho.y + 11 - y) < R + 13) hurtBig(dmg * 0.7);
     vendBlast(x, y, z, R); patrolBlast(x, y, z, R);
     forRectsNear(x, z, (r) => {
       const cx = Math.max(r.x0, Math.min(x, r.x1)), cz = Math.max(r.z0, Math.min(z, r.z1)), d = Math.hypot(x - cx, z - cz);
@@ -201,4 +189,4 @@ export function blast(x, y, z, R, dmg, quiet) {
   }
   if (!quiet) { rumble(0.6); shake = Math.max(shake, 0.5); }
 }
-export const hurtList = [];
+const hurtList = [];

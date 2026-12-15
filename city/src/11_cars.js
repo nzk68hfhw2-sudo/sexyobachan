@@ -6,7 +6,7 @@ import './10_destroy.js'; // load order: the previous file first
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { $, HALF, N, SIZE, V3, camYaw, clock, col, jumpReq, look, pick, player, pushOut, rand, roadCenter, rr, scene, setCamYaw, setJumpReq, spark, toast, whoosh } from './main.js';
-import { blast, damage, rectAt, rr2, rumble, setShake, shake, world } from './10_destroy.js';
+import { damage, rectAt, rr2, rumble, setShake, shake, world } from './10_destroy.js';
 import { flingNpc, npcs } from './12_npc.js';
 import { addChaos } from './13_chaos.js';
 import { perk } from './43_shop.js';
@@ -56,7 +56,7 @@ function respawnCar(c) {
   if (c.burnt) { c.burnt = false; carBody.setColorAt(c.i, c.color); carBody.instanceColor.needsUpdate = true; }
 }
 export function updateCars(dt) {
-  const px = player.pos.x, pz = player.pos.z, onFoot = !drive.car;
+  const px = player.pos.x, pz = player.pos.z;
   for (let i = 0; i < cars.length; i++) {
     const c = cars[i];
     if (c.mode === 0) {
@@ -77,7 +77,6 @@ export function updateCars(dt) {
       c.rx += c.wx * dt; c.rz += c.wz * dt; c.yaw += c.wy * dt;
       const hr = c.y > 0.5 ? rectAt(c.x, c.y, c.z, 0) : null;
       if (hr) { damage(hr, 22); c.vx *= -0.4; c.vz *= -0.4; c.x += c.vx * dt * 2; c.z += c.vz * dt * 2; }
-      if (c.shell && (hr || (c.y <= 0 && c.vy < 0))) { c.shell = false; _cp.set(c.x, Math.max(1, c.y), c.z); spark(_cp, 8, 0xff8a30, 0.5); spark(_cp, 4, 0xffe9a0, 0.3); blast(c.x, Math.max(1, c.y), c.z, 10, 75); }
       if (c.y <= 0 && c.vy < 0) {
         c.y = 0;
         if (c.vy < -7) { c.vy *= -0.35; c.vx *= 0.6; c.vz *= 0.6; c.wx *= 0.5; c.wz *= 0.5; if (Math.hypot(c.x - px, c.z - pz) < 60) { rumble(0.25); setShake(Math.max(shake, 0.2)); } }
@@ -167,7 +166,7 @@ export function driveCar(dt, ix, iz, dash) {
       else { const d = Math.hypot(dx, dz) || 1; c.x = o.x - dx / d * 3.2; c.z = o.z - dz / d * 3.2; }
     }
   }
-  // residents: bowling
+  // residents in the way are knocked over
   if (sp > 3) for (const n of npcs) {
     if (n.st !== 0) continue;
     const dx = n.x - c.x, dz = n.z - c.z;

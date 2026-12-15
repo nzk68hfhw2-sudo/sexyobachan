@@ -1,7 +1,7 @@
 // =====================================================================
 // KIAI — hold jump in the air and willpower keeps you up, until it runs out
 // =====================================================================
-import './35_deadline.js'; // load order: the previous file first
+import './34_combo.js'; // load order: the previous file first
 import * as THREE from 'three';
 import { $, GUNS, V3, keys, player, scene, spark, state, toast, whoosh } from './main.js';
 import { pickNow, rr2, world } from './10_destroy.js';
@@ -11,9 +11,7 @@ import { aimTarget } from './14_missions.js';
 import { buildGunMesh } from './16_weapons2.js';
 import { ufo } from './18_ufo.js';
 import { ACH } from './21_ach.js';
-import { giantS } from './26_giant.js';
 import { tank } from './29_tank.js';
-import { law } from './38_law.js';
 import { perk } from './43_shop.js';
 Object.assign(world, { kiaiT: 0, udon: 0 });
 export const kiai = { fuel: 1, on: false, lock: false, fx: 0, hinted: false };
@@ -22,7 +20,7 @@ export function kiaiStep(dt) { // on foot only, called from the movement code ri
   kiai.on = want;
   if (want) {
     player.vy = Math.min(11, player.vy + (world.grav + 18) * dt);
-    if (!law.kiai) kiai.fuel -= dt / (4.5 * perk.kia);
+    kiai.fuel -= dt / (4.5 * perk.kia);
     world.kiaiT += dt;
     if (!kiai.hinted) { kiai.hinted = true; toast('気合いで浮いています（JUMP長押し）'); }
     kiai.fx -= dt;
@@ -57,7 +55,7 @@ export function fireUdon() {
 export function updateUdon(dt, t) {
   if (udon.t <= 0) return;
   udon.t -= dt;
-  const hx = player.pos.x, hy = player.pos.y + 1.2 * giantS, hz = player.pos.z;
+  const hx = player.pos.x, hy = player.pos.y + 1.2, hz = player.pos.z;
   const dx = udon.ax - hx, dy = udon.ay - hy, dz = udon.az - hz, d = Math.hypot(dx, dy, dz);
   if (d < 3.2 || udon.t <= 0 || drive.car || ufo.ride || tank.ride || state !== 'play') {
     udon.t = 0; udon.m.visible = false; if (d < 3.2) player.vy = Math.max(player.vy, 7); return;

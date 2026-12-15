@@ -38,14 +38,14 @@ export const bridge = {
   capture() {
     const v = tank.ride ? tank : drive.car || ride.v || (indoor.room ? indoor.back : null); // indoors: the door you came in by // in a vehicle, save where the vehicle is: you load on foot at that spot
     return {
-      name: $('hudName').textContent || '', char: player.seated ? 'B' : 'A',
+      name: $('hudName').textContent || '', char: player.char,
       player: { x: v ? v.x : player.pos.x, y: v || ufo.ride ? 0 : player.pos.y, z: v ? v.z : player.pos.z, facing: player.facing },
       cam: { yaw: camYaw, pitch: camPitch }, stars: starGot, chaos: Math.floor(world.chaos), heat: world.heat || 0, prog: snapshotProgress(),
     };
   },
   apply(s) {
     goOut(); if (ride.v) leaveRide(); else if (drive.car || tank.ride || ufo.ride) toggleCar(); // get out first
-    player.seated = s.char === 'B';
+    player.char = s.char === 'B' ? 'B' : 'A';
     player.pos.set(s.player.x, Math.max(0, s.player.y), s.player.z); player.vel.set(0, 0, 0); player.vy = 0; player.onGround = false; player.roof = null; player.facing = s.player.facing;
     pushOut(player.pos, 0.42); // a building may have grown back over the spot
     setCamYaw(s.cam.yaw); setCamPitch(s.cam.pitch);

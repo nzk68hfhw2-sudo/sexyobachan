@@ -3,17 +3,15 @@
 // =====================================================================
 import './42_taxi.js'; // load order: the previous file first
 import { $, GUNS, chime, isTouch, state, toast } from './main.js';
-import { NEWS } from './13_chaos.js';
 import { ACH, achLabel, toggleAch } from './21_ach.js';
 import { fwN, life, saveLife, setFwN } from './30_life.js';
-export const perk = { spd: 1, bla: 1, kia: 1, fan: 0, tax: 1, cmb: 0, luk: 0, dmg: 1 };
+export const perk = { spd: 1, bla: 1, kia: 1, tax: 1, cmb: 0, luk: 0, dmg: 1 };
 const PERK_COST = [2000, 5000, 12000, 30000, 70000];
 export const PERKS = [
   ['spd', '足腰', '足・車・戦車・UFOの最高速', (n) => `+${n * 6}%`, '足が、あなたより先に着きます'],
   ['dmg', '握力', '銃の威力', (n) => `+${n * 15}%`, '握ると、だいたい壊れます'],
   ['bla', '火薬（多め）', '爆発の広さ', (n) => `+${n * 8}%`, '近所迷惑の半径が広がります'],
   ['kia', '気合い', '空に浮いていられる時間', (n) => `+${n * 30}%`, '落ちるのを、少し先送りにします'],
-  ['fan', 'カリスマ（偽）', '支持者の上限', (n) => `+${n * 8}人`, '理由のない人気が、さらに増えます'],
   ['tax', '接客', '電波タクシーの運賃', (n) => `+${n * 20}%`, '笑顔（屋根の上から）'],
   ['cmb', '集中力', '連鎖が切れるまでの時間', (n) => `+${(n * 0.5).toFixed(1)}秒`, '気が散るまでが長くなります'],
   ['luk', '強運', '自販機で「あたり」が出る確率', (n) => `+${n * 5}%`, 'もう一本は、出ません'],
@@ -24,7 +22,7 @@ const perkLv = (id) => shop.lv[id] || 0;
 export const shopPts = () => Math.max(0, Math.floor(life.chaos) - shop.spent);
 function perkApply() {
   perk.spd = 1 + perkLv('spd') * 0.06; perk.dmg = 1 + perkLv('dmg') * 0.15; perk.bla = 1 + perkLv('bla') * 0.08; perk.kia = 1 + perkLv('kia') * 0.3;
-  perk.fan = perkLv('fan') * 8; perk.tax = 1 + perkLv('tax') * 0.2; perk.cmb = perkLv('cmb') * 0.5; perk.luk = perkLv('luk') * 0.05;
+  perk.tax = 1 + perkLv('tax') * 0.2; perk.cmb = perkLv('cmb') * 0.5; perk.luk = perkLv('luk') * 0.05;
   for (const g of GUNS) { if (g.dmg0 === undefined) g.dmg0 = g.dmg; g.dmg = g.dmg0 * perk.dmg; }
   shop.n = 0; for (const p of PERKS) shop.n += perkLv(p[0]);
 }
@@ -74,4 +72,3 @@ export function updateShop(dt) {
   perkApply(); shopLabel();
 }
 ACH.push(['sh1', 'お買い上げ', '電波ショップで何かを強化する', () => shop.n >= 1], ['sh2', '課金（概念）', '強化を合計15回おこなう', () => shop.n >= 15], ['sh3', '完全体', 'すべての強化を最大にする', () => shop.n >= PERKS.length * PERK_COST.length]);
-NEWS.push('【経済】電波ショップ、通貨に「人生」を採用。お釣りは出ない', '【健康】足腰を強化した市民、自分の足に置いていかれる');
