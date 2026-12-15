@@ -12,3 +12,5 @@ addContinueButton(session);
 const pause = new PauseMenu(session);
 // test/debug handle, alongside the legacy window.__gc
 (window as unknown as { __app: unknown }).__app = { session, pause };
+// every file has run: the start screen may take taps now (main.js listens; with the sliced build this is some frames after the page opened)
+window.dispatchEvent(new Event('gc-ready'));

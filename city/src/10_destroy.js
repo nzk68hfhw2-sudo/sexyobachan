@@ -28,7 +28,8 @@ export function rectAt(x, y, z, pad) {
   for (let k = 0; k < rs.length; k++) { const r = rs[k]; if (y < r.h + pad && x > r.x0 - pad && x < r.x1 + pad && z > r.z0 - pad && z < r.z1 + pad) return r; }
   return null;
 }
-export const collapsing = [], ruins = [], growing = [];
+const collapsing = [];
+export const ruins = [], growing = [];
 const mapG = mapCanvas.getContext('2d');
 function tintRect(r, k) {
   const a = r.acc; if (!a) return;
@@ -63,7 +64,8 @@ function collapse(r) {
     towerFall = { t: 0 }; world.towerDown = true; addChaos(5000);
     return;
   }
-  collapsing.push({ r, t: 0, dur: Math.min(3.2, 0.9 + H / 60) });
+  collapsing.push({ r, t: 0, dur: Math.min(2.4, 0.8 + H / 75) });
+  if (near < 300) for (let k = 0; k < 5; k++) { _dp.set(cx + Math.sin(k * 1.257) * rad * 0.9, r.base + 1.5, cz + Math.cos(k * 1.257) * rad * 0.9); spark(_dp, rad * 0.55 + 2, 0x8a7f78, 0.55 + k * 0.05); } // a ring of dust rolls out from the foot
   addChaos(Math.round(40 + H * 4));
   debrisBurst(cx, r.base, cz, Math.min(36, 8 + H / 4), rad, Math.min(H, 40));
   blast(cx, 1, cz, rad + 5, 0, true);
@@ -83,7 +85,7 @@ export function updateCollapse(dt) {
     }
     pa.needsUpdate = true;
     if (Math.random() < dt * 14) { _dp.set(rr2(r.x0, r.x1), r.base + H * k * Math.random(), rr2(r.z0, r.z1)); spark(_dp, 3 + Math.random() * 4, 0x8a7f78, 0.7); }
-    if (u >= 1) { collapsing.splice(i, 1); tintRect(r, 0.28); ruins.push({ r, t: 45 + Math.random() * 50 }); }
+    if (u >= 1) { collapsing.splice(i, 1); tintRect(r, 0.28); ruins.push({ r, t: 45 + Math.random() * 50 }); _dp.set((r.x0 + r.x1) / 2, r.base + 2, (r.z0 + r.z1) / 2); spark(_dp, Math.max(r.x1 - r.x0, r.z1 - r.z0) * 0.7, 0x9a8f86, 0.5); } // the last puff as it settles
   }
   // the city repairs itself: after a while the rubble quietly rises back into the building it was
   for (let i = ruins.length - 1; i >= 0; i--) {
@@ -114,7 +116,7 @@ export function updateCollapse(dt) {
     }
   }
 }
-export const _dp = new V3();
+const _dp = new V3();
 export const rr2 = (a, b) => a + (b - a) * Math.random();
 export const pickNow = (a) => a[Math.floor(Math.random() * a.length)];
 
@@ -135,9 +137,9 @@ export function debrisBurst(x, y, z, n, rad, H) {
     d.p.set(x + (Math.random() - 0.5) * rad * 1.6, y + Math.random() * H, z + (Math.random() - 0.5) * rad * 1.6);
     d.v.set(Math.cos(a) * sp, 3 + Math.random() * 13, Math.sin(a) * sp);
     d.r.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); d.w.set(rr2(-6, 6), rr2(-6, 6), rr2(-6, 6));
-    d.life = 2.5 + Math.random() * 2; d.s = 0.4 + Math.random() * 1.6;
+    d.life = 1.5 + Math.random() * 1.3; d.s = 0.4 + Math.random() * 1.6; // (gone within three seconds)
   }
-  debLive = 5;
+  debLive = 3.2;
 }
 const _dq = new THREE.Object3D();
 export function updateDebris(dt) {

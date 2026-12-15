@@ -3,7 +3,7 @@
 // =====================================================================
 import './28_touch.js'; // load order: the previous file first
 import * as THREE from 'three';
-import { $, HALF, PJ, V3, camPitch, camYaw, flash, groundY, gunSound, player, pushOut, scene, setFlashT, setJumpReq, snapToRoad, state, weapon, whoosh } from './main.js';
+import { $, HALF, PJ, V3, addRecoil, camPitch, camYaw, flash, groundY, gunSound, player, pushOut, scene, setFlashT, setJumpReq, snapToRoad, state, weapon, whoosh } from './main.js';
 import { damage, rectAt, rr2, rumble, setShake, shake, world } from './10_destroy.js';
 import { _cp, cars, drive, explodeCar, setToggleCar, toggleCar } from './11_cars.js';
 import { flingNpc, npcs } from './12_npc.js';
@@ -14,7 +14,7 @@ import { ACH } from './21_ach.js';
 import { perk } from './43_shop.js';
 import { tr } from './i18n/i18n.ts';
 Object.assign(world, { tankKill: 0, tankShot: 0 });
-const TANK_GUN = { n: '戦車砲', rate: 0.75, speed: 95, rocket: true, splash: 15, dmg: 260, c: 0xffc060, snd: [55, 0.6, 1.0] };
+const TANK_GUN = { n: '戦車砲', rate: 0.75, speed: 95, rocket: true, splash: 15, dmg: 260, c: 0xffc060, snd: [55, 0.6, 1.0], lay: 'boom' };
 /** how much higher the camera and the aim sit while the player is in the tank */
 export const rideH = () => (tank.ride ? 1.5 : 0);
 export const tank = { x: -6.5, y: 0, z: 12, yaw: 2.4, v: 0, vy: 0, cd: 0, ride: false, kick: 0, grp: new THREE.Group(), tur: new THREE.Group(), bar: new THREE.Group(), mz: new THREE.Object3D(), beacon: null };
@@ -59,7 +59,7 @@ function fireTank() {
   p.m.position.copy(_tm); p.v.copy(_td).multiplyScalar(TANK_GUN.speed); p.life = 2.4; p.g = TANK_GUN; p.m.visible = true; p.m.material.color.setHex(TANK_GUN.c);
   p.m.scale.set(0.42, 0.42, 1.5); p.m.lookAt(_tm.x + _td.x, _tm.y + _td.y, _tm.z + _td.z);
   flash.position.copy(_tm); flash.scale.setScalar(3.6); flash.material.color.setHex(0xffe9a0); flash.visible = true; setFlashT(0.07);
-  gunSound(TANK_GUN); setShake(Math.max(shake, 0.35)); tank.v -= 3; world.tankShot++;
+  gunSound(TANK_GUN); addRecoil(0.05); setShake(Math.max(shake, 0.35)); tank.v -= 3; world.tankShot++;
 }
 export function driveTank(dt, ix, iz, dash) {
   const maxV = (dash ? 25 : 15) * perk.spd;

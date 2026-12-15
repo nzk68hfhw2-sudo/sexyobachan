@@ -9,11 +9,13 @@ import { $, HALF, N, SIZE, V3, camYaw, clock, col, jumpReq, look, pick, player, 
 import { damage, rectAt, rr2, rumble, setShake, shake, world } from './10_destroy.js';
 import { flingNpc, npcs } from './12_npc.js';
 import { addChaos } from './13_chaos.js';
+import { tod } from './24_time.js';
 import { perk } from './43_shop.js';
+import { gfx } from './50_gfx.js';
 import { carSlide, carTune, trafficLimit } from './54_rides.js';
 import { tr } from './i18n/i18n.ts';
 export const cars = [];
-let carBody, carLights;
+let carBody, carLights, carPools;
 export const _o = new THREE.Object3D();
 export const _cp = new V3();
 const BURNT = new THREE.Color(0x1c1a19);
@@ -39,7 +41,15 @@ const BURNT = new THREE.Color(0x1c1a19);
   cars.forEach((c, i) => carBody.setColorAt(i, c.color));
   carBody.castShadow = true;
   carBody.frustumCulled = false; carLights.frustumCulled = false;
-  scene.add(carBody, carLights);
+  // after dark every car throws a pool of light on the road ahead of it: one soft blob (drawn here), instanced, added to the picture.
+  // Only on 中 and up; on 低 the lamps themselves just get brighter.
+  const pc = document.createElement('canvas'); pc.width = pc.height = 64;
+  const pg = pc.getContext('2d'), gr = pg.createRadialGradient(32, 40, 2, 32, 34, 30);
+  gr.addColorStop(0, 'rgba(255,244,214,1)'); gr.addColorStop(0.5, 'rgba(255,236,190,.4)'); gr.addColorStop(1, 'rgba(255,230,180,0)');
+  pg.fillStyle = gr; pg.fillRect(0, 0, 64, 64);
+  carPools = new THREE.InstancedMesh(new THREE.PlaneGeometry(5.6, 10).rotateX(-Math.PI / 2).translate(0, 0.07, 6.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(pc), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }), cars.length);
+  carPools.frustumCulled = false; carPools.count = 0; carPools.renderOrder = 1;
+  scene.add(carBody, carLights, carPools);
   _o.rotation.order = 'YXZ';
 }
 export function explodeCar(c, ix, iz, soft) {
@@ -58,6 +68,8 @@ function respawnCar(c) {
 }
 export function updateCars(dt) {
   const px = player.pos.x, pz = player.pos.z;
+  const dark = Math.max(0, Math.min(1, (tod.emi - 1.25) / 0.4)), pools = dark > 0.03 && gfx.level !== 'low'; // 0 by day and in the evening … 1 at night
+  carLights.material.color.setScalar(1 + dark * 1.6); carPools.count = pools ? cars.length : 0; carPools.material.opacity = dark * 0.55;
   for (let i = 0; i < cars.length; i++) {
     const c = cars[i];
     if (c.mode === 0) {
@@ -89,8 +101,9 @@ export function updateCars(dt) {
     _o.position.set(c.x, c.y + (Math.abs(Math.sin(c.rx)) + Math.abs(Math.sin(c.rz))) * 0.6 + (Math.cos(c.rx) * Math.cos(c.rz) < 0 ? 1.6 : 0), c.z);
     _o.rotation.set(c.rx, c.yaw, c.rz); _o.updateMatrix();
     carBody.setMatrixAt(i, _o.matrix); carLights.setMatrixAt(i, _o.matrix);
+    if (pools) { if (c.mode > 1) _o.scale.setScalar(0); _o.position.y = c.y; _o.rotation.set(0, c.yaw, 0); _o.updateMatrix(); carPools.setMatrixAt(i, _o.matrix); _o.scale.setScalar(1); } // (a wreck's lamps are out)
   }
-  carBody.instanceMatrix.needsUpdate = true; carLights.instanceMatrix.needsUpdate = true;
+  carBody.instanceMatrix.needsUpdate = true; carLights.instanceMatrix.needsUpdate = true; if (pools) carPools.instanceMatrix.needsUpdate = true;
 }
 // on-foot player vs cars: parked cars block, moving wild cars send you flying
 export function playerVsCars() {
@@ -125,7 +138,7 @@ export let toggleCar = function () {
     const c = nearestCar(6);
     if (!c) { toast(tr('近くに車がない', 'No car nearby')); return; }
     if (c.burnt) { c.burnt = false; carBody.setColorAt(c.i, c.color); carBody.instanceColor.needsUpdate = true; }
-    c.mode = 1; c.rx = c.rz = 0; drive.car = c; drive.v = 0; drive.vy = 0;
+    c.mode = 1; c.rx = c.rz = 0; drive.car = c; drive.v = 0; drive.vy = 0; drive.steer = 0; drive.revT = 0; drive.dir = c.yaw;
     whoosh(); toast(tr('車に乗った', 'In the car'));
   }
   $('tCar').classList.toggle('on', !!drive.car);
@@ -135,11 +148,15 @@ export function driveCar(dt, ix, iz, dash) {
   const c = drive.car;
   const tn = carTune(c); // the workshop's work, on the player's own car
   const maxV = (dash ? 56 : 36) * perk.spd * (tn ? tn.speed : 1);
-  if (iz > 0) drive.v += 22 * iz * dt * (dash ? 1.6 : 1) * (tn ? tn.accel : 1);
-  else if (iz < 0) drive.v += 34 * iz * dt;
+  // pedal: forward accelerates (and brakes a car that is rolling backwards); back is the brake first, and reverse only once the car has stopped
+  if (iz > 0) drive.v += (drive.v < 0 ? 46 : 22 * (dash ? 1.6 : 1) * (tn ? tn.accel : 1)) * iz * dt;
+  else if (iz < 0) { if (drive.v > 0.6) { drive.v = Math.max(0, drive.v + 46 * iz * dt); drive.holdT = 0.4; } else if ((drive.holdT = (drive.holdT || 0) - dt) <= 0) drive.v += 11 * iz * dt; } // (a beat at a standstill before it backs up)
   else drive.v -= drive.v * Math.min(1, dt * 0.7);
-  drive.v = Math.max(-16, Math.min(maxV, drive.v));
-  c.yaw -= ix * dt * 2.4 * Math.max(-1, Math.min(1, drive.v / 9));
+  drive.v = Math.max(-13, Math.min(maxV, drive.v));
+  drive.revT = drive.v < -1 && iz < 0 ? (drive.revT || 0) + dt : 0; // how long the player has been reversing on purpose
+  // wheel: the stick is eased (a thumb on glass jumps), and the faster the car goes the less the same push turns it
+  drive.steer = (drive.steer || 0) + (ix - (drive.steer || 0)) * Math.min(1, dt * 7);
+  c.yaw -= drive.steer * dt * 2.4 / (1 + (drive.v / 34) ** 2) * Math.max(-1, Math.min(1, drive.v / 9));
   const dir = carSlide(dt, c); // handbrake and grip: the car travels where it was going, and comes round to where it points
   const sx = Math.sin(dir), sz = Math.cos(dir);
   c.x += sx * drive.v * dt; c.z += sz * drive.v * dt;
@@ -178,7 +195,7 @@ export function driveCar(dt, ix, iz, dash) {
   player.facing = c.yaw;
   // camera swings behind the car unless the player is looking around
   if (look.id === null && sp > 2 && clock.elapsedTime - drive.lastLook > 1.2) {
-    const want = c.yaw + Math.PI + (drive.v < 0 ? Math.PI : 0);
+    const want = c.yaw + Math.PI + (drive.revT > 0.5 ? Math.PI : 0); // it looks back only for a real reverse, not for the bounce off a wall
     setCamYaw(camYaw + (Math.atan2(Math.sin(want - camYaw), Math.cos(want - camYaw)) * Math.min(1, dt * 3)));
   }
 }

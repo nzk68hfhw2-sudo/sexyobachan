@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
   p.on('console', (m) => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text().slice(0, 200)); });
   await p.goto(base + '/index.html?' + Date.now());
   await p.waitForTimeout(1500); await p.screenshot({ path: out + '_0gate.png' });
-  await p.click('#gate');
+  await p.waitForSelector('#gate:not(.wait)', { timeout: 60000 }); await p.click('#gate'); // (the gate takes taps once the city is built)
   await p.waitForFunction(() => !document.getElementById('loginBtn').disabled, null, { timeout: 60000 });
   await p.waitForTimeout(800); await p.screenshot({ path: out + '_1login.png' });
   await p.click('#loginBtn'); await p.waitForTimeout(800); await p.screenshot({ path: out + '_2title.png' });

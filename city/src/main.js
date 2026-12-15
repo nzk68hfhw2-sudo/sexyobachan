@@ -1,5 +1,5 @@
 // GRAND CITY — open-world city runner (three.js)
-import { applyShake, blast, damage, rectAt, world } from './10_destroy.js';
+import { applyShake, blast, damage, rectAt, setShake, shake, world } from './10_destroy.js';
 import { _o, drive, driveCar, playerVsCars, toggleCar, updateCars } from './11_cars.js';
 import { hitEntities } from './12_npc.js';
 import { addChaos, updateChaos } from './13_chaos.js';
@@ -18,10 +18,31 @@ import { Animator, BONES, footLift } from './anim/anim.ts';
 import { SEA_LIMIT, SWIM_Y, offLand, seaGround } from './world/sea.ts';
 import { driveRide, ride, scare } from './54_rides.js';
 import { renderFrame, resizeGfx } from './50_gfx.js';
+import { gunLayer, stepSound, thud } from './gfx/feel.js';
 
 export const $ = (id) => document.getElementById(id);
 export const isTouch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
 export const V3 = THREE.Vector3;
+
+// =====================================================================
+// LOADING — the gauge on the start screen
+// Up to 40% belongs to the loader in the page (the program arriving: see vite.config.ts). From 40 to 70 the city is
+// being built: the build runs this file and the numbered ones a slice at a time (the /*@slice*/ marks; vite.config.ts)
+// and reports how far it is through window.__gcStep. The last 30 is the character model arriving.
+// (Declared before anything else: the gauge is moved between slices, while the rest of this file is still to run.)
+// =====================================================================
+export let loaded = false, gateDone = false, state = 'gate';
+let buildF = 0, arrived = 0, modelDone = false, booted = false;
+let shownP = 40;
+function showProgress() {
+  if (loaded) { $('loadBar').style.width = '100%'; $('loadTxt').textContent = tr('準備OK！', 'Ready!'); return; }
+  shownP = Math.max(shownP, Math.min(99, Math.round(40 + 30 * buildF + 30 * (modelDone ? 1 : arrived * 0.9)))); // (the model's last 10% is turning it into a mesh)
+  $('loadBar').style.width = shownP + '%';
+  // the label names what is still on its way over the network for as long as something is; after that, the building
+  $('loadTxt').textContent = modelDone ? tr(`街を建設中… ${shownP}%`, `Building the city… ${shownP}%`) : tr(`キャラクターを読み込み中… ${shownP}%`, `Loading character… ${shownP}%`);
+}
+window.__gcStep = (i, n) => { buildF = Math.min(1, i / n); showProgress(); };
+showProgress();
 
 window.addEventListener('error', (e) => {
   const d = document.createElement('div'); d.id = 'err';
@@ -159,12 +180,16 @@ export const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window
   const g = new THREE.SphereGeometry(3000, 32, 16);
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: new THREE.Color(0x1b2150) }, mid: { value: new THREE.Color(0x7a5a9a) }, bot: { value: HORIZON }, sun: { value: new V3(-0.7, 0.12, -0.7).normalize() } },
+    uniforms: { top: { value: new THREE.Color(0x1b2150) }, mid: { value: new THREE.Color(0x7a5a9a) }, bot: { value: HORIZON }, sun: { value: new V3(-0.7, 0.12, -0.7).normalize() }, moon: { value: new V3(0.35, 0.75, 0.3).normalize() }, night: { value: 0 } }, // night: 0…1, how much of the stars and the moon shows (51_sky.js)
     vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-    fragmentShader: `uniform vec3 top; uniform vec3 mid; uniform vec3 bot; uniform vec3 sun; varying vec3 vP;
-      void main(){ float h = vP.y; vec3 c = mix(bot, mid, smoothstep(0.0, 0.18, h)); c = mix(c, top, smoothstep(0.15, 0.6, h));
+    fragmentShader: `uniform vec3 top; uniform vec3 mid; uniform vec3 bot; uniform vec3 sun; uniform vec3 moon; uniform float night; varying vec3 vP;
+      void main(){ vec3 d = normalize(vP); float h = d.y; vec3 c = mix(bot, mid, smoothstep(0.0, 0.18, h)); c = mix(c, top, smoothstep(0.15, 0.6, h));
       if(h<0.0) c = mix(bot, vec3(0.35,0.25,0.3), smoothstep(0.0,-0.2,h));
-      float s = max(dot(vP, sun), 0.0); c += vec3(1.0,0.6,0.35)*pow(s, 60.0)*1.2 + vec3(1.0,0.5,0.3)*pow(s,6.0)*0.25;
+      float s = max(dot(d, sun), 0.0); c += vec3(1.0,0.6,0.35)*pow(s, 60.0)*1.2 + vec3(1.0,0.5,0.3)*pow(s,6.0)*0.25 + vec3(1.0,0.92,0.75)*smoothstep(0.9993, 0.9996, s)*1.4;
+      if (night > 0.01 && h > 0.0) { // stars: one in a few hundred cells of the dome holds one; the moon: a disc with a halo
+        vec3 q = d * 100.0, id = floor(q), f = fract(q) - 0.5; float r = fract(sin(dot(id, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+        c += vec3(0.9,0.95,1.0) * step(0.982, r) * smoothstep(0.3, 0.05, length(f)) * (0.5 + 0.5 * fract(r * 91.7)) * smoothstep(0.02, 0.3, h) * night;
+        float m = max(dot(d, moon), 0.0); c += (vec3(0.93,0.95,1.0) * smoothstep(0.9990, 0.9993, m) + vec3(0.3,0.4,0.65) * pow(m, 48.0) * 0.45) * night; }
       gl_FragColor = vec4(c,1.0); }`,
   });
   const sky = new THREE.Mesh(g, m); sky.renderOrder = -1; sky.frustumCulled = false;
@@ -265,6 +290,7 @@ function facade(type) {
 const FTYPES = ['glass', 'office', 'brick', 'ware'];
 export const MATS = {};
 for (const t of FTYPES) {
+  /*@slice*/
   const f = facade(t);
   MATS[t] = new THREE.MeshStandardMaterial({
     map: f.map, emissiveMap: f.emi, emissive: 0xffffff, emissiveIntensity: 1.15, vertexColors: true,
@@ -357,6 +383,7 @@ function addBuilding(b, x0, z0, x1, z1, h, type) {
 }
 
 for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+  if (j === 0 && i % 3 === 0) { /*@slice*/ }
   const b = blocks[i][j];
   const bx = blockMin(i), bz = blockMin(j);
   // curb / sidewalk slab
@@ -427,12 +454,14 @@ export const towerGroup = new THREE.Group();
 }
 
 // build chunk meshes
+/*@slice*/
 for (const ch of chunks) for (const t of FTYPES) {
   const a = ch[t]; if (!a.p.length) continue;
   const m = new THREE.Mesh(a.geometry(), MATS[t]);
   m.castShadow = true; m.receiveShadow = true; scene.add(m);
   a.mesh = m; a.orig = m.geometry.attributes.position.array.slice(); a.ocol = m.geometry.attributes.color.array.slice();
 }
+/*@slice*/
 {
   const gm = new THREE.Mesh(groundAcc.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
   gm.receiveShadow = true; scene.add(gm);
@@ -444,6 +473,8 @@ for (const ch of chunks) for (const t of FTYPES) {
   // sea
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), new THREE.MeshStandardMaterial({ color: 0x2d4f78, roughness: 0.15, metalness: 0.5 }));
   sea.rotation.x = -Math.PI / 2; sea.position.y = -1.6; scene.add(sea);
+  scene.userData.sea = sea; // ripples are added by 51_sky.js
+  sea.renderOrder = 1; // after everything solid: the sheet lies under the whole city, and drawn last its hidden part costs nothing
   // road dashes
   const dc = document.createElement('canvas'); dc.width = 64; dc.height = 4;
   const dg = dc.getContext('2d'); dg.fillStyle = '#fff'; dg.fillRect(0, 0, 36, 4);
@@ -476,6 +507,7 @@ for (const ch of chunks) for (const t of FTYPES) {
 // Street furniture is spread over a grid of chunks: one InstancedMesh is skipped or drawn as a whole, so a single
 // citywide mesh drew every tree and lamp of the city in every frame (and every tree again for the shadow).
 // With chunks, three.js skips the ones off screen and outside the shadow, and thin parts are hidden far away.
+/*@slice*/
 export const CHUNK = 160;
 export const chunkFar = []; // { m, x, z, far }: mesh hidden when its chunk centre is further than `far` from the camera
 export function chunkInstances(items, geo, mat, far, opts = {}) { // items: [{ x, z, matrix, color? }]
@@ -501,6 +533,7 @@ export function updateChunks() { for (const c of chunkFar) c.m.visible = Math.hy
   chunkInstances(items.map(({ x, z, matrix }) => ({ x, z, matrix })), trunkG, new THREE.MeshStandardMaterial({ color: 0x5a3e2b, roughness: 1 }), 420, { castShadow: true }); // a trunk is thinner than a pixel beyond this
   chunkInstances(items, crownG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, flatShading: true }), 0, { castShadow: true });
 }
+/*@slice*/
 // street lamps
 {
   const poleG = new THREE.CylinderGeometry(0.07, 0.1, 6, 5); poleG.translate(0, 3, 0);
@@ -511,6 +544,7 @@ export function updateChunks() { for (const c of chunkFar) c.m.visible = Math.hy
   chunkInstances(items, headG, new THREE.MeshBasicMaterial({ color: 0xffe2a8 }), 0);
 }
 
+/*@slice*/
 // =====================================================================
 // STARS (collectibles)
 // =====================================================================
@@ -714,7 +748,7 @@ function placeSlots() {
 }
 // The skeleton follows the animator (src/anim/anim.ts): states blended by weight, steps tied to the distance covered.
 const animator = new Animator(), _foot = new V3();
-export const CLIMB_T = 0.62; // seconds a ledge climb takes
+const CLIMB_T = 0.62; // seconds a ledge climb takes
 function animatePlayer(dt, speed, airborne) {
   placeSlots();
   const R = player.rig; if (!R || !R.B) return;
@@ -740,11 +774,6 @@ export function animInfo() { return { state: animator.state, phase: animator.pha
 // =====================================================================
 // LOADING
 // =====================================================================
-export let loaded = false, gateDone = false, state = 'gate';
-// The gauge on the start screen. Up to 40% belongs to the loader in the page (the program arriving: see vite.config.ts);
-// from here on the city exists, and the character model is what is left.
-function setProgress(f) { const p = Math.round(f * 100); $('loadBar').style.width = p + '%'; $('loadTxt').textContent = p >= 100 ? tr('準備OK！', 'Ready!') : tr(`キャラクターを読み込み中… ${p}%`, `Loading character… ${p}%`); }
-setProgress(0.5);
 // `part(f)` is told how much of the file has arrived (0…1). `approx` is its size in bytes, used when the server does
 // not say (or says the size of a compressed copy).
 const PLAYER_FILE_BYTES = 371536; // size of assets/player.glb.txt (tools/assets/make-player.mjs prints it)
@@ -777,8 +806,7 @@ function loadB64(url, ok, fail, part, approx) {
     new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(u8.buffer, '', ok, fail);
   }).catch(fail);
 }
-let arrived = 0; // how much of the model is here; the last 10% is turning it into a mesh
-const part = (f) => { arrived = Math.max(arrived, Math.min(1, f) * 0.9); if (!loaded) setProgress(Math.min(0.99, 0.5 + 0.5 * arrived)); };
+const part = (f) => { arrived = Math.max(arrived, Math.min(1, f)); showProgress(); }; // how much of the model is here
 const slotA = new THREE.Group(), slotB = new THREE.Group();
 player.group.add(slotA, slotB);
 const B_TINT = 0x9fc4ff; // character B: the same clothes under a cool blue light
@@ -792,22 +820,29 @@ loadB64('assets/player.glb.txt', (gltf) => {
     setRigs(autoRig(src), autoRig({ geometry: src.geometry.clone(), material: mat }), 0.952);
   } catch (e) { console.error(e); fallbackRigs(); }
 }, (err) => { console.error(err); fallbackRigs(); }, part, PLAYER_FILE_BYTES);
-function onLoaded() {
-  loaded = true; setProgress(1); $('gate').classList.remove('loading');
+// Ready = the model is in and every file of the game has run (boot.ts says so with the gc-ready event).
+function onLoaded() { modelDone = true; finishLoading(); }
+function finishLoading() {
+  showProgress();
+  if (!modelDone || !booted || loaded) return;
+  loaded = true; showProgress(); $('gate').classList.remove('loading');
   const b = $('loginBtn'); b.disabled = false; b.textContent = tr('ログイン', 'Log in');
 }
+window.addEventListener('gc-ready', () => { booted = true; buildF = 1; $('gate').classList.remove('wait'); tapLabel(); finishLoading(); });
 
 // gate → login
 $('gate').addEventListener('click', () => {
   tryPlay();
+  if (!booted) return; // the rest of the game is still being built: the gate says "じゅんび中…" until it is
   gateDone = true;
   $('gate').classList.add('hide');
   $('login').classList.remove('hide');
   state = 'login';
   try { const nm = localStorage.getItem('gc_name'); if (nm) $('pname').value = nm; } catch (e) { /* ignore */ }
 });
-// The gate is on screen before this code has arrived, and a tap in that gap did nothing: it shows "じゅんび中…" until now.
-$('gate').classList.remove('wait'); onLang(() => { $('tapTxt').textContent = tr('タップしてスタート', 'Tap to start'); });
+// The gate is on screen before this code has arrived, and a tap in that gap did nothing: it shows "じゅんび中…" until the game is built.
+function tapLabel() { $('tapTxt').textContent = booted ? tr('タップしてスタート', 'Tap to start') : tr('じゅんび中…', 'Getting ready…'); }
+onLang(tapLabel);
 
 // login -> character select -> play
 let transT = 0, chosen = 'A';
@@ -919,6 +954,7 @@ setInterval(() => { if (gateDone && bgmOn && !document.hidden && bgm.paused && !
 // =====================================================================
 // MAP (minimap + big map with warp)
 // =====================================================================
+/*@slice*/
 export const MAPS = 1024, mapK = MAPS / SIZE;
 export const mapCanvas = document.createElement('canvas'); mapCanvas.width = mapCanvas.height = MAPS;
 {
@@ -1023,11 +1059,22 @@ GUNS.forEach((g) => {
 });
 [2, 5, 1.2, 2.2, 1.6, 16, 1.4, 70, 2.6, 28].forEach((d, k) => { GUNS[k].dmg = d; });
 GUNS[7].splash = 11; GUNS[9].splash = 6;
+// how hard each gun kicks the camera (radians; it settles back by itself), and what its sound has on top of the plain shot (gfx/feel.js)
+[0.012, 0.028, 0.006, 0.009, 0.045, 0.06, 0.004, 0.05, 0.003, 0.02].forEach((k, i) => { GUNS[i].kick = k; });
+['', 'tail', '', '', 'pump', 'tail', '', 'whoosh', 'zap', 'zap'].forEach((l, i) => { GUNS[i].lay = l; });
 export const weapon = { i: 0, cd: 0, kick: 0, firing: false, holder: new THREE.Group() };
 player.group.add(weapon.holder);
 weapon.holder.position.set(0.28, 1.02, 0.32);
-export const flash = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+// muzzle flash: a bright core, a tongue along the barrel and a cross of thin spikes; turned to a new angle at every shot
+const flashGeo = new THREE.SphereGeometry(0.12, 6, 4);
+{
+  const p = flashGeo.attributes.position, c = p.count; // pull the sphere's points out into spikes: forward (z) most, sideways in a cross
+  for (let k = 0; k < c; k++) { const x = p.getX(k), y = p.getY(k), z = p.getZ(k), ax = Math.abs(x), ay = Math.abs(y); const s = z > 0.06 ? 3.6 : ax > 0.1 || ay > 0.1 ? 2.4 : 1; p.setXYZ(k, x * (ax > 0.1 ? s : 1), y * (ay > 0.1 ? s : 1), z * (z > 0.06 ? s : 1)); }
+}
+export const flash = new THREE.Mesh(flashGeo, new THREE.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
 flash.visible = false; scene.add(flash);
+let recoil = 0; // the camera's kick from the last shots, radians upward; dies away in a fraction of a second
+export function addRecoil(v) { recoil = Math.min(0.09, recoil + v); }
 export let flashT = 0;
 export function setFlashT(v) { return (flashT = v); } // flashT is assigned from other files
 /** a gun's name in the current language (guns added by later files may carry only the Japanese name) */
@@ -1057,9 +1104,13 @@ for (let k = 0; k < 40; k++) { const m = new THREE.Mesh(spGeo, mkMat(0xffc860));
 export function spark(p, r, c, life) { const s = SP.find((x) => x.life <= 0); if (!s) return; s.m.position.copy(p); s.m.material.color.setHex(c); s.life = s.max = life || 0.25; s.r = r; s.m.visible = true; }
 export let noiseBuf = null;
 export function setNoiseBuf(v) { return (noiseBuf = v); } // noiseBuf is assigned from other files
+let lastShotSnd = 0;
 export function gunSound(g) {
   if (!actx) return;
-  const t = actx.currentTime, [f, d, nz] = g.snd;
+  const t = actx.currentTime, [f0, d, nz] = g.snd;
+  if (t - lastShotSnd < 0.045) return; lastShotSnd = t; // the fastest guns fire more often than the ear can tell apart: every shot does not need its own voices
+  const f = f0 * (0.95 + Math.random() * 0.1); // no two shots quite alike
+  if (g.lay) gunLayer(actx, sfxOut(), g.lay, f);
   if (!noiseBuf) { noiseBuf = actx.createBuffer(1, actx.sampleRate * 0.6, actx.sampleRate); const a = noiseBuf.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; }
   const gn = actx.createGain(); gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(0.5, t + 0.005); gn.gain.exponentialRampToValueAtTime(0.0001, t + d); gn.connect(sfxOut());
   if (nz > 0) { const n = actx.createBufferSource(); n.buffer = noiseBuf; const fl = actx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(f * 4, t); fl.frequency.exponentialRampToValueAtTime(f, t + d); const ng = actx.createGain(); ng.gain.value = nz; n.connect(fl); fl.connect(ng); ng.connect(gn); n.start(t); n.stop(t + d + 0.05); }
@@ -1072,7 +1123,7 @@ function fire() {
   const g = GUNS[weapon.i];
   weapon.cd = g.rate; weapon.kick = 1;
   g.muzzle.getWorldPosition(_mz);
-  if (g.shoot) { aimTarget(_tg); _dir.copy(_tg).sub(_mz).normalize(); g.shoot(_mz, _dir); gunSound(g); return; }
+  if (g.shoot) { aimTarget(_tg); _dir.copy(_tg).sub(_mz).normalize(); g.shoot(_mz, _dir); addRecoil(g.kick || 0.015); gunSound(g); return; }
   aimTarget(_tg);
   for (let q = 0; q < g.pel; q++) {
     const p = PJ.find((x) => x.life <= 0); if (!p) break;
@@ -1083,7 +1134,8 @@ function fire() {
     const L = g.rocket ? 0.7 : g.plasma ? 0.5 : g.laser ? 2.2 : 1.2, W = g.rocket ? 0.22 : g.plasma ? 0.5 : g.laser ? 0.07 : 0.045;
     p.m.scale.set(W, W, L); p.m.lookAt(_mz.x + _dir.x, _mz.y + _dir.y, _mz.z + _dir.z);
   }
-  flash.position.copy(_mz); flash.scale.setScalar(g.rocket ? 2.2 : g.pel > 1 ? 1.8 : 1); flash.material.color.setHex(g.laser ? 0x70f0ff : g.plasma ? 0xc080ff : 0xffe9a0); flash.visible = true; flashT = 0.05;
+  flash.position.copy(_mz); flash.lookAt(_tg); flash.rotateZ(Math.random() * 6.283); flash.scale.setScalar((g.rocket ? 2.2 : g.pel > 1 ? 1.8 : 1) * (0.85 + Math.random() * 0.4)); flash.material.color.setHex(g.laser ? 0x70f0ff : g.plasma ? 0xc080ff : 0xffe9a0); flash.visible = true; flashT = 0.05;
+  addRecoil(g.kick || 0.015); if (g.kick > 0.04) setShake(Math.max(shake, 0.12));
   gunSound(g);
 }
 function updateWeapons(dt) {
@@ -1124,6 +1176,15 @@ function updateWeapons(dt) {
 // LOOP
 // =====================================================================
 export const clock = new THREE.Clock();
+let stepD = 0;
+/** the player came down hard (k: 0…1): a thud, a ring of dust, a jolt */
+function landed(k) {
+  if (actx) thud(actx, sfxOut(), k);
+  setShake(Math.max(shake, 0.12 + 0.3 * k));
+  for (let a = 0; a < 4; a++) { tmp.set(player.pos.x + Math.sin(a * 1.571 + 0.6) * 0.55, player.pos.y + 0.15, player.pos.z + Math.cos(a * 1.571 + 0.6) * 0.55); spark(tmp, 0.5 + 0.5 * k, 0x8a8078, 0.35); }
+}
+// the camera while driving: it looks a little ahead of the vehicle, and the view widens with speed
+const lead = new V3(), prevPos = new V3(0, CURB, 26); let fovCur = 60;
 const curLook = new V3(0, 1.5, 26);
 const tmp = new V3(), tmp2 = new V3();
 let hudT = 0;
@@ -1173,15 +1234,20 @@ export function step() {
     pushOut(player.pos, 0.42);
     playerVsCars();
     if (!player.indoor) { player.pos.x = Math.max(-SEA_LIMIT, Math.min(SEA_LIMIT, player.pos.x)); player.pos.z = Math.max(-SEA_LIMIT, Math.min(SEA_LIMIT, player.pos.z)); } // the land ends at ±HALF: beyond it are the piers and the sea
-    const gy = Math.max(groundY(player.pos.x, player.pos.z), roof);
+    const gy = Math.max(groundY(player.pos.x, player.pos.z), roof), wasAir = !player.onGround, vyIn = player.vy;
     if (player.pos.y <= gy) { player.pos.y = gy; player.vy = 0; player.onGround = true; }
     else if (player.pos.y - gy > 0.3) player.onGround = false;
     else if (player.vy <= 0) { player.pos.y = gy; player.vy = 0; player.onGround = true; }
     airborne = !player.onGround;
     player.swim = player.onGround && player.pos.y <= SWIM_Y + 0.05 && offLand(player.pos.x, player.pos.z); // floating: head out of the water
+    if (wasAir && player.onGround && vyIn < -9 && !player.swim) landed(Math.min(1, (-vyIn - 9) / 22)); // a real drop, not a step off the kerb
     if (player.swim) player.pos.y = SWIM_Y + Math.sin(t * 2.1) * 0.06;
     player.roof = player.onGround && roof > 1 ? roofR : null;
     speedH = Math.hypot(player.vel.x, player.vel.z);
+    if (player.onGround && !player.swim && speedH > 2) { // footsteps: one per stride, quicker and louder at a run; a sprint kicks up a little dust
+      stepD += speedH * dt;
+      if (stepD > (speedH > 9 ? 2.5 : 1.55)) { stepD = 0; if (actx) stepSound(actx, sfxOut(), speedH > 9); if (speedH > 11) { tmp.set(player.pos.x, player.pos.y + 0.12, player.pos.z); spark(tmp, 0.38, 0x8a8078, 0.28); } }
+    }
     // ledge grab: in the air, pushing toward a wall whose top is within reach → climb onto it
     if (airborne && il > 0.3 && player.vy < 7) {
       const tl = Math.hypot(tx, tz) || 1, px = player.pos.x + tx / tl * 0.95, pz = player.pos.z + tz / tl * 0.95, top = roofUnder(px, pz, player.pos.y + 2.3);
@@ -1223,7 +1289,16 @@ export function step() {
     const e = transT * transT * (3 - 2 * transT);
     camera.position.lerpVectors(camFrom, want, e);
     curLook.lerpVectors(lookFrom, head, e);
+    // on wheels (or tracks) the view leads the vehicle by up to 5 m in the direction it is travelling, eased so a bump does not jerk it
+    const onWheels = drive.car || tank.ride || (ride.v && ride.v.kind !== 'boat');
+    if (onWheels && dt > 0) { tmp2.set(player.pos.x - prevPos.x, 0, player.pos.z - prevPos.z).multiplyScalar(0.13 / dt); if (tmp2.lengthSq() > 25) tmp2.setLength(5); } else tmp2.set(0, 0, 0);
+    lead.lerp(tmp2, Math.min(1, dt * 2.2)); curLook.add(lead);
     camera.lookAt(curLook);
+    if (recoil > 1e-4) { camera.rotateX(recoil); recoil *= Math.pow(0.0004, dt); }
+    // field of view: wider at speed in a vehicle, a touch wider at a sprint
+    const fovTo = 60 + (onWheels || heli.ride || ride.v ? Math.min(1, speedH / 50) * 13 : speedH > 11 ? 4 : 0);
+    fovCur += (fovTo - fovCur) * Math.min(1, dt * 2.5);
+    if (Math.abs(fovCur - camera.fov) > 0.05) { camera.fov = fovCur; camera.updateProjectionMatrix(); }
     applyShake(dt);
   } else {
     // 3D login screen: slow orbit around the hero with the tower behind
@@ -1237,6 +1312,7 @@ export function step() {
     camera.lookAt(curLook);
     player.facing = state === 'select' ? 0 : a * 0.4;
   }
+  prevPos.copy(player.pos);
   scene.userData.sky.position.copy(camera.position);
   sun.position.copy(player.pos).addScaledVector(SUN_DIR, 500);
   sun.target.position.copy(player.pos);
@@ -1267,6 +1343,6 @@ export function step() {
 function onResize() {
   camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
-  resizeGfx();
+  if (booted) resizeGfx(); // (50_gfx.js has not run yet while the city is being built; it reads the size when it does)
 }
 window.addEventListener('resize', onResize);

@@ -8,7 +8,7 @@
 import './16_weapons2.js'; // load order: the previous file first
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { $, CURB, V3, actx, camera, chime, groundY, isTouch, mapHooks, miniMarks, player, pushOut, scene, sfxOut, snapToRoad, solidAt, spark, state } from './main.js';
+import { $, CURB, V3, actx, camYaw, camera, chime, groundY, isTouch, mapHooks, miniMarks, player, pushOut, scene, sfxOut, snapToRoad, solidAt, spark, state } from './main.js';
 import { debrisBurst, rectAt, rumble, setShake, shake, world } from './10_destroy.js';
 import { drive, toggleCar } from './11_cars.js';
 import { addChaos, banner } from './13_chaos.js';
@@ -22,6 +22,7 @@ import { earn, fine } from './game/progress.ts';
 import { game } from './game/state.ts';
 import { route } from './nav/route.ts';
 import { tr } from './i18n/i18n.ts';
+import { hitMark, hurtFrom, killSound } from './gfx/feel.js';
 
 Object.assign(world, { enemyKill: 0, bossKill: 0, downs: 0 });
 const DRONE_MAX = isTouch ? 10 : 20, WALKER_MAX = isTouch ? 5 : 10, BOLT_MAX = isTouch ? 28 : 48;
@@ -48,6 +49,7 @@ const pcyl = (r0, r1, h, seg, x, y, z, c, rx = 0) => { const g = new THREE.Cylin
 const merged = (list) => mergeGeometries(list.map((g) => { const q = g.index ? g.toNonIndexed() : g; q.deleteAttribute('uv'); return q; }));
 const STEEL = 0x3a4150, DARK = 0x1c2028, WHITE = 0xe6e9f0, WARN = 0xffb22e;
 const bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.1, emissive: 0x20242c }); // a little light of their own: they must read against a dark street
+const bossMat = bodyMat.clone(); // the bosses' own copy: it flashes white when a shot lands
 const glowMat = new THREE.MeshBasicMaterial({ color: 0xff4030 });
 function instanced(geo, mat, n) { const m = new THREE.InstancedMesh(geo, mat, n); m.count = 0; m.frustumCulled = false; m.castShadow = !isTouch && mat === bodyMat; m.setColorAt(0, _c.setHex(0xffffff)); scene.add(m); return m; }
 
@@ -77,7 +79,7 @@ for (let k = 0; k < BOLT_MAX; k++) bolts.push({ x: 0, y: 0, z: 0, vx: 0, vy: 0, 
 // ---------- the three bosses: one group each, hidden until it is their turn (one boss at a time) ----------
 const bossRig = {};
 {
-  const part = (list, parent, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(merged(list), bodyMat); m.position.set(x, y, z); m.castShadow = !isTouch; parent.add(m); return m; };
+  const part = (list, parent, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(merged(list), bossMat); m.position.set(x, y, z); m.castShadow = !isTouch; parent.add(m); return m; };
   const glow = (w, h, d, x, y, z, parent) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), glowMat); m.position.set(x, y, z); parent.add(m); return m; };
   // heavy mech: a walking gun platform, seven metres tall
   let g = new THREE.Group();
@@ -129,9 +131,10 @@ const hpEl = document.createElement('div'), hurtEl = document.createElement('div
 }
 const inVehicle = () => !!(drive.car || tank.ride || heli.ride || ride.v);
 export function healPlayer(n) { hp.v = Math.min(hp.max, hp.v + n); }
-/** Takes health away (a vehicle's shell takes most of it). At zero the player wakes up outside the hospital. */
-export function hurtPlayer(d) {
+/** Takes health away (a vehicle's shell takes most of it). At zero the player wakes up outside the hospital. sx, sz: where it came from (an arc on screen points that way). */
+export function hurtPlayer(d, sx, sz) {
   if (state !== 'play' || hp.inv > 0 || player.indoor) return;
+  if (sx !== undefined) { const dx = sx - player.pos.x, dz = sz - player.pos.z; hurtFrom(Math.atan2(dx * Math.cos(camYaw) - dz * Math.sin(camYaw), -dx * Math.sin(camYaw) - dz * Math.cos(camYaw))); }
   hp.v -= d * (tank.ride ? 0.15 : inVehicle() ? 0.5 : 1); hp.t = 8; hp.flash = 1; player.hitT = Math.max(player.hitT || 0, 0.35);
   blip(160, 60, 0.18, 0.2, 'sawtooth');
   if (hp.v <= 0) knockOut();
@@ -189,7 +192,7 @@ export const tagAlive = (tag) => { let n = 0; for (const e of enemies) if (e.tag
 const _p = new V3(), _q = new V3();
 export function damageEnemy(e, d) {
   if (e.hp <= 0) return;
-  e.hp -= d; e.hitT = 0.12;
+  e.hp -= d; e.hitT = 0.12; hitMark(e.hp <= 0);
   if (!e.aggro) for (const o of enemies) if (Math.hypot(o.x - e.x, o.z - e.z) < 40) o.aggro = true; // the whole group turns on whoever shot one of them
   if (e.hp <= 0) destroy(e);
 }
@@ -199,6 +202,7 @@ function destroy(e) {
   spark(_p, K.boss ? 12 : K.r * 3, 0xff8a30, K.boss ? 0.7 : 0.4); spark(_p, K.boss ? 6 : K.r * 1.6, 0xffe9a0, 0.3);
   debrisBurst(e.x, cy, e.z, K.boss ? 26 : e.kind === 'walker' ? 6 : 3, K.r, 1);
   const near = loud(e.x, e.z);
+  if (actx && near > 0) killSound(actx, sfxOut());
   if (K.boss) { rumble(0.9); setShake(Math.max(shake, 0.9 * near)); } else if (near > 0) { blip(420, 50, 0.3, 0.16 * near, 'sawtooth'); if (e.kind === 'walker') rumble(0.25 * near); }
   remove(e);
   world.enemyKill++; addChaos(K.score, null, true); if (K.money) earn(game.prog, K.money);
@@ -272,8 +276,8 @@ function updateBolts(dt, P) {
     const wall = b.y < 0.1 || b.life <= 0 || !!rectAt(b.x, b.y, b.z, 0);
     if (near < R || wall) {
       b.life = 0; _p.set(b.x, Math.max(0.2, b.y), b.z);
-      if (b.splash) { spark(_p, b.splash * 0.8, 0xff8a30, 0.4); scare(b.x, b.z, 20); const d = Math.hypot(b.x - P.x, b.y - P.y, b.z - P.z); if (d < b.splash + R) hurtPlayer(b.dmg * (1 - Math.max(0, d - R) / b.splash * 0.6)); }
-      else { spark(_p, 0.5, b.c, 0.2); if (near < R) hurtPlayer(b.dmg); }
+      if (b.splash) { spark(_p, b.splash * 0.8, 0xff8a30, 0.4); scare(b.x, b.z, 20); const d = Math.hypot(b.x - P.x, b.y - P.y, b.z - P.z); if (d < b.splash + R) hurtPlayer(b.dmg * (1 - Math.max(0, d - R) / b.splash * 0.6), b.x - b.vx, b.z - b.vz); }
+      else { spark(_p, 0.5, b.c, 0.2); if (near < R) hurtPlayer(b.dmg, b.x - b.vx, b.z - b.vz); }
       continue;
     }
     _bm.position.set(b.x, b.y, b.z); _bm.lookAt(b.x + b.vx, b.y + b.vy, b.z + b.vz); _bm.scale.setScalar(b.s); _bm.updateMatrix();
@@ -341,15 +345,15 @@ function think(e, dt, t, P, calm) {
   const mz = K.boss ? bossRig[e.kind].muz : [0.68, 1.45, 0.9], c = Math.cos(e.yaw), s = Math.sin(e.yaw), mx = e.x + mz[0] * c + mz[2] * s, my = e.y + mz[1], mzz = e.z - mz[0] * s + mz[2] * c;
   const facing = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - e.yaw), Math.cos(Math.atan2(dx, dz) - e.yaw))) < 0.6;
   if (e.kind === 'walker') {
-    if (dist < reach && level && e.cd2 <= 0) { e.cd2 = 1.3; hurtPlayer(12); knock(dx, dz, dist, 7); }
+    if (dist < reach && level && e.cd2 <= 0) { e.cd2 = 1.3; hurtPlayer(12, e.x, e.z); knock(dx, dz, dist, 7); }
     else if (e.cd <= 0 && dist > 7 && dist < 45 && facing) { e.cd = 2.4 + Math.random() * 1.2; if (clearLine(mx, my, mzz, P.x, P.y, P.z)) shoot(mx, my, mzz, P, 36, 6, 0.04); }
   } else if (e.kind === 'mech') {
     if (dist < 7.5 && e.cd2 <= 0) { // it stamps: a shockwave along the ground
       e.cd2 = 2.6; _p.set(e.x, e.y + 0.4, e.z); spark(_p, 8, 0xffc060, 0.45); rumble(0.5); setShake(Math.max(shake, 0.6)); scare(e.x, e.z, 40);
-      if (level && (player.onGround || inVehicle())) { hurtPlayer(18); knock(dx, dz, dist, 12); }
+      if (level && (player.onGround || inVehicle())) { hurtPlayer(18, e.x, e.z); knock(dx, dz, dist, 12); }
     } else if (e.cd <= 0 && dist < 90 && facing) { e.cd = 3; e.dir = -e.dir; shoot(e.x + e.dir * 2.3 * c + 3.2 * s, my, e.z - e.dir * 2.3 * s + 3.2 * c, P, 30, 16, 0.02, 5, 0xffa040); }
   } else { // spider tank
-    if (dist < reach && level && e.cd2 <= 0) { e.cd2 = 1.5; hurtPlayer(15); knock(dx, dz, dist, 13); }
+    if (dist < reach && level && e.cd2 <= 0) { e.cd2 = 1.5; hurtPlayer(15, e.x, e.z); knock(dx, dz, dist, 13); }
     if (e.burst > 0 && e.cd <= 0) { e.burst--; e.cd = e.burst ? 0.14 : 2.2; shoot(mx, my, mzz, P, 44, 5, 0.05, 0, 0x7aff5a); }
     else if (e.cd <= 0 && dist < 70 && facing && clearLine(mx, my, mzz, P.x, P.y, P.z)) e.burst = 3;
   }
@@ -405,7 +409,7 @@ export function updateEnemies(dt, t) {
       _o.position.set(e.x + s * 0.3, e.y + 2.32, e.z + c * 0.3); _o.rotation.set(0, e.yaw, 0); _o.scale.set(0.46, 0.12, 0.08); _o.updateMatrix(); eyeMesh.setMatrixAt(ne++, _o.matrix);
       if (e.hp < e.max) bar(e.x, e.y + 3.1, e.z, 1.6, Math.max(0, e.hp / e.max));
     } else {
-      boss = e; const R = bossRig[e.kind], g = R.g;
+      boss = e; const R = bossRig[e.kind], g = R.g; bossMat.emissive.setHex(e.hitT > 0 ? 0xa8a8a8 : 0x20242c);
       g.position.set(e.x, e.y, e.z); g.rotation.set(0, e.yaw, 0); bossMark.x = e.x; bossMark.z = e.z;
       if (e.kind === 'mech') { R.legs[0].rotation.x = Math.sin(e.ph * 0.5) * 0.45; R.legs[1].rotation.x = -Math.sin(e.ph * 0.5) * 0.45; g.position.y += Math.abs(Math.cos(e.ph * 0.5)) * 0.15; }
       else if (e.kind === 'gunship') { R.rotors[0].rotation.y = t * 22; R.rotors[1].rotation.y = -t * 22; g.rotation.x = Math.hypot(e.vx, e.vz) * 0.012; }

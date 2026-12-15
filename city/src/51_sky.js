@@ -67,6 +67,27 @@ onLevel((P) => {
   if (envOn) { scene.environmentIntensity = 0.32; refreshEnv(); } else { scene.environment = null; if (envRT) { envRT.dispose(); envRT = null; } }
 });
 
+// ---- the sea: ripples that drift (中 and up). The pattern is worked out here once — sums of waves that wrap, so it tiles —
+// and used as a normal map; on 低 the water stays a flat sheet.
+let ripple = null;
+function rippleMap() {
+  const S = 128, d = new Uint8Array(S * S * 4), W = [[1, 2, 1], [3, -1, 0.6], [-2, 5, 0.35], [6, 3, 0.22], [-7, -4, 0.16]], k = 6.283185 / S;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    let nx = 0, ny = 0;
+    for (const [a, b, amp] of W) { const c = Math.cos((a * x + b * y) * k + a * b) * amp; nx -= c * a; ny -= c * b; }
+    const l = Math.hypot(nx * 0.22, ny * 0.22, 1), o = (y * S + x) * 4;
+    d[o] = (nx * 0.22 / l * 0.5 + 0.5) * 255; d[o + 1] = (ny * 0.22 / l * 0.5 + 0.5) * 255; d[o + 2] = (1 / l * 0.5 + 0.5) * 255; d[o + 3] = 255;
+  }
+  const t = new THREE.DataTexture(d, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.repeat.set(300, 300); t.needsUpdate = true;
+  return t;
+}
+onLevel((P, level) => {
+  const m = scene.userData.sea.material, want = level !== 'low';
+  if (want === !!m.normalMap) return;
+  if (want && !ripple) ripple = rippleMap();
+  m.normalMap = want ? ripple : null; m.normalScale.set(0.55, 0.55); m.needsUpdate = true;
+});
+
 // ---- the sound of rain: looping noise through a low-pass, volume follows how hard it rains
 let rainSnd = null;
 function rainSound(level) {
@@ -98,6 +119,9 @@ onFrame((dt) => {
   wx.sunK += (K.sunK - wx.sunK) * a; wx.hemiK += (K.hemiK - wx.hemiK) * a; wx.grey += (K.grey - wx.grey) * a; wx.fog += (K.fog - wx.fog) * a;
   weather.rain += (K.rain - weather.rain) * a;
   weather.wet += ((weather.rain > 0.3 ? 1 : 0) - weather.wet) * (1 - Math.exp(-dt * (weather.rain > 0.3 ? 0.12 : 0.03))); // wet in ~10 s, dry in ~40 s
+  // the night sky: stars and the moon come out as it gets dark, and clouds cover them
+  const sk = scene.userData.sky.material.uniforms; sk.night.value += ((tod.cur === 1 ? 1 - wx.grey : 0) - sk.night.value) * (1 - Math.exp(-dt * 0.5));
+  if (ripple) { ripple.offset.x = simT * 0.011; ripple.offset.y = simT * 0.007; }
   // rain streaks
   const show = weather.rain > 0.02;
   if (rainMesh) {
