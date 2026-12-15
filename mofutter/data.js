@@ -191,6 +191,8 @@ window.MOFU_ROWS = [
 ['mofulica','MOFULICA','other','ochibi','sp=kit c=eba659 tabby=bf6f22 small shades fang','おちびちゃんのメタルバンド。ライブは本当に危険。告知はスタッフ(白モフ)が震えながら書く。','【告知】MOFULICA 裏モフ通りライブ。最前列は自己責任です。ヴルルルル…','stage|🎸|angry|最前列は自己責任'],
 ['nyanthropic','ニャンソロピック公式','other','plain','c=f2e4d4 antenna eyes=closed','モフ山の巨大AI企業の公式アカウント。投稿の9割がAI slop。「〜を深掘りしていきましょう」が口癖。','【新機能】あなたの「にょ」を1万字に要約できるようになりました。深掘りしていきましょう。','office|🤖|happy|AI slop'],
 
+['bakaringo','バカリンゴ','other','mute','sp=apple c=f48fb1 eyes=spiral','食べるとクソバカになるリンゴ。ピンクの果実に目と舌とよだれが付いている。本人もバカなので、アカウントは誰かが勝手に作った。','(よだれをたらしている)','mountain|🍎|happy|たべて'],
+
 /* ───── Mochi・兵器 ───── */
 ['mochi001','Mochi-001','mochi','plain','sp=kit c=eba659 tabby=bf6f22 small eyes=x','ペット用おちびちゃんの試作1号。温厚にしすぎて無気力になった。','…みぃ…(起き上がる気力がない)'],
 ['mochi101','Mochi-101','mochi','plain','sp=kit c=eba659 tabby=bf6f22 small eyes=spiral sparkle','試作2号。過剰補正でなつきすぎる。離れると鳴く。','みゃあみゃあみゃあみゃあ(3秒離れただけ)'],
@@ -214,7 +216,7 @@ window.MOFU_ROWS = [
 /* ───── ミチン山 ───── */
 ['sindun','そこら辺のシンドゥンイ','michin','dun','sp=bichon','ソウル・江東区のミチン山の住人。ビションフリーゼ型で、なぜか犬。弾力強めのもちもち。','漢江ビューのカフェ、今日も満席둥。トイレの個室は赤羽行き둥。','seoul|☕|happy|漢江ビュー'],
 ['sindunphoto','シンドゥンイ(写真家)','michin','dun','sp=bichon eyes=sleepy smirk','ISFP 3w4。フリーの写真家。ミチン芸大写真学科中退。めっちゃプライドが高くて性格が悪い。家でひとり枕を蹴る。高校時代はイルチン。','この構図が分からないなら、見なくていい둥。','seoul|📷|normal|個展準備'],
-['mandu','マンドゥモン','michin','mun','sp=bichon c=f6ecd6 chain frown small','餃子と犬が合体したミチン山最強キャラ。ESTP 8w7、体長28cm、マンドゥ派の総長。金のチェーン。「かわいい」と言われると威圧が崩れる。','ナメた口きくやつは蒸すムン。…かわいいって言うなムン。','seoul|🥟|angry|総長'],
+['mandu','マンドゥモン','michin','mun','sp=mandu c=f1e2bf chain frown small','餃子と犬が合体したミチン山最強キャラ。ESTP 8w7、体長28cm、マンドゥ派の総長。金のチェーン。「かわいい」と言われると威圧が崩れる。','ナメた口きくやつは蒸すムン。…かわいいって言うなムン。','seoul|🥟|angry|総長'],
 ['aikoku','愛国シンドゥンイ','michin','dun','sp=bichon hat=cap hc=2a4a8a brow','掲示板DCワンサイドの常連。軍経験あり。日本嫌いだが毎日寿司を食べている(「ローカライズ済みだから別物」)。サクラにポイントを取られた。','今日の寿司もうまい둥。これは韓国料理둥。','seoul|🍣|angry|ローカライズ済'],
 ['iljin','일진シンドゥンイ','michin','dun','sp=bichon shades dress=111','黒いピチピチシャツに蛍光色の短パン。「ムォヤ〜」と言いながら近づいてくる。','ムォヤ〜 その投稿ムォヤ〜 ちょっとこっち来い둥','seoul|🩳|normal|ムォヤ〜'],
 ['mingi','ミンギ','michin','dun','sp=bichon eyes=closed bandage','イルチンのリーダー。IQ88、留年中。妹に頭が上がらない。','また留年둥。スジには言うな둥。'],

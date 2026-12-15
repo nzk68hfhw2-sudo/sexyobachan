@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>モフッター</title>
-<meta name="claude:search" content="モフ山の住人およそ180人と交流できるSNS風ゲーム。投稿や返信、DMを書くと、AIが演じる白モフたちが口調を守って返事をし、なかよくなるとフォローされる。イラスト付きの投稿が並ぶタイムライン、住人図鑑、通知、プロフィール編集がある。モフッター、白モフ、キモモフ、ジェフリー、SNSシミュレーター。">
+<meta name="claude:search" content="モフ山の住人およそ180人と交流できるSNS風ゲーム。投稿や返信、DMを書くと、AIが演じる白モフたちが口調を守って返事をし、なかよくなるとフォローされる。住人も投稿写真もすべて3Dで描かれ、プロフィールでは3Dモデルを回して見られる。タイムライン、住人図鑑、通知、プロフィール編集がある。モフッター、白モフ、キモモフ、ジェフリー、SNSシミュレーター。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -65,6 +65,11 @@ main{min-width:0;max-width:640px;width:100%;margin:0 auto;padding:12px 16px 96px
 
 .av{width:44px;height:44px;border-radius:50%;border:2px solid var(--ink);flex:none;display:block;background:#fff}
 .av.lg{width:64px;height:64px} .av.xl{width:96px;height:96px}
+img.av{object-fit:cover;background:var(--line)}
+img.scene{aspect-ratio:16/10;object-fit:cover;background:var(--line)}
+.v3dwrap{display:flex;flex-direction:column;align-items:center;gap:2px}
+.v3d{width:200px;aspect-ratio:1;border:2px solid var(--ink);border-radius:18px;overflow:hidden;background:var(--line);touch-action:none}
+.v3dc{width:100%;height:100%;display:block;cursor:grab;touch-action:none}
 .avbtn{border:0;background:none;padding:0;border-radius:50%;flex:none;align-self:flex-start}
 
 .welcome{background:var(--pink-soft);border:2px solid var(--ink);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
@@ -176,7 +181,9 @@ input:focus,textarea:focus,select:focus{border-color:var(--ink)}
   <main id="main"></main>
 </div>
 <div id="toast" role="status" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="data.js"></script>
+<script src="mofu3d.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

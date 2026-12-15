@@ -202,8 +202,48 @@ function meLook() {
   const a = S.me.acc; if (a === 'ribbon') L.ribbon = true; if (a === 'glasses') L.glasses = true; if (a === 'cap') { L.hat = 'cap'; L.hc = '4a8fd0'; } if (a === 'beret') L.beret = true; if (a === 'flower') L.flower = 'f4c430';
   return L;
 }
-const avCache = new Map();
+const M3 = window.Mofu3D || { ok: false };
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+const pic = new Map(), jobs = new Map(), scKeys = new Map();
+let pumping = false, scN = 0;
+const svgURI = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
+function pump() {
+  const t0 = performance.now();
+  for (const [key, job] of jobs) {
+    jobs.delete(key);
+    let url = null; try { url = job(); } catch (e) { }
+    if (url) {
+      pic.set(key, url);
+      document.querySelectorAll('img[data-k="' + key + '"]').forEach(im => { im.src = url; im.removeAttribute('data-w'); });
+    }
+    if (performance.now() - t0 > 14) break;
+  }
+  if (pic.size > 420) { for (const k of pic.keys()) { if (k[0] === 's') { pic.delete(k); if (pic.size <= 380) break; } } }
+  if (jobs.size) requestAnimationFrame(pump); else pumping = false;
+}
+function picImg(key, job, cls, alt) {
+  const u = pic.get(key);
+  if (!u && !jobs.has(key)) { jobs.set(key, job); if (!pumping) { pumping = true; requestAnimationFrame(pump); } }
+  return `<img class="${cls}" data-k="${key}" src="${u || BLANK}" alt="${esc(alt || '')}"${u ? '' : ' data-w="1"'}>`;
+}
 function avatar(id, cls) {
+  const L = id === 'me' ? meLook() : (C[id] && C[id].L); if (!L) return '';
+  if (!M3.ok) return avatarSVG(id, cls);
+  const tint = id === 'me' ? '#ffe3ea' : (GROUP_TINT[C[id].g] || '#eeeeee');
+  const key = id === 'me' ? 'me-' + S.me.color + '-' + (S.me.acc || '') : 'a-' + id;
+  return picImg(key, () => M3.avatarURL(L, tint) || svgURI(avatarSVG(id, '')), 'av ' + (cls || ''), '');
+}
+function sceneHTML(im, by) {
+  if (!M3.ok) return sceneSVG(im, by);
+  const raw = JSON.stringify([im.bg, im.prop, im.mood, im.cap, im.with || '', by === 'me' ? 'me-' + S.me.color + '-' + (S.me.acc || '') : by]);
+  let key = scKeys.get(raw); if (!key) { key = 's' + (++scN); scKeys.set(raw, key); }
+  const L = by === 'me' ? meLook() : (C[by] ? C[by].L : {}), W = im.with && C[im.with] && im.with !== by ? C[im.with].L : null;
+  return picImg(key, () => M3.sceneURL(im, L, W) || svgURI(sceneSVG(im, by)), 'scene', (BGS[im.bg] || '') + 'の3D写真');
+}
+function tintOf(id) { return id === 'me' ? '#ffe3ea' : (GROUP_TINT[C[id].g] || '#eeeeee'); }
+function bigAvatar(id) { return M3.ok ? `<div class="v3dwrap"><div class="v3d" data-v3d="${id}"></div><span class="mute small">ドラッグで回せます</span></div>` : avatar(id, 'xl'); }
+const avCache = new Map();
+function avatarSVG(id, cls) {
   if (id === 'me') return `<svg class="av ${cls || ''}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#ffe3ea"/>${creature(meLook())}</svg>`;
   const c = C[id]; if (!c) return '';
   let inner = avCache.get(id);
@@ -586,7 +626,7 @@ function nameRow(id, ts) {
 function postHTML(p, o) {
   o = o || {};
   const n = repliesOf(p.id).length, me = p.by === 'me';
-  const media = p.photo ? `<img class="photo" src="${esc(p.photo)}" alt="あなたが投稿した写真">` : p.img ? sceneSVG(p.img, p.by) : p.hadPhoto ? '<p class="mute small">(古い写真は容量の都合で消えました)</p>' : '';
+  const media = p.photo ? `<img class="photo" src="${esc(p.photo)}" alt="あなたが投稿した写真">` : p.img ? sceneHTML(p.img, p.by) : p.hadPhoto ? '<p class="mute small">(古い写真は容量の都合で消えました)</p>' : '';
   return `<article class="post${o.reply ? ' rep' : ''}${o.main ? ' main' : ''}">
     <button class="avbtn" data-a="${me ? 'tab' : 'profile'}" data-id="${me ? 'me' : p.by}" aria-label="${esc(nameOf(p.by))}のプロフィール">${avatar(p.by)}</button>
     <div class="body">
@@ -602,9 +642,9 @@ function postHTML(p, o) {
 }
 function composerHTML() {
   const prev = draft.photo ? `<div class="prev"><img class="photo" src="${esc(draft.photo)}" alt="添付する写真"><button class="x" data-a="clearimg" aria-label="写真を外す">×</button></div>`
-    : draft.img ? `<div class="prev">${sceneSVG(draft.img, 'me')}<button class="x" data-a="clearimg" aria-label="写真を外す">×</button></div>` : '';
+    : draft.img ? `<div class="prev">${sceneHTML(draft.img, 'me')}<button class="x" data-a="clearimg" aria-label="写真を外す">×</button></div>` : '';
   const cam = draft.cam ? `<div class="cam">
-      <div class="prev">${sceneSVG(normImg({ bg: draft.camBg, prop: draft.camProp, mood: draft.camMood, cap: draft.camCap }), 'me')}</div>
+      <div class="prev">${sceneHTML(normImg({ bg: draft.camBg, prop: draft.camProp, mood: draft.camMood, cap: draft.camCap }), 'me')}</div>
       <div class="camgrid">
         <label for="camBg">場所<select id="camBg">${Object.keys(BGS).map(k => `<option value="${k}"${k === draft.camBg ? ' selected' : ''}>${BGS[k]}</option>`).join('')}</select></label>
         <label for="camMood">表情<select id="camMood">${Object.keys(MOODS).map(k => `<option value="${k}"${k === draft.camMood ? ' selected' : ''}>${MOODS[k]}</option>`).join('')}</select></label>
@@ -671,7 +711,7 @@ function viewProfile(id) {
   const posts = S.posts.filter(p => p.by === id).sort((a, b) => b.ts - a.ts).slice(0, 20);
   return `${subbar(c.n)}
     <section class="prof">
-      ${avatar(id, 'xl')}
+      ${bigAvatar(id)}
       <div class="body">
         <h3>${esc(c.n)}</h3>
         <p class="mute">${esc(GROUPS[c.g])}${S.followers[id] ? ' · あなたをフォローしています' : ''}</p>
@@ -724,7 +764,7 @@ function viewMe() {
   const accs = [['', 'なし'], ['ribbon', 'リボン'], ['glasses', 'めがね'], ['cap', 'キャップ'], ['beret', 'ベレー帽'], ['flower', '花']];
   const mine = S.posts.filter(p => p.by === 'me').length;
   return `<div class="pagehead"><h2>じぶん</h2></div>
-    <section class="prof">${avatar('me', 'xl')}<div class="body">
+    <section class="prof">${bigAvatar('me')}<div class="body">
       <h3>${esc(S.me.name)}</h3><p class="mute">${lv.t}</p>
       <div class="stats"><span><b>${lv.n}</b>フォロワー</span><span><b>${Object.keys(S.iFollow).length}</b>フォロー中</span><span><b>${mine}</b>投稿</span><span><b>${(S.myLikes || 0).toLocaleString()}</b>もらったいいね</span></div>
     </div></section>
@@ -746,6 +786,8 @@ function render() {
   const ae = document.activeElement, fid = ae && m.contains(ae) && ae.id ? ae.id : '', ss = fid && 'selectionStart' in ae ? [ae.selectionStart, ae.selectionEnd] : null;
   const v = view;
   m.innerHTML = v.name === 'home' ? viewHome() : v.name === 'thread' ? viewThread(v.arg) : v.name === 'residents' ? viewResidents() : v.name === 'profile' ? viewProfile(v.arg) : v.name === 'dm' ? viewDM() : v.name === 'chat' ? viewChat(v.arg) : v.name === 'notif' ? viewNotif() : viewMe();
+  const vb = m.querySelector('[data-v3d]');
+  if (vb && M3.ok) { const vid = vb.dataset.v3d; M3.viewer(vb, vid === 'me' ? meLook() : C[vid].L, tintOf(vid)); }
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({ preventScroll: true }); if (ss) { try { el.setSelectionRange(ss[0], ss[1]); } catch (e) { } } } }
 }
 function scrollChat() { requestAnimationFrame(() => { window.scrollTo(0, document.documentElement.scrollHeight); }); }
@@ -838,7 +880,7 @@ document.addEventListener('input', e => {
   if (t.id === 'postText') draft.post = t.value;
   else if (t.id === 'replyText') draft.reply = t.value;
   else if (t.id === 'dmText') draft.dm = t.value;
-  else if (t.id === 'camCap') { draft.camCap = t.value; const pv = document.querySelector('.cam .prev'); if (pv) pv.innerHTML = sceneSVG(normImg({ bg: draft.camBg, prop: draft.camProp, mood: draft.camMood, cap: draft.camCap }), 'me'); }
+  else if (t.id === 'camCap') { draft.camCap = t.value; const pv = document.querySelector('.cam .prev'); if (pv) pv.innerHTML = sceneHTML(normImg({ bg: draft.camBg, prop: draft.camProp, mood: draft.camMood, cap: draft.camCap }), 'me'); }
   else if (t.id === 'meName') { S.me.name = clip(t.value, 16) || '新入りモフ'; save(); }
   else if (t.id === 'meBio') { S.me.bio = clip(t.value, 80); save(); }
   else if (t.id === 'resQ') {
