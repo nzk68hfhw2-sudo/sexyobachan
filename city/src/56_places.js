@@ -131,7 +131,7 @@ for (const g of GARAGES) spots.push({ x: g.at.x, z: g.at.z, r: 7, veh: true, whe
   at(S, -3.2, -1.2, 2.2, () => tr('ベッド（眠る・セーブ・着替え）', 'Bed (sleep, save, wardrobe)'), () => houseMenu(indoor.place));
   at(S, 3.4, -2.6, 1.8, () => tr('クローゼットを開ける', 'Open the wardrobe'), () => wardrobe(false));
   at(S, 0, S.d / 2 - 0.8, 1.5, () => tr('外に出る', 'Go outside'), goOut);
-  at(P, 0, -2.2, 2.4, () => tr('服を見る', 'Browse the clothes'), () => wardrobe(true));
+  at(P, 0, -2.2, 2.4, () => tr('店員に服を見せてもらう', 'Ask the clerk to show you clothes'), () => wardrobe(true));
   at(P, 0, P.d / 2 - 0.8, 1.5, () => tr('外に出る', 'Go outside'), goOut);
 }
 // ---------- stations: fast travel ----------

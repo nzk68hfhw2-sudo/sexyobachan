@@ -5,7 +5,7 @@
 // =====================================================================
 import './54_rides.js'; // load order: the previous file first
 import * as THREE from 'three';
-import { $, GUNS, chime, equip, gunName, miniMarks, player, scene, starGot, state, toast, weapon } from './main.js';
+import { $, GUNS, chime, equip, gunName, isTouch, miniMarks, player, scene, starGot, state, toast, weapon } from './main.js';
 import { world } from './10_destroy.js';
 import { drive, setToggleCar, toggleCar } from './11_cars.js';
 import { banner } from './13_chaos.js';
@@ -82,6 +82,7 @@ function findSpot() {
   document.head.appendChild(st);
   $('stars').insertAdjacentHTML('afterend', ' <span id="money"></span>');
   for (const id of ['story', 'talk', 'prompt']) { const e = document.createElement('div'); e.id = id; $('hud').appendChild(e); }
+  $('talk').style.pointerEvents = 'auto'; $('talk').addEventListener('pointerdown', (e) => { e.stopPropagation(); skipReq = true; }); // a tap (or click) on the line moves the conversation on
 }
 // one menu at a time; the game waits while it is open
 export const ui = { open: null };
@@ -130,14 +131,14 @@ export function startMission(id) {
 }
 export function abortMission(reason) {
   if (!book.run) return; const d = book.run.def; book.abort(); line = null;
-  banner(tr('ミッション失敗', 'MISSION FAILED'), `${L(d.title)}：${reason || tr('中止しました', 'Abandoned')}`);
+  banner(tr('ミッション失敗', 'MISSION FAILED'), L(d.title) + tr('：', ': ') + (reason || tr('中止しました', 'Abandoned')));
 }
 onWanted((e) => { if (e === 'busted' && book.run) abortMission(tr('逮捕されました', 'Busted')); });
 // the givers: one spot for every mission; which ones are live is decided when asked
 for (const d of MISSIONS) {
   spots.push({ x: d.giver.x, z: d.giver.z, r: 5, veh: true, mission: d,
     when: () => !book.run && (d.kind === 'story' ? book.nextStory() === d : book.available().includes(d)),
-    label: () => `${L(d.title)}（${tr('報酬', 'reward')} ${yen(book.isDone(d.id) ? d.reward * 0.3 : d.reward)}）`, act: () => startMission(d.id) });
+    label: () => { const pay = yen(book.isDone(d.id) ? d.reward * 0.3 : d.reward); return tr(`${L(d.title)}（報酬 ${pay}）`, `${L(d.title)} (reward ${pay})`); }, act: () => startMission(d.id) });
 }
 const giverMarks = MISSIONS.map(() => { const m = { x: 0, z: 0, c: '#fff', on: false, near: true }; miniMarks.push(m); return m; });
 const targetMarks = Array.from({ length: 8 }, () => { const m = { x: 0, z: 0, c: '#ffe14a', on: false }; miniMarks.push(m); return m; });
@@ -161,16 +162,16 @@ function hud(t) {
     story.style.display = 'block';
     story.innerHTML = '';
     const b = document.createElement('b'); b.textContent = L(run.def.title); story.appendChild(b);
-    if (o) {
+    if (o && run.def.steps[run.step].type !== 'say') { // (a line of dialogue is in the talk box already)
       story.appendChild(document.createTextNode(L(o.text) + (o.progress ? `　${o.progress[0]} / ${o.progress[1]}` : c ? `　${c[0]} / ${c[1]}` : '')));
       if (o.timeLeft !== undefined) { const i = document.createElement('i'); i.textContent = `　${tr('残り', 'left')} ${fmt(Math.max(0, o.timeLeft))}`; if (o.timeLeft < 20) i.className = 'late'; story.appendChild(i); }
     }
   } else story.style.display = 'none';
   talk.style.display = line ? 'block' : 'none';
-  if (line) { talk.textContent = line; const s = document.createElement('small'); s.textContent = tr('E / Enter：次へ', 'E / Enter: next'); talk.appendChild(s); }
+  if (line) { talk.textContent = line; const s = document.createElement('small'); s.textContent = isTouch ? tr('タップ：次へ', 'Tap: next') : tr('E / Enter：次へ', 'E / Enter: next'); talk.appendChild(s); }
   prompt.cur = line || ui.open ? null : findSpot();
   pr.style.display = prompt.cur ? 'block' : 'none';
-  if (prompt.cur) pr.textContent = `E：${prompt.cur.label()}`;
+  if (prompt.cur) pr.textContent = (isTouch ? '' : tr('E：', 'E: ')) + prompt.cur.label();
 }
 let hudT = 0, lastRun = null, lastGun = 0, lockSig = ''; // (the last three belong to the weapon locks further down)
 onFrame((dt) => {
@@ -209,7 +210,7 @@ function weaponLocks() {
     for (let q = 0; step && q < n && gunLocked(GUNS[k]); q++) k = (k + step + n) % n;
     if (gunLocked(GUNS[k])) k = 0;
     equip(k);
-    if (!step) { const d = MISSIONS.find((m) => m.id === chapterOf(want)); toast(tr(`${gunName(want)}：「${L(d.title)}」をクリアすると手に入ります`, `${gunName(want)}: finish "${L(d.title)}" to get it`)); }
+    if (!step) { const n = MISSIONS.findIndex((m) => m.id === chapterOf(want)) + 1; toast(tr(`${gunName(want)}：ストーリー第${n}話でもらえます`, `${gunName(want)}: a reward of story chapter ${n}`)); }
   }
   lastGun = weapon.i;
   const sig = GUNS.map((g) => (gunLocked(g) ? 0 : 1)).join('') + GUNS.length; if (sig === lockSig) return; lockSig = sig;
