@@ -1,6 +1,6 @@
 # GRAND CITY — 作業のはじめに
 
-1. `DIRECTIVE.md`（持ち主の指示書・全文）を読む。これが最上位の指示。
+1. `DIRECTIVE.md`（持ち主の指示書・全文）と `REFORM.md`（2026-12-15 の改修依頼・全文。新しいのでこちらが優先）を読む。
 2. `STATE.md` → `BACKLOG.md` の順に読み、STATE.md の「次にやること」を再開する。
 3. 判断したら `DECISIONS.md` に1行。人間にしかできないことは `HUMAN_TODO.md` に書いて先へ進む。
 4. 持ち主への報告は日本語で短く。未確認のことは未確認と書く。
@@ -30,7 +30,8 @@
 - 他のファイルの `let` には代入できない（import した名前は読み取り専用）。宣言したファイルにある `setX(v)` を使う（例：`setShake(0.6)`、`setCamYaw(camYaw + d)`）。
 - TypeScript 側から既存コードへは `src/98_bridge.js`（`window.GC`）だけを通す。型は `src/game/bridge.ts`。
 - ヘッドレス確認は `window.__gc`（`city/src/99_start.js`）経由で状態を操作する。ソフトウェア描画ではゲーム内時間が実時間の約 1/4 になる。
-- 文言は日本語の電波系・キャラ崩壊テイスト。すべてオリジナルで書く（既存作品の名前・キャラ・台詞を使わない）。
+- 文言は「短く、素直で、明るい」王道のアクションゲームの言葉（`REFORM.md`）。電波系・不条理・自虐・メタなネタは入れない。日本語と英語（`tr()` の対、`src/i18n/text.ts`）を必ず同時に直す。すべてオリジナルで書く（既存作品の名前・キャラ・台詞を使わない）。
+- ロゴ2枚（`logo.webp` `logo-banner.webp`）と音楽2曲（`title.mp3` `bgm.mp3`）は1バイトも変えない。画像・音声・3Dモデルのファイルを新しく足さない。
 
 ## Gravity 公開（`gravity.js`）
 - 持ち主は Gravity で公開している。Gravity 側の短いページが `<script src="https://（Netlify のサイト）/gravity.js">` を読むだけなので、**ファイル名 `gravity.js` は変えない**。`public/_headers` の `Access-Control-Allow-Origin: *` と `Cross-Origin-Resource-Policy: cross-origin` も残す。
