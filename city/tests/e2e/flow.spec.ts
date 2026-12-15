@@ -62,7 +62,7 @@ test('boot → title → play → move 30 s → star → save → restart → lo
     const [rx, rz] = g.snapToRoad(s.p.x, s.p.z), dx = s.p.x - rx, dz = s.p.z - rz, d = Math.hypot(dx, dz) || 1;
     // approach along the line from the road centre to the star, 4 m short of it
     const ax = d > 0.5 ? dx / d : 1, az = d > 0.5 ? dz / d : 0;
-    g.player.pos.set(s.p.x - ax * 4, 0.3, s.p.z - az * 4); g.player.vel.set(0, 0, 0); g.player.vy = 0; // vy too: a manhole on the street may have just launched the player upwards
+    g.player.pos.set(s.p.x - ax * 4, 0.3, s.p.z - az * 4); g.player.vel.set(0, 0, 0); g.player.vy = 0; // vy too: a jump pad may have just launched the player upwards
     g.setCam(Math.atan2(-ax, -az), 0.3); // camera looks along the approach direction; W walks that way
   });
   await page.keyboard.down('KeyW');

@@ -5,7 +5,7 @@ import { frames, newGame, toSelectScreen, watchErrors } from './helpers';
 // What is real: each mission is started with the E key at its marker, every line of dialogue is skipped with E,
 // and the game's own rules decide when each step and the mission are done and what is paid.
 // What is skipped: the travelling. Driving 30 routes at 2 frames a second would take hours, so test hooks put the
-// player (in the kind of vehicle the step asks for) on each target, and break things / set the wanted level directly.
+// player (in the kind of vehicle the step asks for) on each target, and break things / defeat robots / set the wanted level directly.
 // (The rules alone are also played through, without the game, in tests/unit/missions.test.ts.)
 
 test('every mission: start at its marker, play each step, get paid — then the progress survives a restart', async ({ page }) => {
@@ -37,6 +37,7 @@ test('every mission: start at its marker, play each step, get paid — then the 
         else if (s.type === 'goto' || s.type === 'collect' || s.type === 'checkpoints') { if (s.vehicle) g.forceVehicle(s.vehicle); else if (s.foot) g.forceVehicle(null); const t = st.targets[0]; g.moveTo(t.x, t.z); }
         else if (s.type === 'wanted') g.world.heat = s.level + 0.3;
         else if (s.type === 'height') { g.forceVehicle(null); g.player.pos.y = s.y + 4; g.player.vy = 0; }
+        else if (s.type === 'defeat' || s.type === 'boss') { if (!g.enemies.length) g.spawnEnemy('drone', g.player.pos.x + 8, g.player.pos.z); for (const e of [...g.enemies]) g.damageEnemy(e, 1e9); }
         else if (s.type === 'destroy') {
           const p = g.player.pos;
           if (s.what === 'buildings') { let hit = false; for (let r = 0; r < 400 && !hit; r += 40) for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, -r]]) { g.forRectsNear(p.x + a, p.z + b, (q: { dead: boolean }) => { if (!hit && !q.dead) { hit = true; g.damage(q, 1e9); } }); if (hit) break; } }
