@@ -17,6 +17,7 @@ const typing = (e: Event): boolean => { const t = e.target as HTMLElement | null
 
 function onKey(e: KeyboardEvent): void {
   if (!e.isTrusted) return; // our own translated events pass straight through
+  padState.active = false;
   if (typing(e)) return;
   if (capture) { e.stopImmediatePropagation(); e.preventDefault(); if (e.type === 'keydown' && !e.repeat) { const fn = capture; capture = null; fn('key', e.code); } return; }
   const c = bindings.canonical(e.code);
@@ -26,13 +27,15 @@ function onKey(e: KeyboardEvent): void {
 }
 window.addEventListener('keydown', onKey, true);
 window.addEventListener('keyup', onKey, true);
+window.addEventListener('pointerdown', (e) => { if (e.isTrusted) padState.active = false; }, true);
 
 // ---------------------------------------------------------------- gamepad
 // Buttons become key events with the canonical code of their action. The left stick moves, the right stick looks.
 // In menus: D-pad / left stick moves the highlight, A presses, B goes back.
 const held = new Set<number>();
 let navT = 0, lastT = performance.now();
-export const padState = { connected: false, id: '' };
+/** active: the gamepad was the last thing the player touched (the on-screen hints then name its buttons) */
+export const padState = { connected: false, id: '', active: false };
 function overlayRoot(): HTMLElement | null {
   // the topmost thing that takes over the screen, if any
   for (const id of ['pause', 'phone', 'placeUI', 'shopUI', 'gate', 'login', 'select']) {
@@ -60,6 +63,7 @@ function poll(): void {
   if (!padState.connected) { padState.connected = true; padState.id = gp.id; }
   const lx = deadzone(gp.axes[0] ?? 0), ly = deadzone(gp.axes[1] ?? 0), rx = deadzone(gp.axes[2] ?? 0), ry = deadzone(gp.axes[3] ?? 0);
   const down = (i: number): boolean => { const b = gp!.buttons[i]; return !!b && (b.pressed || b.value > 0.5); };
+  if (lx || ly || rx || ry || gp.buttons.some((b) => b.pressed)) padState.active = true;
   const root = overlayRoot(), edges: number[] = [];
   for (let i = 0; i < gp.buttons.length; i++) { const d = down(i); if (d && !held.has(i)) { held.add(i); edges.push(i); } else if (!d && held.has(i)) { held.delete(i); if (!root) { const c = bindings.padCanonical(i); if (c) send('keyup', c); } } }
   if (capture) { if (edges.length) { const fn = capture; capture = null; fn('pad', edges[0]); } return; }

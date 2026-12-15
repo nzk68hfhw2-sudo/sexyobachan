@@ -7,6 +7,7 @@ import { settings, QUALITIES } from '../settings/settings';
 import { lang, onLang, t } from '../i18n/i18n';
 import { ACTIONS, keyName, padName } from '../input/bindings';
 import { bindings, captureNext, padState, saveBindings } from '../input/dom';
+import { tutorial } from './tutorial';
 
 const slotName = (s: Slot): string => t(`slot.${s}`);
 const pct = (v: number): number => Math.round(v * 100);
@@ -23,6 +24,7 @@ export class PauseMenu {
   private title = el('h2', '', t('pause.title'));
   private labels: (() => void)[] = [];
   private mode: 'save' | 'load' = 'save';
+  private tutSkip: HTMLButtonElement | null = null;
   open = false;
 
   constructor(private session: Session) {
@@ -36,6 +38,7 @@ export class PauseMenu {
       btn('pLoad', () => t('pause.load'), () => this.showSlots('load')),
       btn('pSettings', () => t('pause.settings'), () => this.showSettings()),
       btn('pTitle', () => t('pause.totitle'), () => { this.session.save('auto'); location.reload(); }),
+      this.tutSkip = btn('pTut', () => t('pause.tutSkip'), () => { tutorial.skip(); this.close(); }), // only while the tutorial is on (a gamepad has no other way to skip it)
     );
     if (document.body.classList.contains('touch')) { // phones: the voice toggle lives here, its HUD button gave its place to メニュー
       const v = document.getElementById('btnVoice');
@@ -59,7 +62,7 @@ export class PauseMenu {
   toggle(): void { if (this.open) this.close(); else this.show(); }
   show(): void {
     const g = getBridge(); if (g.state !== 'play' || this.open) return;
-    this.open = true; g.paused = true; this.showMain(''); this.root.classList.remove('hide');
+    this.open = true; g.paused = true; this.tutSkip?.classList.toggle('hide', !tutorial.active); this.showMain(''); this.root.classList.remove('hide');
   }
   close(): void { if (!this.open) return; captureNext(null); this.open = false; getBridge().paused = false; this.root.classList.add('hide'); }
 

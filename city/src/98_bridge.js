@@ -18,6 +18,7 @@ import { heli } from './18_heli.js';
 import { holdSpawns } from './19_events.js';
 import { tank } from './29_tank.js';
 import { setProgress, snapshotProgress } from './game/state.ts';
+import { tutorial } from './ui/tutorial.ts';
 export const bridge = {
   api: 1,
   paused: false, // while true the main loop renders but nothing advances
@@ -29,7 +30,9 @@ export const bridge = {
   weather() { return weatherInfo(); },
   wanted() { return wantedInfo(); }, // { level, phase: 'none' | 'chase' | 'search', seen, searchLeft … }
   setWeather(kind, snap) { setWeather(kind, snap); }, // 'clear' | 'rain' | 'fog'
-  holdEvents(sec) { setEventT(sec); holdSpawns(sec); weather.t = sec; }, // seconds until the next random city event or roaming robot (the benchmark keeps them away)
+  // seconds until the next random city event or roaming robot. The benchmark and the automated tests keep them away with this, and they
+  // want no tutorial either: it steps aside for this session (window.__gc.tutorial.off() does only that)
+  holdEvents(sec) { setEventT(sec); holdSpawns(sec); weather.t = sec; tutorial.off(); },
   enemies() { return enemyInfo(); }, // how many robots are about, the boss if any, the player's health
   event() { return eventInfo(); }, // the random event that is running, or null
   get state() { return state; },

@@ -25,7 +25,8 @@ import { updateShop } from './43_shop.js';
 import { updateSigns } from './44_neon.js';
 import { updatePatrol } from './46_patrol.js';
 import { updateRoof } from './47_roof.js';
-import { book } from './55_story.js';
+import { ride } from './54_rides.js';
+import { book, prompt } from './55_story.js';
 import { tr, trL } from './i18n/i18n.ts';
 const RANKS = [[0, ['ルーキー', 'Rookie']], [300, ['かけだし', 'Beginner']], [1000, ['一人前', 'Regular']], [2500, ['腕きき', 'Skilled']], [5000, ['ベテラン', 'Veteran']], [10000, ['エース', 'Ace']], [20000, ['エキスパート', 'Expert']], [40000, ['マスター', 'Master']], [80000, ['チャンピオン', 'Champion']], [150000, ['ヒーロー', 'Hero']], [300000, ['スーパーヒーロー', 'Super hero']], [600000, ['レジェンド', 'Legend']]];
 let rankIdx = 0, best = 0;
@@ -81,12 +82,15 @@ export function updateChaos(dt, t) {
   hud2T -= dt;
   if (hud2T <= 0) {
     hud2T = 0.2;
-    $('chaos').textContent = tr('スコア ', 'Score ') + Math.floor(world.chaos).toLocaleString();
-    $('rank').textContent = trL(RANKS[rankIdx][1]);
-    $('hudStat').textContent = tr(`こわしたビル ${world.destroyed}`, `Buildings down: ${world.destroyed}`);
+    const n = (v) => Math.floor(v).toLocaleString();
+    $('chaos').textContent = tr('スコア ', 'Score ') + n(world.chaos);
+    $('hudLv').textContent = 'Lv.' + life.lv;
+    // the rest is on the achievements panel (rank, best score, buildings destroyed; 24_time.js adds the time of day)
+    $('rank').textContent = tr('ランク：', 'Rank: ') + trL(RANKS[rankIdx][1]);
     if (world.chaos > best) { best = world.chaos; try { localStorage.setItem('gc_best', String(Math.floor(best))); } catch (e) { /* ignore */ } }
-    $('hudBest').textContent = tr('ベスト ', 'Best ') + Math.floor(best).toLocaleString() + ' ・ Lv.' + life.lv;
-    $('tCar').textContent = drive.car || heli.ride || tank.ride ? tr('降りる', 'EXIT') : tr('乗る', 'ENTER');
+    $('hudBest').textContent = tr('ベスト ', 'Best ') + n(best);
+    $('hudStat').textContent = tr(`こわしたビル ${world.destroyed}`, `Buildings destroyed: ${world.destroyed}`);
+    $('tCar').textContent = prompt.cur ? tr('決定', 'OK') : drive.car || heli.ride || tank.ride || ride.v ? tr('降りる', 'EXIT') : tr('乗る', 'ENTER'); // (the gold line above the buttons says what OK does)
     updateTouchUi(); updateKiaiHud();
   }
 }

@@ -23,6 +23,7 @@ import { Shop } from './game/progress.ts';
 import { game, onProgress } from './game/state.ts';
 import { route } from './nav/route.ts';
 import { lang, onLang, tr } from './i18n/i18n.ts';
+import { initHelp } from './ui/help.ts';
 import './ui/labels.ts';
 
 const L = (p) => p[lang() === 'en' ? 1 : 0];
@@ -182,12 +183,11 @@ mapHooks.click = (x, z) => {
   if (dest.on && Math.hypot(dest.x - x, dest.z - z) < 40) { clearDest(); path = []; return; }
   setDest(Math.max(-HALF + 3, Math.min(HALF - 3, x)), Math.max(-HALF + 3, Math.min(HALF - 3, z))); repath();
 };
-const HELP_JA = $('help').innerHTML;
 function labels() {
   $('btnMap').textContent = isTouch ? tr('マップ', 'Map') : tr('マップ (M)', 'Map (M)');
   $('mapHelp').textContent = tr('押した場所が目的地になります（★ = まだ取っていないスター）', 'Click anywhere to set a destination (★ = a star not yet collected)');
-  $('help').innerHTML = lang() === 'en' ? 'WASD / arrows: move　Shift: sprint　Space: jump (push into a wall to climb it, hold in the air to hover)<br>Left click / F: fire　1–0, R / T: weapons　Right drag: camera　Wheel: zoom<br>E: get in, get out, talk, enter　V: handbrake<br>M: map (destination, fast travel)　N: phone (missions)　B: achievements　U: upgrades<br>The golden column of light is the story; coloured ones start races, deliveries, collections and time attacks' : HELP_JA;
 }
+initHelp($('btnRow'), $('help'), () => state === 'play'); // the controls list: the ? button or H
 labels(); onLang(labels);
 onProgress(() => { worn = null; parkMyCar(SAFEHOUSES[0].at); if (indoor.room) goOut(); setTod(game.prog.tod, true); if (weather.cur !== game.prog.weather) setWeather(game.prog.weather, true); pathT = 0; closeMenu(); });
 

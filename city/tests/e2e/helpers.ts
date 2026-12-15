@@ -18,6 +18,7 @@ export async function toSelectScreen(page: Page): Promise<void> {
 /** A new game, in play, with the city's random events and weather changes held off. */
 export async function newGame(page: Page): Promise<void> {
   await toSelectScreen(page);
+  await page.evaluate(() => { localStorage.setItem('gc_tutorial', '1'); }); // the first-game tutorial has its own test (tutorial.spec.ts)
   await page.locator('#startBtn').click();
   await expect.poll(() => page.evaluate(() => window.__gc.state)).toBe('play');
   await page.evaluate(() => { window.GC!.holdEvents(1e6); });
