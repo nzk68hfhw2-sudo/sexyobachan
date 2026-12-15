@@ -37,7 +37,7 @@ test('every mission: start at its marker, play each step, get paid — then the 
         else if (s.type === 'goto' || s.type === 'collect' || s.type === 'checkpoints') { if (s.vehicle) g.forceVehicle(s.vehicle); else if (s.foot) g.forceVehicle(null); const t = st.targets[0]; g.moveTo(t.x, t.z); }
         else if (s.type === 'wanted') g.world.heat = s.level + 0.3;
         else if (s.type === 'height') { g.forceVehicle(null); g.player.pos.y = s.y + 4; g.player.vy = 0; }
-        else if (s.type === 'defeat' || s.type === 'boss') { if (!g.enemies.length) g.spawnEnemy('drone', g.player.pos.x + 8, g.player.pos.z); for (const e of [...g.enemies]) g.damageEnemy(e, 1e9); }
+        else if (s.type === 'defeat' || s.type === 'boss') { if (!g.enemies.length) g.spawnEnemy('drone', g.player.pos.x + 8, g.player.pos.z); const m0 = g.game.prog.money; for (const e of [...g.enemies]) g.damageEnemy(e, 1e9); const w = window as unknown as { __robotPay?: number }; w.__robotPay = (w.__robotPay || 0) + g.game.prog.money - m0; /* robots and bosses pay when they fall: counted apart from the rewards */ }
         else if (s.type === 'destroy') {
           const p = g.player.pos;
           if (s.what === 'buildings') { let hit = false; for (let r = 0; r < 400 && !hit; r += 40) for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, -r]]) { g.forRectsNear(p.x + a, p.z + b, (q: { dead: boolean }) => { if (!hit && !q.dead) { hit = true; g.damage(q, 1e9); } }); if (hit) break; } }
@@ -57,9 +57,10 @@ test('every mission: start at its marker, play each step, get paid — then the 
   }
   expect(played).toBe(ids.length);
 
-  const end = await page.evaluate(() => ({ st: window.GC!.story(), stars: Number((document.getElementById('stars')!.textContent || '').replace(/\D/g, '')) }));
+  const end = await page.evaluate(() => ({ robots: (window as unknown as { __robotPay?: number }).__robotPay || 0, st: window.GC!.story(), stars: Number((document.getElementById('stars')!.textContent || '').replace(/\D/g, '')) }));
   expect(end.st.done).toBe(ids.length); expect(end.st.total).toBe(ids.length); expect(end.st.next).toBeNull();
-  expect(end.st.money - end.stars * 200).toBe(money0 + ids.reduce((a, m) => a + m.reward, 0)); // every reward, once, in full (a star picked up on the way is worth 200)
+  expect(end.robots).toBeGreaterThan(0); // chapters 4, 8 and 10 have robots to defeat
+  expect(end.st.money - end.stars * 200 - end.robots).toBe(money0 + ids.reduce((a, m) => a + m.reward, 0)); // every reward, once, in full (a star picked up on the way is worth 200)
 
   // a finished mission autosaves; the progress is there after a restart
   await page.evaluate(() => window.__gc.forceVehicle(null));

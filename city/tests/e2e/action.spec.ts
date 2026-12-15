@@ -31,7 +31,7 @@ test('robots: a walker is shot dead with the F key and gives score; rockets kill
 
   // a drone, and the rocket launcher: the explosion is what kills
   await reset(page);
-  await page.evaluate(() => { const g = window.__gc; g.equip(7); g.spawnEnemy('drone', 40, 28, { aggro: false }); });
+  await page.evaluate(() => { const g = window.__gc; g.equip(7); g.spawnEnemy('drone', 40, 28, { aggro: false }).stun = 1e4; /* it hovers where it is: a slow rocket aimed at where a circling drone is now would mostly miss */ });
   // (one rocket per press: aim, then press)
   await expect.poll(async () => { await aim(page); await frames(page, 1); await page.keyboard.press('KeyF'); await frames(page, 4); return page.evaluate(() => window.__gc.world.enemyKill); }, { timeout: 120_000, intervals: [150] }).toBe(before.kills + 2);
 
