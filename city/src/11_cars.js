@@ -68,7 +68,7 @@ function respawnCar(c) {
 }
 export function updateCars(dt) {
   const px = player.pos.x, pz = player.pos.z;
-  const dark = Math.max(0, Math.min(1, (tod.emi - 0.9) / 0.6)), pools = dark > 0.03 && gfx.level !== 'low'; // 0 by day … 1 at night
+  const dark = Math.max(0, Math.min(1, (tod.emi - 1.25) / 0.4)), pools = dark > 0.03 && gfx.level !== 'low'; // 0 by day and in the evening … 1 at night
   carLights.material.color.setScalar(1 + dark * 1.6); carPools.count = pools ? cars.length : 0; carPools.material.opacity = dark * 0.55;
   for (let i = 0; i < cars.length; i++) {
     const c = cars[i];

@@ -474,6 +474,7 @@ for (const ch of chunks) for (const t of FTYPES) {
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), new THREE.MeshStandardMaterial({ color: 0x2d4f78, roughness: 0.15, metalness: 0.5 }));
   sea.rotation.x = -Math.PI / 2; sea.position.y = -1.6; scene.add(sea);
   scene.userData.sea = sea; // ripples are added by 51_sky.js
+  sea.renderOrder = 1; // after everything solid: the sheet lies under the whole city, and drawn last its hidden part costs nothing
   // road dashes
   const dc = document.createElement('canvas'); dc.width = 64; dc.height = 4;
   const dg = dc.getContext('2d'); dg.fillStyle = '#fff'; dg.fillRect(0, 0, 36, 4);

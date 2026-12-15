@@ -55,7 +55,7 @@ const HEAD = '(function(){"use strict";', TAIL = '})();';
 /** `n` = how many slices; the generator is the whole program */
 const DRIVER = (n: number): [string, string] => [
   '(function(g,n){"use strict";var i=0,C=typeof MessageChannel!=="undefined"?new MessageChannel:null;'
-  + 'function pump(){var t=Date.now(),r;do{r=g.next();i++;}while(!r.done&&Date.now()-t<28);'
+  + 'function pump(){var t=Date.now(),r;do{r=g.next();i++;}while(!r.done&&Date.now()-t<45);'
   + 'if(r.done){if(C)C.port1.onmessage=null;return;}var f=window.__gcStep;if(f)f(i,n);if(C)C.port2.postMessage(0);else setTimeout(pump,0);}'
   + 'if(C)C.port1.onmessage=pump;pump();})((function*(){"use strict";',
   `})(),${n});`,
