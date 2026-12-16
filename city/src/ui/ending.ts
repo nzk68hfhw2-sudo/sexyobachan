@@ -16,9 +16,9 @@ export function showEnding(): void {
   if (!document.getElementById('endingCss')) {
     const st = document.createElement('style'); st.id = 'endingCss';
     st.textContent = `#ending{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(27,33,80,.9),rgba(122,90,154,.9) 55%,rgba(240,160,126,.92));color:#fff;text-align:center;padding:20px;animation:endIn .8s ease-out}
-#ending .box{max-width:min(620px,94vw)}#ending h2{margin:0 0 18px;font-size:clamp(28px,6vw,48px);font-weight:900;letter-spacing:.04em;color:#ffe14a;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+#ending .box{max-width:min(620px,94vw)}#ending h2{margin:0 0 18px;font-family:var(--fd);font-size:clamp(28px,6vw,48px);font-weight:900;letter-spacing:.04em;color:#ffe14a;text-shadow:0 3px 0 rgba(0,0,0,.35)}
 #ending p{margin:10px 0;font-size:clamp(15px,2.4vw,19px);font-weight:700;line-height:1.7}#ending p.th{margin-top:22px;color:#ffe14a;font-size:clamp(17px,2.8vw,22px)}
-#ending button{margin-top:22px;padding:14px 30px;border:0;border-radius:14px;background:linear-gradient(180deg,#ffd75e,#ffab3d);color:#2a1a08;font:inherit;font-size:18px;font-weight:900;min-height:50px;cursor:pointer}
+#ending button{margin-top:22px;padding:14px 30px;border:0;border-radius:14px;background:linear-gradient(180deg,#ffd75e,#ffab3d);color:#2a1a08;font:inherit;font-family:var(--fd);font-size:18px;font-weight:900;min-height:50px;cursor:pointer}
 @keyframes endIn{from{opacity:0}to{opacity:1}}`;
     document.head.appendChild(st);
   }

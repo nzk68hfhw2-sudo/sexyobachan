@@ -13,7 +13,7 @@
    COLOUR and TYPE: deep night indigo, sunset coral, gold accent; bold rounded sans
    LAYOUT: full-bleed canvas, glass panels pinned to corners */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#120d1f;color:#fff;font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#120d1f;color:#fff;font-family:var(--fb);touch-action:none;user-select:none;-webkit-user-select:none}
 #app canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 .hide{display:none!important}
 /* iPhones enlarge the page when a text box with letters under 16px is tapped, and never shrink it back */
@@ -58,7 +58,7 @@ button{font:inherit;cursor:pointer}
 @media (max-width:640px){#login{left:16px;right:16px;top:auto;bottom:max(16px,env(safe-area-inset-bottom));transform:none;width:auto;padding:20px}#login h2{font-size:34px}#login p.lead{margin-bottom:8px}}
 /* hud — one look everywhere: dark panels (radius 14px), pills (radius 999px), gold = what to do next, cyan = information,
    red = danger, green = health and money. Text sizes: 11.5px small, 13px body, 15px headings. */
-:root{--pn:rgba(18,13,31,.76);--ln:rgba(255,255,255,.22);--gold:#ffcf4a;--ink:#2a1a08;--cy:#9ff8ff;--red:#ff5a5a;--grn:#5fe08a}
+:root{--fb:"GC Body","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;--fd:"GC Display","GC Body","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;--fn:"GC Num","GC Body","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;--pn:rgba(18,13,31,.76);--ln:rgba(255,255,255,.22);--gold:#ffcf4a;--ink:#2a1a08;--cy:#9ff8ff;--red:#ff5a5a;--grn:#5fe08a}
 #hud{position:fixed;inset:0;z-index:30;pointer-events:none;font-size:13px}
 #hud .tl{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));padding:9px 13px;line-height:1.5;border-radius:14px;background:var(--pn);min-width:176px}
 #hudArea{display:block;font-size:15px}
@@ -205,6 +205,9 @@ button{font:inherit;cursor:pointer}
 #pause .pill:focus-visible,#gate:focus-visible,.pill:focus-visible{outline:2px solid #ffe14a;outline-offset:2px}
 #pause .pnote{min-height:1.4em;margin:12px 0 0;font-size:13px;color:#ffe14a}
 #continueBtn{display:block;margin:12px auto 0;padding:10px 26px;border:1px solid rgba(255,255,255,.4);border-radius:999px;background:rgba(18,13,31,.6);color:#fff;font-size:14px;font-weight:700;min-height:44px}
+/* fonts: --fd = titles, banners and main buttons; --fn = numbers and gauges; everything else is --fb */
+#gate .tap,#loginBtn,#select h3,#startBtn,.card b,#eventBanner b,#toast,#pause h2,#phone h2,#placeUI h2,#achPanel .t,#shopPanel .t,#wanted,#hudArea,#tbtns button,#wheel .mid,#continueBtn{font-family:var(--fd)}#tbtns #tCar{font-family:var(--fb)}
+#chaos,#hudLv,#stars,#money,#hudNow,#hpBar,#bossBar,#evBar,#taxiBar,#story i,#weapons button i,#loadTxt,#tutMark{font-family:var(--fn)}
 </style>
 </head>
 <body>
@@ -221,6 +224,17 @@ button{font:inherit;cursor:pointer}
   function fix(){var v=window.visualViewport;if(v&&v.scale>1.01){m.content=c+',minimum-scale=1';setTimeout(function(){m.content=c;window.scrollTo(0,0);},60);}}
   if(window.visualViewport){visualViewport.addEventListener('resize',fix);visualViewport.addEventListener('scroll',fix);}
   window.addEventListener('orientationchange',function(){setTimeout(fix,300);});setInterval(fix,1500);
+})();
+</script>
+<script>
+// Fonts (public/FONTS-LICENSE.txt). They are loaded by script, not by CSS, so that the one-file build and gravity.js can
+// point them at the right place. Until they arrive, and if they never do, the device's own font shows.
+(function(){
+  if(!window.FontFace||!document.fonts)return;
+  var B=window.__gcBase||'';
+  [['GC Display','assets/font-display.woff2'],['GC Body','assets/font-body.woff2'],['GC Num','assets/font-num.woff2']].forEach(function(f){
+    try{new FontFace(f[0],'url('+B+f[1]+') format("woff2")',{weight:'100 900'}).load().then(function(x){document.fonts.add(x);},function(){});}catch(e){}
+  });
 })();
 </script>
 <div id="app"></div>

@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const DIST = join(root, 'dist');
 const out = resolve(process.argv[2] || join(root, 'release', 'GRAND_CITY.html'));
-const MIME = { mp3: 'audio/mpeg', ogg: 'audio/ogg', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' };
+const MIME = { mp3: 'audio/mpeg', ogg: 'audio/ogg', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', woff2: 'font/woff2' };
 
 export function buildSingle(distDir = DIST) {
   let html = readFileSync(join(distDir, 'index.html'), 'utf8');

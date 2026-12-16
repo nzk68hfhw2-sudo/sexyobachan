@@ -39,7 +39,7 @@ export const heli = { x: PAD.x, y: CURB, z: PAD.z, vx: 0, vy: 0, vz: 0, sp: 0, y
   const pad = new THREE.Mesh(new THREE.CircleGeometry(5.5, 32).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -3 }));
   pad.position.set(PAD.x, CURB + 0.05, PAD.z); pad.receiveShadow = true; scene.add(pad);
   miniMarks.push(heli.mark);
-  mapHooks.big.push((g, m) => { g.fillStyle = '#9ff8ff'; g.strokeStyle = '#000'; g.lineWidth = 3; g.font = 'bold 24px sans-serif'; g.textAlign = 'center'; g.strokeText('H', m(heli.x), m(heli.z) + 8); g.fillText('H', m(heli.x), m(heli.z) + 8); });
+  mapHooks.big.push((g, m) => { g.fillStyle = '#9ff8ff'; g.strokeStyle = '#000'; g.lineWidth = 3; g.font = 'bold 24px "GC Num",sans-serif'; g.textAlign = 'center'; g.strokeText('H', m(heli.x), m(heli.z) + 8); g.fillText('H', m(heli.x), m(heli.z) + 8); });
 }
 // ---------- rotor sound: filtered noise chopped by the blades, over a low engine tone ----------
 let snd = null;

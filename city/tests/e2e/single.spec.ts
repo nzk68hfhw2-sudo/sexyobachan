@@ -23,6 +23,7 @@ test('GRAND_CITY.html: one file, opened from disk, no network — boots, plays, 
   await page.locator('#loginBtn').click();
   await page.locator('#startBtn').click();
   await expect.poll(() => page.evaluate(() => window.__gc.state)).toBe('play');
+  await expect.poll(() => page.evaluate(() => [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, '')).sort().join()), { message: 'the three fonts came out of the file' }).toBe('GC Body,GC Display,GC Num');
   const t0 = await page.evaluate(() => window.GC!.simSec);
   await page.keyboard.down('KeyS');
   await expect.poll(() => page.evaluate(() => window.GC!.simSec), { timeout: 120_000 }).toBeGreaterThan(t0 + 1);

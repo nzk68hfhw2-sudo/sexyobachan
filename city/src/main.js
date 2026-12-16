@@ -1021,7 +1021,7 @@ function drawBig() {
   for (const s of stars) if (!s.got) { bg.beginPath(); bg.arc(m(s.p.x), m(s.p.z), 7, 0, 7); bg.fill(); }
   bg.fillStyle = '#fff'; bg.strokeStyle = '#e33'; bg.lineWidth = 4;
   bg.beginPath(); bg.arc(m(player.pos.x), m(player.pos.z), 11, 0, 7); bg.fill(); bg.stroke();
-  bg.font = 'bold 26px sans-serif'; bg.fillStyle = '#fff'; bg.textAlign = 'center';
+  bg.font = 'bold 26px "GC Body",sans-serif'; bg.fillStyle = '#fff'; bg.textAlign = 'center';
   bg.fillText('YOU', m(player.pos.x), m(player.pos.z) - 18);
   for (const f of mapHooks.big) f(bg, m);
   bg.setTransform(1, 0, 0, 1, 0, 0);

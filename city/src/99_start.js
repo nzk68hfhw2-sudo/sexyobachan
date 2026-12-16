@@ -49,7 +49,7 @@ let tutAsked = false, tutBot = null, tutWait = 0;
 // a marker on the screen that follows the thing the tutorial talks about: a ring on it while it is in view (drawn over the
 // tutorial card, which can sit right in front of it on a phone held upright), an arrow at the edge of the screen while it is not
 const tutMark = document.createElement('div'); tutMark.id = 'tutMark';
-tutMark.style.cssText = 'position:fixed;left:0;top:0;z-index:60;pointer-events:none;display:none;font:800 13px/1.2 system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000,0 0 6px #000;text-align:center;white-space:nowrap';
+tutMark.style.cssText = 'position:fixed;left:0;top:0;z-index:60;pointer-events:none;display:none;font-weight:800;font-size:13px;line-height:1.2;color:#fff;text-shadow:0 1px 3px #000,0 0 6px #000;text-align:center;white-space:nowrap';
 tutMark.innerHTML = '<i style="display:block;margin:0 auto 3px;font-style:normal"></i><span></span>';
 document.body.appendChild(tutMark);
 const _tm = new THREE.Vector3();

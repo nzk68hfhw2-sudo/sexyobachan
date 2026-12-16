@@ -21,6 +21,7 @@ test('gravity.js: runs from a single <script src> on a page that allows no fetch
   await expect(page.locator('#loadTxt')).toHaveText('準備OK！');
   await expect.poll(() => page.evaluate(() => { const i = document.getElementById('logoBig') as HTMLImageElement; return i.complete && i.naturalWidth; }), { message: 'the logo comes from the game\'s own site' }).toBe(1200);
   await page.locator('#gate').click();
+  await expect.poll(() => page.evaluate(() => [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, '')).sort().join()), { message: 'the three fonts come from the site of the game' }).toBe('GC Body,GC Display,GC Num');
   await expect(page.locator('#loginBtn')).toBeEnabled({ timeout: 120_000 });
   await page.locator('#loginBtn').click();
   await page.locator('#startBtn').click();

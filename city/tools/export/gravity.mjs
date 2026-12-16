@@ -8,7 +8,7 @@
 //   3. every file in dist/assets/ that the game reads with fetch() is carried inside the script, and fetch() is
 //      wrapped to answer from it (and to answer blob: addresses, which the model loader uses for textures);
 //   4. game.js follows, with each "assets/…" address made absolute.
-// Pictures and the <audio> music are still loaded from the Netlify site (keep its _headers file).
+// Pictures, the <audio> music and the fonts are still loaded from the Netlify site (keep its _headers file).
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -46,7 +46,7 @@ for (const f of readdirSync(join(DIST, 'assets'))) {
   const p = join(DIST, 'assets', f);
   if (!statSync(p).isFile()) throw new Error(`dist/assets/${f} is a folder: gravity.mjs carries flat files only`);
   if (FETCHED_BINARY.includes(f)) carried[f] = { b: readFileSync(p).toString('base64') };
-  else if (!/\.(webp|png|jpe?g|gif|svg|mp3|ogg|m4a)$/i.test(f)) carried[f] = { t: readFileSync(p, 'utf8') };
+  else if (!/\.(webp|png|jpe?g|gif|svg|mp3|ogg|m4a|woff2)$/i.test(f)) carried[f] = { t: readFileSync(p, 'utf8') };
 }
 
 // ---- game.js: "assets/x" → (__gcBase+"assets/x") ----
