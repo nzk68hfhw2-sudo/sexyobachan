@@ -31,6 +31,7 @@ test('first game: the tutorial is played through with the keyboard, and never co
   // the practice robot stands ahead and does not fight back
   await expect.poll(() => page.evaluate(() => window.__gc.enemies.length), { timeout: 60_000 }).toBe(1);
   const hp0 = await page.evaluate(() => window.__gc.hp.v);
+  await expect(page.locator('#tutMark')).toBeVisible(); await expect(page.locator('#tutMark')).toContainText('ロボ'); // a marker on the screen shows where it is
   await expect.poll(async () => {
     await page.evaluate(() => { const g = window.__gc, e = g.enemies[0]; if (e) g.setCam(Math.atan2(g.player.pos.x - e.x, g.player.pos.z - e.z), 0.3); }); // look at it
     await page.keyboard.press('KeyF', { delay: 60 });
