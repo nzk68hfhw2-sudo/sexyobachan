@@ -66,3 +66,38 @@ test('phone: the weapon wheel opens from one button, and the controls keep clear
   expect(await page.evaluate(() => window.__gc.weapon.i)).toBe(0);
   expect(errors).toEqual([]);
 });
+
+// Driving with the phone's stick: push it where you want to go and the car turns that way and drives; straight back reverses.
+test('phone: the stick drives a car by direction — forward, a turn, and reverse', async ({ page, context }) => {
+  test.setTimeout(6 * 60_000);
+  const errors = watchErrors(page);
+  await newGame(page);
+  await page.evaluate(() => { const g = window.__gc; g.moveTo(40, 40); g.forceVehicle('car'); });
+  const cdp = await context.newCDPSession(page);
+  const c = await page.evaluate(() => { const q = document.getElementById('joy')!.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; });
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', dx = 0, dy = 0) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: c.x + dx, y: c.y + dy, id: 1 }] });
+  const car = () => page.evaluate(() => { const g = window.__gc, o = g.cars.find((q: { mode: number }) => q.mode === 1); return { x: o.x as number, z: o.z as number, yaw: o.yaw as number, cam: g.camYaw as number }; });
+  const sim = (s: number) => page.evaluate(async (sec) => { const t0 = window.GC!.simSec; while (window.GC!.simSec < t0 + sec) await new Promise((r) => setTimeout(r, 100)); }, s);
+  const turn = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+
+  // stick up: the car comes round to where the view points (yaw = view + half a turn) and goes
+  const p0 = await car();
+  await touch('touchStart'); await touch('touchMove', 0, -50); await sim(3);
+  const p1 = await car();
+  expect(Math.hypot(p1.x - p0.x, p1.z - p0.z), 'it drove off').toBeGreaterThan(10);
+  expect(turn(p1.yaw, p1.cam + Math.PI), 'it points where the view points').toBeLessThan(0.5);
+  // stick left: it turns
+  await touch('touchMove', -50, 0); await sim(1.2);
+  const p2 = await car();
+  expect(turn(p2.yaw, p1.yaw), 'it turned').toBeGreaterThan(0.4);
+  // let go, roll to a stop, then straight back: it backs up, still facing the same way
+  await touch('touchEnd'); await sim(6);
+  const p3 = await car();
+  await touch('touchStart'); await touch('touchMove', 0, 50); await sim(3);
+  const p4 = await car();
+  await touch('touchEnd');
+  const fx = Math.sin(p3.yaw), fz = Math.cos(p3.yaw);
+  expect((p4.x - p3.x) * fx + (p4.z - p3.z) * fz, 'it went backwards').toBeLessThan(-3);
+  expect(turn(p4.yaw, p3.yaw), 'reversing did not spin it round').toBeLessThan(0.6);
+  expect(errors).toEqual([]);
+});

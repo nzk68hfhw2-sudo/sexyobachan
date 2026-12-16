@@ -5,7 +5,7 @@
 import './10_destroy.js'; // load order: the previous file first
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { $, HALF, N, SIZE, V3, camYaw, clock, col, jumpReq, look, pick, player, pushOut, rand, roadCenter, rr, scene, setCamYaw, setJumpReq, spark, toast, whoosh } from './main.js';
+import { $, HALF, N, SIZE, V3, camYaw, clock, col, joyOn, jumpReq, look, pick, player, pushOut, rand, roadCenter, rr, scene, setCamYaw, setJumpReq, spark, toast, whoosh } from './main.js';
 import { damage, rectAt, rr2, rumble, setShake, shake, world } from './10_destroy.js';
 import { flingNpc, npcs } from './12_npc.js';
 import { addChaos } from './13_chaos.js';
@@ -144,8 +144,21 @@ export let toggleCar = function () {
   $('tCar').classList.toggle('on', !!drive.car);
 };
 export function setToggleCar(v) { return (toggleCar = v); } // toggleCar is assigned from other files
+/** The phone's stick steers by direction: push it where you want to go (as seen on the screen) and the vehicle turns that way and
+ * drives; pull it straight back at low speed and it reverses. Returns the wheel and pedal the driving code expects.
+ * `st.rev` remembers that the vehicle is backing up, so it does not flip between forward and reverse at the limit. */
+export function stickDrive(st, yaw, v, ix, iz) {
+  const mag = Math.min(1, Math.hypot(ix, iz)); if (mag < 0.15) { st.rev = false; return [0, 0]; }
+  const wx = -Math.sin(camYaw) * iz + Math.cos(camYaw) * ix, wz = -Math.cos(camYaw) * iz - Math.sin(camYaw) * ix;
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), diff = wrap(Math.atan2(wx, wz) - yaw);
+  st.rev = Math.abs(diff) > (st.rev ? 1.75 : 2.5) && v < 5; // nearly straight behind, and not at speed
+  if (st.rev) return [Math.max(-1, Math.min(1, wrap(diff - Math.PI) * 1.6)), -mag];
+  const sharp = Math.abs(diff) > 1.1; // a tight turn is taken slower, so the car comes round instead of running wide
+  return [Math.max(-1, Math.min(1, -diff * 1.8)), v > 14 && sharp ? 0 : mag * (sharp ? 0.6 : 1)];
+}
 export function driveCar(dt, ix, iz, dash) {
-  const c = drive.car;
+  const c = drive.car, stick = joyOn();
+  if (stick) [ix, iz] = stickDrive(drive, c.yaw, drive.v, ix, iz);
   const tn = carTune(c); // the workshop's work, on the player's own car
   const maxV = (dash ? 56 : 36) * perk.spd * (tn ? tn.speed : 1);
   // pedal: forward accelerates (and brakes a car that is rolling backwards); back is the brake first, and reverse only once the car has stopped
@@ -195,7 +208,7 @@ export function driveCar(dt, ix, iz, dash) {
   player.facing = c.yaw;
   // camera swings behind the car unless the player is looking around
   if (look.id === null && sp > 2 && clock.elapsedTime - drive.lastLook > 1.2) {
-    const want = c.yaw + Math.PI + (drive.revT > 0.5 ? Math.PI : 0); // it looks back only for a real reverse, not for the bounce off a wall
+    const want = c.yaw + Math.PI + (drive.revT > 0.5 && !stick ? Math.PI : 0); // (with the phone's stick the view stays put: the stick is read against it) // it looks back only for a real reverse, not for the bounce off a wall
     setCamYaw(camYaw + (Math.atan2(Math.sin(want - camYaw), Math.cos(want - camYaw)) * Math.min(1, dt * 3)));
   }
 }

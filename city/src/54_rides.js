@@ -5,9 +5,9 @@
 import './53_wanted.js'; // load order: the previous file first
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { CURB, HALF, camYaw, clock, col, jumpReq, keys, look, player, pushOut, scene, setCamYaw, setJumpReq, state, toast, whoosh } from './main.js';
+import { CURB, HALF, camYaw, clock, col, joyOn, jumpReq, keys, look, player, pushOut, scene, setCamYaw, setJumpReq, state, toast, whoosh } from './main.js';
 import { damage, rectAt, rr2, rumble, setShake, shake, world } from './10_destroy.js';
-import { cars, drive, explodeCar, nearestCar, setToggleCar, toggleCar } from './11_cars.js';
+import { cars, drive, explodeCar, nearestCar, setToggleCar, stickDrive, toggleCar } from './11_cars.js';
 import { flingNpc, npcs } from './12_npc.js';
 import { addChaos } from './13_chaos.js';
 import { heli } from './18_heli.js';
@@ -101,7 +101,8 @@ setToggleCar(function () {
 // ---------- riding ----------
 const turnTo = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 export function driveRide(dt, ix, iz, dash) {
-  const v = ride.v, boat = v.kind === 'boat', hb = !!keys.KeyV;
+  const v = ride.v, boat = v.kind === 'boat', hb = !!keys.KeyV, stick = joyOn();
+  if (stick) [ix, iz] = stickDrive(v, v.yaw, v.v, ix, iz); // the phone's stick steers by direction (see 11_cars.js)
   const maxV = (boat ? (dash ? 34 : 22) : (dash ? 50 : 32)) * perk.spd;
   if (hb) v.v -= v.v * Math.min(1, dt * (boat ? 1.6 : 3.2));
   else if (iz > 0) v.v += (boat ? 13 : 26) * iz * dt * (dash ? 1.5 : 1);
@@ -141,7 +142,7 @@ export function driveRide(dt, ix, iz, dash) {
   }
   setJumpReq(false);
   player.vel.set(0, 0, 0); player.vy = 0; player.onGround = true; player.facing = v.yaw;
-  if (look.id === null && sp > 2 && clock.elapsedTime - drive.lastLook > 1.2) { const want = v.yaw + Math.PI + (v.v < 0 ? Math.PI : 0); setCamYaw(camYaw + Math.atan2(Math.sin(want - camYaw), Math.cos(want - camYaw)) * Math.min(1, dt * 3)); }
+  if (look.id === null && sp > 2 && clock.elapsedTime - drive.lastLook > 1.2) { const want = v.yaw + Math.PI + (v.v < 0 && !stick ? Math.PI : 0); setCamYaw(camYaw + Math.atan2(Math.sin(want - camYaw), Math.cos(want - camYaw)) * Math.min(1, dt * 3)); }
 }
 /** Handbrake and grip for the car being driven (called from driveCar): returns the direction the car actually travels in. */
 export function carSlide(dt, c) {

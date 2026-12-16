@@ -902,6 +902,7 @@ window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; }
 export let jumpReq = false, dashTouch = false;
 export function setJumpReq(v) { return (jumpReq = v); } // jumpReq is assigned from other files
 const joy = { id: null, x: 0, y: 0, cx: 0, cy: 0 };
+export const joyOn = () => joy.id !== null; // a thumb is on the phone's stick
 export const look = { id: null, x: 0, y: 0 };
 const cvs = renderer.domElement;
 cvs.addEventListener('contextmenu', (e) => e.preventDefault());
