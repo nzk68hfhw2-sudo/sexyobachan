@@ -152,6 +152,7 @@ test('safehouse, clothes, garage, map and phone — and a save keeps them', asyn
   const d = await places(page);
   expect(d.dest, 'a destination').not.toBeNull(); expect(d.dest!.x).toBeGreaterThan(300); expect(d.dest!.z).toBeLessThan(-200);
   expect(d.path, 'and a route to it along the streets').toBeGreaterThanOrEqual(3);
+  expect((await wanted(page)).phase, 'buying things and earning achievements does not make you wanted').toBe('none');
   // Warp: straight to the destination, onto the nearest street; the map closes and the destination is used up
   await page.locator('#mapWarp').click();
   await expect(page.locator('#bigmap')).toBeHidden();
@@ -159,9 +160,11 @@ test('safehouse, clothes, garage, map and phone — and a save keeps them', asyn
   expect(Math.hypot(w.x - d.dest!.x, w.z - d.dest!.z), 'warped next to the destination').toBeLessThan(60);
   expect((await places(page)).dest, 'the destination is cleared').toBeNull();
   await page.keyboard.press('KeyM'); await expect(page.locator('#bigmap')).toBeVisible(); await wholeCity();
-  // the people of the story have faces, drawn by the game; a line nobody in the cast says has none
+  await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.7); // a destination again, somewhere else (the player now stands on the first one): the save at the end must keep one
+  expect((await places(page)).dest, 'a destination again').not.toBeNull();
+  // the people of the story have faces (pictures in assets/); a line nobody in the cast says has none
   const faces = await page.evaluate(() => { const f = window.__gc.speakerOf; return [f('コトハ：やあ'), f('Chief Taki: Hello'), f('だれか：やあ')] as { name: string; face: string; text: string }[]; });
-  expect(faces[0].face.startsWith('data:image/png')).toBe(true); expect(faces[0].text).toBe('やあ'); expect(faces[1].name).toBe('Chief Taki'); expect(faces[2].face).toBe(''); expect(faces[2].text).toBe('だれか：やあ');
+  expect(faces[0].face).toBe('assets/face-kotoha.webp'); expect(faces[0].text).toBe('やあ'); expect(faces[1].name).toBe('Chief Taki'); expect(faces[2].face).toBe(''); expect(faces[2].text).toBe('だれか：やあ');
   const st = await page.evaluate(() => { const g = window.__gc; g.game.prog.travel.push('st_port'); return { x: -933 + 9 + 3 * 88, z: -933 + 9 + 18 * 88 }; }); // the harbor station, as if visited before
   const u = (v: number) => (40 + ((v + 933) / 1866) * 944) / 1024;
   await page.mouse.click(box.x + box.width * u(st.x), box.y + box.height * u(st.z));

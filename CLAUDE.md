@@ -31,7 +31,7 @@
 - TypeScript 側から既存コードへは `src/98_bridge.js`（`window.GC`）だけを通す。型は `src/game/bridge.ts`。
 - ヘッドレス確認は `window.__gc`（`city/src/99_start.js`）経由で状態を操作する。ソフトウェア描画ではゲーム内時間が実時間の約 1/4 になる。
 - 文言は「短く、素直で、明るい」王道のアクションゲームの言葉（`REFORM.md`）。電波系・不条理・自虐・メタなネタは入れない。日本語と英語（`tr()` の対、`src/i18n/text.ts`）を必ず同時に直す。すべてオリジナルで書く（既存作品の名前・キャラ・台詞を使わない）。
-- ロゴ2枚（`logo.webp` `logo-banner.webp`）と音楽2曲（`title.mp3` `bgm.mp3`）は1バイトも変えない。画像・音声・3Dモデルのファイルを新しく足さない。
+- ロゴ2枚（`logo.webp` `logo-banner.webp`）と音楽2曲（`title.mp3` `bgm.mp3`）は1バイトも変えない。画像・音声・3Dモデルのファイルを新しく足さない（例外：持ち主が 2026-12-16 に頼んだ会話用の顔画像 `face-*.webp` 4枚。`tools/assets/make-faces.mjs` で作る）。
 
 ## Gravity 公開（`gravity.js`）
 - 持ち主は Gravity で公開している。Gravity 側の短いページが `<script src="https://（Netlify のサイト）/gravity.js">` を読むだけなので、**ファイル名 `gravity.js` は変えない**。`public/_headers` の `Access-Control-Allow-Origin: *` と `Cross-Origin-Resource-Policy: cross-origin` も残す。

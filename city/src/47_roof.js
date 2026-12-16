@@ -107,7 +107,7 @@ export function updateRoof(dt, t) {
     world.roofT += dt; if (P.y > world.roofMax) world.roofMax = P.y;
     if (!roofSeen) { roofSeen = true; banner(tr('屋上に着いた', 'ON THE ROOF'), tr('ビルの上は歩ける。金色のエナジーコアを探そう', 'You can walk on rooftops. Look for golden energy cores')); }
     if (!roofWas || player.roof !== roofLast) {
-      if (player.roof !== roofLast) { roofChainN++; if (roofChainN > world.roofChain) world.roofChain = roofChainN; addChaos(50 + 40 * roofChainN, roofChainN > 1 ? tr(`屋上 ${roofChainN} 連続！`, `${roofChainN} roofs in a row!`) : tr('屋上に着いた', 'On the roof')); _cp.set(P.x, P.y + 0.3, P.z); spark(_cp, 1.6, 0xffffff, 0.2); }
+      if (player.roof !== roofLast) { roofChainN++; if (roofChainN > world.roofChain) world.roofChain = roofChainN; addChaos(50 + 40 * roofChainN, roofChainN > 1 ? tr(`屋上 ${roofChainN} 連続！`, `${roofChainN} roofs in a row!`) : tr('屋上に着いた', 'On the roof'), true); _cp.set(P.x, P.y + 0.3, P.z); spark(_cp, 1.6, 0xffffff, 0.2); }
       roofLast = player.roof;
     }
   } else if (play && onFoot && player.onGround) { roofChainN = 0; roofLast = null; }

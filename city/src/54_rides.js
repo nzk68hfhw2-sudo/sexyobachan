@@ -128,7 +128,7 @@ export function driveRide(dt, ix, iz, dash) {
       v.x = q.x; v.z = q.z;
       if (sp > 16) { // too fast: the bike stops, the rider does not
         if (hr) damage(hr, sp); ride.v = null; v.v = 0; v.lean = 0; player.pos.set(v.x - sx * 1.2, v.y + 0.4, v.z - sz * 1.2); player.vel.set(-sx * 5 + rr2(-3, 3), 0, -sz * 5 + rr2(-3, 3)); player.vy = 10 + sp * 0.12; player.onGround = false;
-        setShake(0.5); addChaos(80, tr('バイクでクラッシュ！', 'Bike crash!')); setJumpReq(false); return;
+        setShake(0.5); addChaos(80, tr('バイクでクラッシュ！', 'Bike crash!'), true); setJumpReq(false); return;
       }
       v.v *= -0.3;
     }

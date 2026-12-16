@@ -116,7 +116,7 @@ export function playerVsCars() {
     if (d < 1.9) {
       if (c.mode === 0 && c.cur > 6) {
         player.vy = 12; player.onGround = false; player.vel.x = Math.sin(c.yaw) * c.cur * 1.3; player.vel.z = Math.cos(c.yaw) * c.cur * 1.3;
-        addChaos(100, tr('車にぶつかった', 'Hit by a car')); setShake(0.6);
+        addChaos(100, tr('車にぶつかった', 'Hit by a car'), true); setShake(0.6);
       } else { player.pos.x = c.x + dx / (d || 1) * 1.9; player.pos.z = c.z + dz / (d || 1) * 1.9; }
     }
   }

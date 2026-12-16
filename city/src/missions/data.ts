@@ -3,7 +3,7 @@
 //
 // The story: the player has just arrived in the city and takes jobs as a handyman — deliveries, driving,
 // dealing with the security robots that have gone haywire — until the town trusts them. Four clients:
-// Kotoha (runs the handyman office), Gen (harbor boatman and mechanic), Mio (robot engineer), Chief Taki (police).
+// Kotoha (runs the handyman office), Gen (harbor boatman and mechanic), Ren (robot engineer), Chief Taki (police).
 import { HALF, cross, roadCenter, type P2 } from '../world/grid';
 import { HOSPITAL, PIERS, POLICE, SAFEHOUSES, pierEnd } from '../game/catalog';
 import type { MissionDef } from './engine';
@@ -55,24 +55,24 @@ export const STORY: MissionDef[] = [
     id: 's04', kind: 'story', requires: 's03', title: ['第4話　止まらない警備ロボ', 'Ch.4  The robots that will not stop'], brief: ['工業地帯で警備ロボが暴走中。非常停止スイッチを押し、残ったロボを倒す。', 'Security robots are out of control in the Industrial Zone. Hit the emergency stop switches, then defeat the ones still moving.'],
     giver: X(3, 3), reward: 3000,
     steps: [
-      { type: 'say', lines: [['ミオ：ロボット技師のミオです。来てくれて助かりました！', 'Mio: I am Mio, a robot engineer. Thank you for coming!'], ['ミオ：工場の警備ロボが命令を聞かなくなりました。', 'Mio: The security robots at the plant have stopped obeying orders.'], ['ミオ：非常停止スイッチが5か所にあります。全部押してください！', 'Mio: There are five emergency stop switches. Please hit them all!']] },
+      { type: 'say', lines: [['レン：ロボット技師のレンです。来てくれて助かりました！', 'Ren: I am Ren, a robot engineer. Thank you for coming!'], ['レン：工場の警備ロボが命令を聞かなくなりました。', 'Ren: The security robots at the plant have stopped obeying orders.'], ['レン：非常停止スイッチが5か所にあります。全部押してください！', 'Ren: There are five emergency stop switches. Please hit them all!']] },
       { type: 'collect', points: [X(2, 2), X(4, 2), X(4, 4), X(2, 4), X(1, 3)], text: ['非常停止スイッチを押して回る', 'Hit the emergency stop switches'] },
-      { type: 'say', lines: [['ミオ：ほとんど止まりました！ でも、門の前にまだ動いているロボがいます。', 'Mio: Most of them have stopped! But some are still moving in front of the gate.'], ['ミオ：武器で倒して止めてください！', 'Mio: Please take them down with your weapons!']] },
+      { type: 'say', lines: [['レン：ほとんど止まりました！ でも、門の前にまだ動いているロボがいます。', 'Ren: Most of them have stopped! But some are still moving in front of the gate.'], ['レン：武器で倒して止めてください！', 'Ren: Please take them down with your weapons!']] },
       { type: 'defeat', count: 4, spawn: { at: X(3, 3), drones: 2, walkers: 2 }, text: ['暴走ロボを4体倒す', 'Defeat 4 rogue robots'] },
-      { type: 'say', lines: [['ミオ：全部止まりました！ 門まで戻ってきてください。', 'Mio: That is all of them! Come back to the gate.']] },
+      { type: 'say', lines: [['レン：全部止まりました！ 門まで戻ってきてください。', 'Ren: That is all of them! Come back to the gate.']] },
       { type: 'goto', at: X(3, 3), text: ['工場の門へ戻る', 'Return to the factory gate'] },
-      { type: 'say', lines: [['ミオ：助かりました。でも、どこかから変な信号が出ているようです。', 'Mio: You saved us. But a strange signal seems to be coming from somewhere.'], ['ミオ：原因を調べます。またロボが暴れたら、これを使ってください。', 'Mio: I will look into it. If the robots act up again, use this.']] },
+      { type: 'say', lines: [['レン：助かりました。でも、どこかから変な信号が出ているようです。', 'Ren: You saved us. But a strange signal seems to be coming from somewhere.'], ['レン：原因を調べます。またロボが暴れたら、これを使ってください。', 'Ren: I will look into it. If the robots act up again, use this.']] },
     ],
   },
   {
     id: 's05', kind: 'story', requires: 's04', title: ['第5話　港の交換パーツ', 'Ch.5  Spare parts from the harbor'], brief: ['港に届いたロボの交換パーツを、バイクでダウンタウンへ運ぶ。', 'Carry the robot spare parts that arrived at the harbor to Downtown by bike.'],
     giver: X(3, 18), reward: 3500, timeLimit: 200,
     steps: [
-      { type: 'say', lines: [['ゲン：港のゲンだ。ミオのたのんだ交換パーツが、船で届いたぞ。', 'Gen: Gen, from the harbor. The spare parts Mio ordered just came in by ship.'], ['ゲン：道が混んでいる。バイクでさっと運んでくれ。', 'Gen: The roads are busy. Take a bike and be quick.']] },
+      { type: 'say', lines: [['ゲン：港のゲンだ。レンのたのんだ交換パーツが、船で届いたぞ。', 'Gen: Gen, from the harbor. The spare parts Ren ordered just came in by ship.'], ['ゲン：道が混んでいる。バイクでさっと運んでくれ。', 'Gen: The roads are busy. Take a bike and be quick.']] },
       { type: 'ride', vehicle: 'bike', text: ['バイクに乗る（港の交差点に停めてある）', 'Get on a bike (parked at the harbor crossing)'] },
       { type: 'goto', at: X(2, 19), vehicle: 'bike', text: ['港のはずれでパーツを受け取る', 'Pick up the parts at the edge of the harbor'] },
-      { type: 'goto', at: X(10, 9), vehicle: 'bike', carry: ['ロボの交換パーツ', 'Robot spare parts'], text: ['ダウンタウンのミオへ届ける', 'Deliver them to Mio in Downtown'] },
-      { type: 'say', lines: [['ミオ：早い！ これで修理が進みます。', 'Mio: That was fast! Now the repairs can move on.'], ['ゲン：いい腕だ。今度は船の仕事もたのむぞ。', 'Gen: Good work. Next time I have a boat job for you.']] },
+      { type: 'goto', at: X(10, 9), vehicle: 'bike', carry: ['ロボの交換パーツ', 'Robot spare parts'], text: ['ダウンタウンのレンへ届ける', 'Deliver them to Ren in Downtown'] },
+      { type: 'say', lines: [['レン：早い！ これで修理が進みます。', 'Ren: That was fast! Now the repairs can move on.'], ['ゲン：いい腕だ。今度は船の仕事もたのむぞ。', 'Gen: Good work. Next time I have a boat job for you.']] },
     ],
   },
   {
@@ -101,24 +101,24 @@ export const STORY: MissionDef[] = [
     id: 's08', kind: 'story', requires: 's07', title: ['第8話　大型ロボを追え', 'Ch.8  Chase the big one'], brief: ['ダウンタウンを走り回る大型ロボを追いかけて倒し、隠れ家で休む。', 'Chase the big robot racing through Downtown, defeat it, then rest at the safehouse.'],
     giver: X(11, 9), reward: 6000,
     steps: [
-      { type: 'say', lines: [['ミオ：大変です！ 大型の警備ロボが、ダウンタウンを走り回っています！', 'Mio: Trouble! A big security robot is racing around Downtown!'], ['ミオ：通った場所に追跡マーカーを出します。追いかけてください！', 'Mio: I will mark where it has been. Please follow it!']] },
+      { type: 'say', lines: [['レン：大変です！ 大型の警備ロボが、ダウンタウンを走り回っています！', 'Ren: Trouble! A big security robot is racing around Downtown!'], ['レン：通った場所に追跡マーカーを出します。追いかけてください！', 'Ren: I will mark where it has been. Please follow it!']] },
       { type: 'checkpoints', points: [X(12, 10), X(13, 12), X(11, 13), X(9, 12), X(9, 10)], text: ['追跡マーカーを順にたどる', 'Follow the tracking markers in order'] },
-      { type: 'say', lines: [['ミオ：追いつきました！ でも、遠隔の停止信号がききません！', 'Mio: You caught up! But it is not answering the remote stop signal!'], ['ミオ：倒して止めるしかありません。気をつけて！', 'Mio: You will have to defeat it. Be careful!']] },
+      { type: 'say', lines: [['レン：追いつきました！ でも、遠隔の停止信号がききません！', 'Ren: You caught up! But it is not answering the remote stop signal!'], ['レン：倒して止めるしかありません。気をつけて！', 'Ren: You will have to defeat it. Be careful!']] },
       { type: 'boss', boss: 'mech', at: X(9, 10), text: ['大型ロボ「ヘビーメック」を倒す', 'Defeat the big robot, the Heavy Mech'] },
-      { type: 'say', lines: [['ミオ：止まりました！ おつかれさまでした。', 'Mio: It has stopped! Well done.'], ['ミオ：今日は隠れ家で休んでください。', 'Mio: Go and rest at your safehouse for today.']] },
+      { type: 'say', lines: [['レン：止まりました！ おつかれさまでした。', 'Ren: It has stopped! Well done.'], ['レン：今日は隠れ家で休んでください。', 'Ren: Go and rest at your safehouse for today.']] },
       { type: 'goto', at: home, text: ['隠れ家へ帰る', 'Go home to the safehouse'] },
-      { type: 'say', lines: [['ミオ：信号の出どころが分かりました。街でいちばん高い場所です。', 'Mio: I have found where the signal comes from: the highest place in the city.'], ['ミオ：明日、いっしょに止めに行きましょう。', 'Mio: Tomorrow, let us go and switch it off together.']] },
+      { type: 'say', lines: [['レン：信号の出どころが分かりました。街でいちばん高い場所です。', 'Ren: I have found where the signal comes from: the highest place in the city.'], ['レン：明日、いっしょに止めに行きましょう。', 'Ren: Tomorrow, let us go and switch it off together.']] },
     ],
   },
   {
     id: 's09', kind: 'story', requires: 's08', title: ['第9話　空の上のアンテナ', 'Ch.9  The antenna in the sky'], brief: ['ロボを狂わせる信号を止めるため、街の高い場所へ上がる。', 'Climb high above the city to switch off the signal that is confusing the robots.'],
     giver: PLAZA, reward: 8000,
     steps: [
-      { type: 'say', lines: [['ミオ：ロボを狂わせている信号は、高い所のアンテナから出ています。', 'Mio: The signal confusing the robots comes from an antenna high up.'], ['ミオ：ジャンプパッドや屋上を使って、上がってください。', 'Mio: Use the jump pads and the rooftops to get up there.']] },
+      { type: 'say', lines: [['レン：ロボを狂わせている信号は、高い所のアンテナから出ています。', 'Ren: The signal confusing the robots comes from an antenna high up.'], ['レン：ジャンプパッドや屋上を使って、上がってください。', 'Ren: Use the jump pads and the rooftops to get up there.']] },
       { type: 'height', y: 60, text: ['高さ60m以上へ上がる（ジャンプパッド・屋上・ホバー）', 'Get 60 m above the street (jump pads, rooftops, hover)'] },
-      { type: 'say', lines: [['ミオ：信号が強くなりました。でも、もっと上です！', 'Mio: The signal is stronger here. But it is higher still!']] },
+      { type: 'say', lines: [['レン：信号が強くなりました。でも、もっと上です！', 'Ren: The signal is stronger here. But it is higher still!']] },
       { type: 'height', y: 150, text: ['高さ150m以上へ上がる', 'Get 150 m above the street'] },
-      { type: 'say', lines: [['ミオ：見つけました、こわれた中継アンテナです。スイッチを切ります……', 'Mio: Found it: a broken relay antenna. Switching it off...'], ['ミオ：成功です！ 街じゅうのロボが落ち着きました！', 'Mio: It worked! The robots all over the city have calmed down!']] },
+      { type: 'say', lines: [['レン：見つけました、こわれた中継アンテナです。スイッチを切ります……', 'Ren: Found it: a broken relay antenna. Switching it off...'], ['レン：成功です！ 街じゅうのロボが落ち着きました！', 'Ren: It worked! The robots all over the city have calmed down!']] },
       { type: 'goto', at: PLAZA, text: ['プラザへ降りる', 'Come back down to the plaza'] },
     ],
   },
@@ -129,9 +129,9 @@ export const STORY: MissionDef[] = [
       { type: 'say', lines: [['コトハ：最後の仕上げです。全部の地区を回って、ロボの様子を見てきてください。', 'Kotoha: One last job. Go round every district and check on the robots.'], ['コトハ：終わったらプラザへ。みんなが待っていますよ。', 'Kotoha: Then come to the plaza. Everyone will be waiting for you.']] },
       { type: 'checkpoints', r: 14, points: [X(11, 8), X(5, 10), X(3, 3), X(18, 4), X(18, 11), X(17, 18), X(10, 18), X(3, 18)], text: ['街じゅうの地区を順に回る', 'Visit the districts in order'] },
       { type: 'goto', at: PLAZA, r: 30, text: ['セントラルプラザへ戻る', 'Return to Central Plaza'] },
-      { type: 'say', lines: [['ミオ：待ってください！ プラザに、まだ信号を受けているロボが1体います！', 'Mio: Wait! One robot at the plaza is still receiving the signal!'], ['ミオ：それが最後の1体です。お願いします！', 'Mio: It is the last one. Please stop it!']] },
+      { type: 'say', lines: [['レン：待ってください！ プラザに、まだ信号を受けているロボが1体います！', 'Ren: Wait! One robot at the plaza is still receiving the signal!'], ['レン：それが最後の1体です。お願いします！', 'Ren: It is the last one. Please stop it!']] },
       { type: 'boss', boss: 'spider', at: PLAZA, text: ['最後のボス「スパイダータンク」を倒す', 'Defeat the last boss, the Spider Tank'] },
-      { type: 'say', lines: [['コトハ：おかえりなさい！ 街はすっかり元どおりです。', 'Kotoha: Welcome back! The city is itself again.'], ['ゲン：港も静かになった。たいしたもんだ。', 'Gen: The harbor is quiet again. You did well.'], ['ミオ：ロボも元気に働いています。本当にありがとう！', 'Mio: The robots are back at work and happy. Thank you so much!'], ['タキ署長：君はもう、この街になくてはならない便利屋だ。', 'Chief Taki: This city could not do without its handyman now.']] },
+      { type: 'say', lines: [['コトハ：おかえりなさい！ 街はすっかり元どおりです。', 'Kotoha: Welcome back! The city is itself again.'], ['ゲン：港も静かになった。たいしたもんだ。', 'Gen: The harbor is quiet again. You did well.'], ['レン：ロボも元気に働いています。本当にありがとう！', 'Ren: The robots are back at work and happy. Thank you so much!'], ['タキ署長：君はもう、この街になくてはならない便利屋だ。', 'Chief Taki: This city could not do without its handyman now.']] },
     ],
   },
 ];

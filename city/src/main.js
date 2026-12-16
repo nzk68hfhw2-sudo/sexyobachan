@@ -572,7 +572,7 @@ function updateStars(t) {
       const dx = player.pos.x - s.p.x, dz = player.pos.z - s.p.z, dy = (player.pos.y + 1) - s.p.y;
       if (dx * dx + dz * dz < 2.6 && Math.abs(dy) < 1.8) {
         s.got = true; starGot++; chime(); updateStarHud();
-        toast(tr(`★ スターをゲット！（${starGot}個め）`, `★ Star collected! (${starGot})`)); addChaos(200);
+        toast(tr(`★ スターをゲット！（${starGot}個め）`, `★ Star collected! (${starGot})`)); addChaos(200, null, true);
       }
     }
   }

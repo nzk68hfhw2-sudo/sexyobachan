@@ -89,7 +89,7 @@ export function updateAch(dt) {
       achLabel(); if (!$('achPanel').classList.contains('hide')) drawAch();
     }
   }
-  if (achQ.length && bannerT <= 0.3) { const a = achQ.shift(); banner(tr(`実績：${txt(a[1])}`, `Achievement: ${txt(a[1])}`), `${txt(a[2])}　+500`); addChaos(500); chime(); }
+  if (achQ.length && bannerT <= 0.3) { const a = achQ.shift(); banner(tr(`実績：${txt(a[1])}`, `Achievement: ${txt(a[1])}`), `${txt(a[2])}　+500`); addChaos(500, null, true); chime(); }
 }
 $('btnAch').addEventListener('click', () => toggleAch());
 $('achClose').addEventListener('click', () => toggleAch(false));
