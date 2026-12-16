@@ -143,11 +143,25 @@ test('safehouse, clothes, garage, map and phone — and a save keeps them', asyn
   await page.evaluate(() => window.__gc.moveTo(0, 44));
   await page.keyboard.press('KeyM');
   await expect(page.locator('#bigmap')).toBeVisible();
+  // (the map opens zoomed in on the player: three presses of − show the whole city, which is what the positions below assume)
+  const wholeCity = async () => { for (let i = 0; i < 3; i++) await page.locator('#mapZoomOut').click(); expect(await page.evaluate(() => window.__gc.mapView.k)).toBe(1); };
+  expect(await page.evaluate(() => window.__gc.mapView.k), 'opens zoomed in').toBeGreaterThan(2);
+  await wholeCity();
   const box = (await page.locator('#bigCanvas').boundingBox())!;
   await page.mouse.click(box.x + box.width * 0.75, box.y + box.height * 0.3);
   const d = await places(page);
   expect(d.dest, 'a destination').not.toBeNull(); expect(d.dest!.x).toBeGreaterThan(300); expect(d.dest!.z).toBeLessThan(-200);
   expect(d.path, 'and a route to it along the streets').toBeGreaterThanOrEqual(3);
+  // Warp: straight to the destination, onto the nearest street; the map closes and the destination is used up
+  await page.locator('#mapWarp').click();
+  await expect(page.locator('#bigmap')).toBeHidden();
+  const w = await page.evaluate(() => ({ x: window.__gc.player.pos.x, z: window.__gc.player.pos.z }));
+  expect(Math.hypot(w.x - d.dest!.x, w.z - d.dest!.z), 'warped next to the destination').toBeLessThan(60);
+  expect((await places(page)).dest, 'the destination is cleared').toBeNull();
+  await page.keyboard.press('KeyM'); await expect(page.locator('#bigmap')).toBeVisible(); await wholeCity();
+  // the people of the story have faces, drawn by the game; a line nobody in the cast says has none
+  const faces = await page.evaluate(() => { const f = window.__gc.speakerOf; return [f('コトハ：やあ'), f('Chief Taki: Hello'), f('だれか：やあ')] as { name: string; face: string; text: string }[]; });
+  expect(faces[0].face.startsWith('data:image/png')).toBe(true); expect(faces[0].text).toBe('やあ'); expect(faces[1].name).toBe('Chief Taki'); expect(faces[2].face).toBe(''); expect(faces[2].text).toBe('だれか：やあ');
   const st = await page.evaluate(() => { const g = window.__gc; g.game.prog.travel.push('st_port'); return { x: -933 + 9 + 3 * 88, z: -933 + 9 + 18 * 88 }; }); // the harbor station, as if visited before
   const u = (v: number) => (40 + ((v + 933) / 1866) * 944) / 1024;
   await page.mouse.click(box.x + box.width * u(st.x), box.y + box.height * u(st.z));

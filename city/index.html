@@ -96,6 +96,8 @@ button{font:inherit;cursor:pointer}
 #prompt.soft{background:var(--pn);color:#fff;border:1px solid var(--ln);box-shadow:none;font-weight:700;font-size:13px}
 #talk{display:none;position:absolute;left:50%;bottom:112px;transform:translateX(-50%);background:rgba(18,13,31,.88);border:1px solid var(--ln);color:#fff;font-weight:700;font-size:clamp(15px,2.2vw,19px);padding:10px 20px;border-radius:14px;width:max-content;max-width:min(760px,92vw);text-align:center;z-index:4;pointer-events:auto}
 #talk small{display:block;color:var(--gold);font-size:11.5px;margin-top:4px}
+#talk.face{text-align:left;padding-left:96px;min-height:92px}#talk.face img{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:76px;height:76px;border-radius:14px;border:2px solid var(--gold)}#talk.face b{display:block;color:var(--gold);font-size:13px;margin-bottom:2px}
+.touch #talk.face{padding-left:70px;min-height:64px}.touch #talk.face img{left:8px;width:54px;height:54px;border-radius:10px}
 #cross{position:fixed;left:0;top:0;width:22px;height:22px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #000,inset 0 0 0 1px #000;pointer-events:none;display:none}
 #cross::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#ff3a6a;border-radius:50%}
 /* weapons: a row of numbered chips on a computer (the one in hand shows its name); on a phone, one button that opens a wheel */
@@ -135,8 +137,9 @@ button{font:inherit;cursor:pointer}
 .bub{position:absolute;left:0;top:0;display:none;max-width:210px;background:#fff;color:#16101f;font-size:12.5px;font-weight:700;line-height:1.35;padding:5px 9px;border-radius:12px;border:2px solid #16101f;white-space:normal;text-align:center;will-change:transform}
 .bub::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-top-color:#16101f;border-bottom:0}
 /* full-screen panels: the map, achievements, upgrades; and the boxed menus (phone, shops, stations) */
-#bigmap{position:fixed;inset:0;z-index:45;background:rgba(10,8,20,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
-#bigmap canvas{max-width:min(92vw,80vh);max-height:min(92vw,80vh);width:100%;aspect-ratio:1;border-radius:14px;cursor:crosshair;touch-action:none}
+#bigmap{position:fixed;inset:0;z-index:45;background:rgba(10,8,20,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px}
+#mapBtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}#mapBtns button{min-width:48px;min-height:40px}#mapWarp{background:var(--gold);color:#1a1326;font-weight:800}#mapWarp:disabled{opacity:.4}
+#bigmap canvas{max-width:min(92vw,calc(100vh - 150px));max-height:min(92vw,calc(100vh - 150px));width:100%;aspect-ratio:1;border-radius:14px;cursor:crosshair;touch-action:none}
 #bigmap .t{font-size:15px;opacity:.9;text-align:center}
 #achPanel,#shopPanel{position:fixed;inset:0;z-index:46;background:rgba(10,8,20,.96);display:flex;flex-direction:column;align-items:center;gap:10px;padding:max(18px,env(safe-area-inset-top)) 16px 16px}
 #achPanel .t,#shopPanel .t{font-size:15px;font-weight:800;text-align:center;color:var(--gold)}#shopNote{opacity:.8;text-align:center}
@@ -285,7 +288,7 @@ button{font:inherit;cursor:pointer}
 <div id="bigmap" class="hide">
   <div class="t" id="mapHelp">押した場所が目的地になります（★ = まだ取っていないスター）</div>
   <canvas id="bigCanvas" width="1024" height="1024"></canvas>
-  <button class="pill" id="mapClose">閉じる</button>
+  <div id="mapBtns"><button class="pill" id="mapZoomOut" aria-label="zoom out">−</button><button class="pill" id="mapZoomIn" aria-label="zoom in">＋</button><button class="pill" id="mapWarp">ワープ</button><button class="pill" id="mapClose">閉じる</button></div>
 </div>
 
 <div id="achPanel" class="hide">

@@ -1003,8 +1003,17 @@ function drawMini() {
   mg.restore();
 }
 const big = $('bigCanvas'), bg = big.getContext('2d');
+// the view of the big map: k = zoom (1 = the whole city), (cx, cy) = the canvas point shown in the middle
+export const mapView = { k: 1, cx: 512, cy: 512 };
+function setMapView(k, cx, cy) {
+  k = Math.max(1, Math.min(5, k)); const h = 512 / k;
+  mapView.k = k; mapView.cx = Math.max(h, Math.min(1024 - h, cx)); mapView.cy = Math.max(h, Math.min(1024 - h, cy));
+}
+export function zoomMap(f) { setMapView(mapView.k * f, mapView.cx, mapView.cy); drawBig(); }
 function drawBig() {
+  bg.setTransform(1, 0, 0, 1, 0, 0);
   bg.fillStyle = '#2d4f78'; bg.fillRect(0, 0, 1024, 1024);
+  bg.setTransform(mapView.k, 0, 0, mapView.k, 512 - mapView.cx * mapView.k, 512 - mapView.cy * mapView.k);
   const pad = 40, S = 1024 - pad * 2;
   bg.drawImage(mapCanvas, pad, pad, S, S);
   const m = (v) => pad + (v + HALF) / SIZE * S;
@@ -1015,22 +1024,43 @@ function drawBig() {
   bg.font = 'bold 26px sans-serif'; bg.fillStyle = '#fff'; bg.textAlign = 'center';
   bg.fillText('YOU', m(player.pos.x), m(player.pos.z) - 18);
   for (const f of mapHooks.big) f(bg, m);
+  bg.setTransform(1, 0, 0, 1, 0, 0);
 }
 function toggleMap(force) {
   const el = $('bigmap'); const show = force !== undefined ? force : el.classList.contains('hide');
   el.classList.toggle('hide', !show);
-  if (show) drawBig();
+  if (show) { const S = 944, m = (v) => 40 + (v + HALF) / SIZE * S; setMapView(2.4, m(player.pos.x), m(player.pos.z)); drawBig(); } // it opens zoomed in on where you are
 }
 $('btnMap').addEventListener('click', () => toggleMap());
 mini.addEventListener('click', () => toggleMap(true));
 $('mapClose').addEventListener('click', () => toggleMap(false));
-big.addEventListener('click', (e) => {
-  const r = big.getBoundingClientRect();
-  const u = (e.clientX - r.left) / r.width * 1024, v = (e.clientY - r.top) / r.height * 1024;
-  const pad = 40, S = 1024 - pad * 2;
-  const x = (u - pad) / S * SIZE - HALF, z = (v - pad) / S * SIZE - HALF;
-  if (mapHooks.click) { mapHooks.click(x, z); drawBig(); } // a destination, or fast travel from a station (56_places.js)
+// the big map takes a tap (a place), a drag (move the view), two fingers or the wheel (zoom)
+const mapPts = new Map(); let mapDrag = false, mapPinch = 0;
+const mapAt = (e) => { const r = big.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 1024, (e.clientY - r.top) / r.height * 1024, 1024 / r.width]; };
+big.addEventListener('pointerdown', (e) => { mapPts.set(e.pointerId, [e.clientX, e.clientY]); if (mapPts.size === 1) mapDrag = false; else { mapDrag = true; mapPinch = 0; } try { big.setPointerCapture(e.pointerId); } catch (er) { /* not a live pointer */ } });
+big.addEventListener('pointermove', (e) => {
+  const p = mapPts.get(e.pointerId); if (!p) return;
+  const dx = e.clientX - p[0], dy = e.clientY - p[1], sc = mapAt(e)[2];
+  if (mapPts.size === 1) {
+    if (!mapDrag && Math.hypot(dx, dy) < 8) return; // still a tap
+    mapDrag = true; setMapView(mapView.k, mapView.cx - dx * sc / mapView.k, mapView.cy - dy * sc / mapView.k);
+  } else if (mapPts.size === 2) {
+    p[0] = e.clientX; p[1] = e.clientY; const [a, b] = [...mapPts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (mapPinch > 0 && d > 0) setMapView(mapView.k * d / mapPinch, mapView.cx, mapView.cy);
+    mapPinch = d; drawBig(); return;
+  }
+  p[0] = e.clientX; p[1] = e.clientY; drawBig();
 });
+const mapUp = (e) => {
+  if (!mapPts.delete(e.pointerId)) return;
+  if (e.type !== 'pointerup' || mapDrag || mapPts.size) return;
+  const [u, v] = mapAt(e), U = (u - 512) / mapView.k + mapView.cx, V = (v - 512) / mapView.k + mapView.cy, pad = 40, S = 1024 - pad * 2;
+  const x = (U - pad) / S * SIZE - HALF, z = (V - pad) / S * SIZE - HALF;
+  if (mapHooks.click) { mapHooks.click(x, z); drawBig(); } // a destination, or fast travel from a station (56_places.js)
+};
+big.addEventListener('pointerup', mapUp); big.addEventListener('pointercancel', mapUp);
+big.addEventListener('wheel', (e) => { e.preventDefault(); zoomMap(e.deltaY > 0 ? 1 / 1.25 : 1.25); }, { passive: false });
+$('mapZoomIn').addEventListener('click', () => zoomMap(1.5)); $('mapZoomOut').addEventListener('click', () => zoomMap(1 / 1.5));
 export function redrawMap() { if (!$('bigmap').classList.contains('hide')) drawBig(); }
 
 // =====================================================================

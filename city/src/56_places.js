@@ -6,7 +6,7 @@
 import './55_story.js'; // load order: the previous file first
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { $, CURB, HALF, chime, col, isTouch, mapHooks, player, redrawMap, scene, state, toast, whoosh } from './main.js';
+import { $, CURB, HALF, chime, col, isTouch, mapHooks, player, redrawMap, scene, snapToRoad, state, toast, whoosh } from './main.js';
 import { world } from './10_destroy.js';
 import { cars, drive, paintCar, toggleCar } from './11_cars.js';
 import { banner } from './13_chaos.js';
@@ -175,17 +175,26 @@ mapHooks.big.push((g, m) => {
   const tg = missionTargets(); g.strokeStyle = '#000'; g.lineWidth = 3;
   tg.forEach((p, k) => { const [x, y] = to(Math.max(-HALF - 30, Math.min(HALF + 30, p.x)), Math.max(-HALF - 30, Math.min(HALF + 30, p.z))); g.fillStyle = k ? '#b89a2a' : '#ffe14a'; g.beginPath(); g.arc(x, y, k ? 8 : 13, 0, 7); g.fill(); g.stroke(); });
   if (dest.on) { const [x, y] = to(dest.x, dest.z); g.fillStyle = '#3df0ff'; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 10, y - 26); g.lineTo(x + 10, y - 26); g.closePath(); g.fill(); g.stroke(); }
-  g.font = 'bold 20px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff';
-  g.fillText(tr('押した場所が目的地／青い「駅」と緑の「家」を押すとファストトラベル／目的地をもう一度押すと消える', 'Click: set destination / click a blue S or a green H: fast travel / click the destination again: clear'), 512, 1012);
 });
 mapHooks.click = (x, z) => {
   for (const ic of ICONS) if (ic.travel && ic.travel() && Math.hypot(ic.p.at.x - x, ic.p.at.z - z) < 26) { if (travelTo(ic.p)) $('bigmap').classList.add('hide'); return; }
   if (dest.on && Math.hypot(dest.x - x, dest.z - z) < 40) { clearDest(); path = []; return; }
   setDest(Math.max(-HALF + 3, Math.min(HALF - 3, x)), Math.max(-HALF + 3, Math.min(HALF - 3, z))); repath();
 };
+/** the map's Warp button: straight to the destination set on the map (to the nearest street, so never inside a building) */
+function warpToDest() {
+  if (!dest.on) { toast(tr('先にマップで行きたい場所を押してください', 'Tap a place on the map first')); return; }
+  const no = canTravel(); if (no) { toast(no.replace('ファストトラベル', 'ワープ').replace('fast travel', 'warping')); return; }
+  if (indoor.room) goOut(); if (ride.v) leaveRide(); else if (drive.car || tank.ride || heli.ride) toggleCar();
+  const [x, z] = snapToRoad(dest.x, dest.z);
+  player.pos.set(x, CURB, z); player.vel.set(0, 0, 0); player.vy = 0; player.roof = null; player.climb = null;
+  clearDest(); path = []; $('bigmap').classList.add('hide'); whoosh(); toast(tr('ワープしました', 'Warped'));
+}
+$('mapWarp').addEventListener('click', warpToDest);
 function labels() {
+  $('mapWarp').textContent = tr('ワープ', 'Warp');
   $('btnMap').textContent = isTouch ? tr('マップ', 'Map') : tr('マップ (M)', 'Map (M)');
-  $('mapHelp').textContent = tr('押した場所が目的地になります（★ = まだ取っていないスター）', 'Click anywhere to set a destination (★ = a star not yet collected)');
+  $('mapHelp').textContent = tr('場所を押す：目的地 →「ワープ」ですぐ移動／ドラッグ：動かす　＋−：拡大・縮小／駅と家を押す：ファストトラベル', 'Tap a place: destination, then Warp to go there / drag: move, + −: zoom / tap a station or a home: fast travel');
 }
 initHelp($('btnRow'), $('help'), () => state === 'play'); // the controls list: the ? button or H
 labels(); onLang(labels);

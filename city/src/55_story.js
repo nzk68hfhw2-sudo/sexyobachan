@@ -23,6 +23,8 @@ import { inputMode, key } from './ui/keys.ts';
 import { earn } from './game/progress.ts';
 import { game, onProgress } from './game/state.ts';
 import { lang, onLang, tr } from './i18n/i18n.ts';
+import { speakerOf } from './ui/portrait.ts';
+export { speakerOf };
 import { bridge } from './98_bridge.js';
 
 const L = (p) => p[lang() === 'en' ? 1 : 0]; // a [日本語, English] pair → the current language
@@ -45,6 +47,7 @@ export function flushBeacons() { beaconMesh.count = beaconK; beaconK = 0; beacon
 // { x, z, r, label(): string, act(), when?(): boolean, veh?: true (also usable from a vehicle) }
 export const spots = [];
 export const prompt = { cur: null };
+let talkShown = null;
 let skipReq = false, used = null, lastSpot = null, lastSpotAt = 0, simT = 0; // simT: seconds of game time played
 // E still answers a spot that was on offer a moment ago (the prompt is refreshed ten times a second, and a jolt — a bump, a launch —
 // can take the player out of reach between seeing the prompt and pressing the key)
@@ -200,7 +203,11 @@ function hud(t) {
     if (o[2]) { const i = document.createElement('i'); i.textContent = o[2]; if (o[3]) i.className = 'late'; story.appendChild(i); }
   }
   talk.style.display = line ? 'block' : 'none';
-  if (line) { talk.textContent = line; const s = document.createElement('small'); s.textContent = inputMode() === 'touch' ? tr('タップ：次へ', 'Tap: next') : `${key('use')}${tr('：次へ', ': next')}`; talk.appendChild(s); }
+  if (!line) talkShown = null;
+  else if (line !== talkShown) { talkShown = line; // (built once per line, not once per refresh)
+    const who = speakerOf(line), s = document.createElement('small'); talk.textContent = ''; talk.classList.toggle('face', !!who.face);
+    if (who.face) { const im = document.createElement('img'); im.src = who.face; im.alt = ''; const b = document.createElement('b'); b.textContent = who.name; talk.append(im, b); }
+    talk.append(who.text); s.textContent = inputMode() === 'touch' ? tr('タップ：次へ', 'Tap: next') : `${key('use')}${tr('：次へ', ': next')}`; talk.appendChild(s); }
   prompt.cur = line || ui.open ? null : findSpot();
   if (prompt.cur) { lastSpot = prompt.cur; lastSpotAt = simT; }
   const h = prompt.cur ? [(inputMode() === 'touch' ? '' : key('use') + tr('：', ': ')) + prompt.cur.label(), false] : line || ui.open || state !== 'play' ? null : hint();
