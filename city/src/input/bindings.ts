@@ -24,6 +24,7 @@ export const ACTIONS: readonly ActionDef[] = [
   { id: 'prev', key: 'KeyT', pad: 4, label: ['前の武器', 'Previous weapon'] },
   { id: 'down', key: 'KeyX', pad: 6, label: ['下降（ヘリ）', 'Descend (helicopter)'] },
   { id: 'brake', key: 'KeyV', pad: 1, label: ['ハンドブレーキ', 'Handbrake'] },
+  { id: 'view', key: 'KeyZ', pad: 2, label: ['視点切りかえ（車）', 'Change view (car)'] },
   { id: 'camL', key: 'KeyQ', pad: -1, label: ['視点を左へ', 'Look left'] },
   { id: 'camR', key: 'KeyC', pad: -1, label: ['視点を右へ', 'Look right'] },
   { id: 'map', key: 'KeyM', pad: 8, label: ['マップ', 'Map'] },

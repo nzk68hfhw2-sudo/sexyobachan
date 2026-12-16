@@ -46,7 +46,7 @@ const wheel = (z) => { const g = new THREE.CylinderGeometry(0.36, 0.36, 0.16, 12
 const rideMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.35 });
 const bikeGeo = (c) => mergeGeometries([wheel(0.78), wheel(-0.72), box(0.2, 0.3, 1.25, 0, 0.72, 0, c), box(0.28, 0.14, 0.62, 0, 0.94, -0.3, 0x1d1f26), box(0.16, 0.6, 0.14, 0, 0.82, 0.68, 0x8a8f99, -0.35), box(0.72, 0.07, 0.07, 0, 1.16, 0.56, 0x1d1f26), box(0.16, 0.16, 0.1, 0, 0.98, 0.84, 0xfff6d8), box(0.2, 0.12, 0.3, 0, 0.5, -0.1, 0x8a8f99)]);
 const boatGeo = (c) => mergeGeometries([box(2.5, 0.9, 5.4, 0, 0.25, -0.3, c), box(1.9, 0.85, 1.5, 0, 0.3, 2.9, c), box(1.1, 0.7, 0.9, 0, 0.36, 3.9, c), box(2.6, 0.12, 6.1, 0, 0.74, 0.05, 0xf2f2f2), box(1.5, 0.9, 1.3, 0, 1.2, -1.4, 0xf2f2f2), box(1.3, 0.34, 0.1, 0, 1.36, -0.74, 0x2a3140), box(0.5, 0.7, 0.5, 0, 0.9, -3.1, 0x1d1f26)]);
-const COLORS = [0xd63a3a, 0x2f6fd6, 0xf2c230, 0x2f9d6a, 0xff8a3d, 0x6a3fd6, 0xff70c0, 0x1d1f26];
+export const COLORS = [0xd63a3a, 0x2f6fd6, 0xf2c230, 0x2f9d6a, 0xff8a3d, 0x6a3fd6, 0xff70c0, 0x1d1f26];
 function add(list, kind, x, z, yaw) {
   const g = kind === 'bike' ? bikeGeo(COLORS[list.length % COLORS.length]) : boatGeo(COLORS[(list.length * 3 + 1) % COLORS.length]);
   const m = new THREE.Mesh(g, rideMat); m.castShadow = true; m.rotation.order = 'YXZ'; scene.add(m);
@@ -166,7 +166,7 @@ export function trafficLimit(c, target) {
   const base = c.i - (c.i % 3);
   for (let k = base; k < base + 3; k++) { // the two other cars of this lane
     const o = cars[k]; if (o === c || o.mode !== 0) continue;
-    let gap = (o.s - c.s) * c.dir; if (gap < 0) gap += HALF * 2;
+    let gap = (o.s - c.s) * c.dir; if (gap < 0) gap += HALF * 2; gap -= (o.e || 0) + (c.e || 0); // (a bus or a truck is longer: 60_carmodels.js)
     target = followSpeed(target, gap, o.cur);
   }
   return target;

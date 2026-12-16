@@ -15,7 +15,8 @@ import { gfx } from './50_gfx.js';
 import { carSlide, carTune, trafficLimit } from './54_rides.js';
 import { tr } from './i18n/i18n.ts';
 export const cars = [];
-let carBody, carLights, carPools;
+export let carBody, carLights; // (60_carmodels.js hides the box of a car it draws in detail)
+let carPools;
 export const _o = new THREE.Object3D();
 export const _cp = new V3();
 const BURNT = new THREE.Color(0x1c1a19);
@@ -75,7 +76,7 @@ export function updateCars(dt) {
     if (c.mode === 0) {
       const cx = c.axis === 0 ? c.s : c.lane, cz = c.axis === 0 ? c.lane : c.s;
       const dx = px - cx, dz = pz - cz;
-      const along = (c.axis === 0 ? dx : dz) * c.dir, lat = c.axis === 0 ? dz : dx;
+      const along = (c.axis === 0 ? dx : dz) * c.dir - (c.e || 0), lat = c.axis === 0 ? dz : dx;
       let target = c.v;
       // polite drivers stop for the player; wild ones do not
       if (!c.wild && Math.abs(lat) < 1.9 && along > 0 && along < 11 && player.pos.y < 3) target = along < 4.5 ? 0 : c.v * (along - 4.5) / 6.5;
@@ -105,19 +106,27 @@ export function updateCars(dt) {
   }
   carBody.instanceMatrix.needsUpdate = true; carLights.instanceMatrix.needsUpdate = true; if (pools) carPools.instanceMatrix.needsUpdate = true;
 }
+// A bus or a truck is longer than a car (c.e: half the extra length, set in 60_carmodels.js; 0 for a car): things collide with the
+// nearest point of its middle line. Returns the distance from that point to (x, z) and leaves the offset in _d.
+const _d = [0, 0];
+function spineOff(o, x, z) {
+  let dx = x - o.x, dz = z - o.z; const e = o.e;
+  if (e) { const fx = Math.sin(o.yaw), fz = Math.cos(o.yaw), a = Math.max(-e, Math.min(e, dx * fx + dz * fz)); dx -= fx * a; dz -= fz * a; }
+  _d[0] = dx; _d[1] = dz; return Math.hypot(dx, dz);
+}
 // on-foot player vs cars: parked cars block, moving wild cars send you flying
 export function playerVsCars() {
   if (player.pos.y > 1.8) return;
   for (const c of cars) {
     if (c.mode === 2) continue;
-    const dx = player.pos.x - c.x, dz = player.pos.z - c.z;
-    if (Math.abs(dx) > 3 || Math.abs(dz) > 3) continue;
-    const d = Math.hypot(dx, dz);
+    const e = c.e || 0;
+    if (Math.abs(player.pos.x - c.x) > 3 + e || Math.abs(player.pos.z - c.z) > 3 + e) continue;
+    const d = spineOff(c, player.pos.x, player.pos.z), dx = _d[0], dz = _d[1];
     if (d < 1.9) {
       if (c.mode === 0 && c.cur > 6) {
         player.vy = 12; player.onGround = false; player.vel.x = Math.sin(c.yaw) * c.cur * 1.3; player.vel.z = Math.cos(c.yaw) * c.cur * 1.3;
         addChaos(100, tr('車にぶつかった', 'Hit by a car'), true); setShake(0.6);
-      } else { player.pos.x = c.x + dx / (d || 1) * 1.9; player.pos.z = c.z + dz / (d || 1) * 1.9; }
+      } else { player.pos.x += dx / (d || 1) * 1.9 - dx; player.pos.z += dz / (d || 1) * 1.9 - dz; }
     }
   }
 }
@@ -191,10 +200,12 @@ export function driveCar(dt, ix, iz, dash) {
   const sp = Math.abs(drive.v);
   for (const o of cars) {
     if (o === c || o.mode === 2) continue;
-    const dx = o.x - c.x, dz = o.z - c.z;
-    if (Math.abs(dx) < 3.4 && Math.abs(dz) < 3.4 && Math.hypot(dx, dz) < 3.2 && Math.abs(o.y - c.y) < 2) {
+    const dx = o.x - c.x, dz = o.z - c.z, ce = c.e || 0, reach = 3.4 + ce + (o.e || 0);
+    if (Math.abs(dx) > reach || Math.abs(dz) > reach || Math.abs(o.y - c.y) >= 2) continue;
+    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), a = Math.max(-ce, Math.min(ce, dx * fx + dz * fz)), d = spineOff(o, c.x + fx * a, c.z + fz * a); // (nearest points of the two middle lines)
+    if (d < 3.2) {
       if (sp > 5) { explodeCar(o, sx * drive.v * 0.9, sz * drive.v * 0.9, sp < 20); drive.v *= 1 - 0.2 * (tn ? tn.ram : 1); setShake(Math.max(shake, 0.3)); }
-      else { const d = Math.hypot(dx, dz) || 1; c.x = o.x - dx / d * 3.2; c.z = o.z - dz / d * 3.2; }
+      else { const k = (3.2 - d) / (d || 1); c.x += _d[0] * k; c.z += _d[1] * k; }
     }
   }
   // residents in the way are knocked over

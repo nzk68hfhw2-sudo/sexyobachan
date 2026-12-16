@@ -8,7 +8,7 @@ export function initHelp(row: HTMLElement, panel: HTMLElement, playing: () => bo
   const btn = document.createElement('button'); btn.id = 'btnHelp'; btn.className = 'pill'; btn.type = 'button'; row.append(btn);
   const draw = (): void => {
     const m = inputMode(), vars: Record<string, string> = { move: moveKeys() };
-    for (const a of ['dash', 'jump', 'fire', 'next', 'prev', 'use', 'brake', 'map', 'phone', 'ach', 'shop', 'pause']) vars[a] = key(a);
+    for (const a of ['dash', 'jump', 'fire', 'next', 'prev', 'use', 'brake', 'view', 'map', 'phone', 'ach', 'shop', 'pause']) vars[a] = key(a);
     panel.textContent = '';
     const h = document.createElement('b'); h.textContent = t('help.title'); panel.append(h);
     for (const line of t(`help.${m}`, vars).split('\n')) panel.append(line, document.createElement('br'));
