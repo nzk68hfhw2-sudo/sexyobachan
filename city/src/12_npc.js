@@ -17,6 +17,7 @@ import { hitSign } from './44_neon.js';
 import { hitPatrol } from './46_patrol.js';
 import { bustPlayer, copTarget } from './53_wanted.js';
 import { walkerAI } from './54_rides.js';
+import { npcIdle, npcLook } from './64_citylook.js';
 import { tr } from './i18n/i18n.ts';
 // what they say, each line as [日本語, English]
 const NPC_LINES = [
@@ -67,7 +68,7 @@ loadPeople(0, 'assets/npc-a.txt'); loadPeople(1, 'assets/npc-b.txt');
 /** officers are blue; everybody else gets a faint tint of their own so a crowd is not all one colour */
 function tint(n) {
   if (!people.ready) return; const mm = people.models[n.i & 1], j = n.i >> 1;
-  for (const name of PART) { if (n.ty === 12) _nc.setHex(name === 'head' ? 0xff8a8a : 0x4f6bff); else _nc.setHSL(n.hue || 0, 0.35, 0.86); mm[name].setColorAt(j, _nc); mm[name].instanceColor.needsUpdate = true; }
+  for (const name of PART) { if (n.ty === 12) _nc.setHex(name === 'head' ? 0xff8a8a : 0x4f6bff); else if (name === 'head') _nc.setHSL(0.07, 0.3, 0.8 + (n.h2 || 0) * 0.2); else _nc.setHSL((name[0] === 'l' ? n.h2 : n.hue) || 0, n.sat || 0.35, n.lum || 0.86); mm[name].setColorAt(j, _nc); mm[name].instanceColor.needsUpdate = true; }
 }
 // type (n.ty): 0 walker, 12 police officer, 17 waiting for a taxi, 18 riding in the player's taxi and so not on the street (42_taxi.js)
 const SKIN = [0xf1c9a5, 0xe0ac7e, 0xc68642, 0x8d5524, 0xffe0bd, 0x7fd67f, 0x8fb8ff, 0xffffff, 0xff9ad5];
@@ -91,7 +92,7 @@ export function spawnNpc(n, first) {
   const arm = _nc.clone(); _nc.setHSL(Math.random(), 0.3, 0.2 + Math.random() * 0.2);
   if (n.ty === 12) { _nc.setHex(0x1a3fd0); npcTorso.setColorAt(i, _nc); _nc.setHex(0xff2a2a); npcHead.setColorAt(i, _nc); _nc.setHex(0x0c1a50); arm.setHex(0x1a3fd0); }
   npcLimb.setColorAt(i * 4, _nc); npcLimb.setColorAt(i * 4 + 1, _nc); npcLimb.setColorAt(i * 4 + 2, arm); npcLimb.setColorAt(i * 4 + 3, arm);
-  npcColorDirty = true; n.hue = Math.random(); tint(n);
+  npcColorDirty = true; n.hue = Math.random(); npcLook(n); tint(n);
 }
 let npcColorDirty = false, forceCop = false;
 export function setForceCop(v) { return (forceCop = v); } // forceCop is assigned from other files
@@ -107,7 +108,7 @@ let boingT = 0;
 /** Knocks a resident off their feet. They are not a target: no score, and they get up again. */
 export function flingNpc(n, vx, vy, vz) {
   if (n.st === 1) return;
-  n.st = 1; n.vx = vx; n.vy = vy; n.vz = vz; n.wx = rr2(-14, 14); n.b = 2;
+  n.st = 1; n.vx = vx; n.vy = vy; n.vz = vz; n.wx = rr2(-14, 14); n.b = 2; n.act = 0; // off the bench, out of the talk
   if (Math.random() < 0.5) say(n, line(HIT_LINES), 2.2);
   if (boingT <= 0) { boing(); boingT = 0.06; }
 }
@@ -188,7 +189,9 @@ export function updateNpcs(dt, t) {
       }
       else if (ty === 17) { mv = false; n.yaw = Math.atan2(dxp, dzp); aa = 3.1 + Math.sin(t * 9) * 0.35; yo = 0.1 * Math.abs(Math.sin(t * 6)); } // waiting for a taxi: waves at the player
       else { // waits at the kerb for the light; runs from gunfire, explosions and fights until the fright wears off
-        const k = walkerAI(n, dt); if (k === 0) mv = false; else if (k > 1) { sp = Math.max(sp, k); run = true; if (!n.ran && Math.random() < 0.12 && dp < 30) say(n, line(FLEE_LINES), 1.8); }
+        const k = walkerAI(n, dt), act = k > 1 ? 0 : npcIdle(n, dt); // sitting on a bench or standing in talk (64_citylook.js), until something frightens them
+        if (act) { mv = false; if (act > 1) { la = lb = -1.45; yo = 0.56 / n.sc - 0.76; } else if (n.mate && n.mate.act === 1) { n.yaw = Math.atan2(n.mate.x - n.x, n.mate.z - n.z); if ((Math.floor(t / 2.5) + i) & 1) aa = -0.9 + Math.sin(t * 5 + i) * 0.35; } }
+        else if (k === 0) mv = false; else if (k > 1) { sp = Math.max(sp, k); run = true; if (!n.ran && Math.random() < 0.12 && dp < 30) say(n, line(FLEE_LINES), 1.8); }
         n.ran = run;
       }
       if (mv && sp > 0) {
@@ -203,7 +206,7 @@ export function updateNpcs(dt, t) {
       if (pSpeed > 9 && dp < 0.5 + 0.45 * n.sc && Math.abs(player.pos.y - n.y) < 2) flingNpc(n, player.vel.x * 0.9, 7 + Math.random() * 5, player.vel.z * 0.9);
     }
     const s = n.sc;
-    _e.set(rx, n.yaw, 0); _q.setFromEuler(_e); _p.set(n.x, n.y + yo * s, n.z); _s.set(s, s, s);
+    _e.set(rx, n.yaw, 0); _q.setFromEuler(_e); _p.set(n.x, n.y + yo * s, n.z); _s.set(s * (n.w || 1), s, s * (n.w || 1));
     _root.compose(_p, _q, _s);
     _loc.position.set(0, 1.07, 0); _loc.rotation.set(0, 0, 0); _loc.scale.set(1, 1, 1); _loc.updateMatrix();
     _m4.multiplyMatrices(_root, _loc.matrix); npcTorso.setMatrixAt(i, _m4);
