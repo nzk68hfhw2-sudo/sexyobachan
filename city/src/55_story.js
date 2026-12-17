@@ -184,7 +184,7 @@ function hint() {
     if (simT - vehAt > 7) return null;
     const out = use('降りる', 'get out'), sep = '　';
     if (inputMode() === 'touch') return [veh === 'heli' ? tr('上昇・下降ボタンで高さを変える', 'UP and DOWN change your height') : veh === 'tank' ? tr('FIRE：主砲', 'FIRE: main gun') : tr('スティックを行きたい方向へ倒すと走る（真下でバック）', 'Push the stick where you want to go (straight down reverses)'), true];
-    return [veh === 'heli' ? `${key('jump')}${tr('：上昇', ': climb')}${sep}${key('down')}${tr('：下降', ': descend')}${sep}${out}` : veh === 'tank' ? `${key('fire')}${tr('：主砲', ': main gun')}${sep}${out}` : veh === 'car' ? `${key('brake')}${tr('：ハンドブレーキ', ': handbrake')}${sep}${out}` : out, true];
+    return [veh === 'heli' ? `${key('jump')}${tr('：上昇', ': climb')}${sep}${key('down')}${tr('：下降', ': descend')}${sep}${out}` : veh === 'tank' ? `${key('fire')}${tr('：主砲', ': main gun')}${sep}${out}` : veh === 'car' ? `${key('brake')}${tr('：ハンドブレーキ', ': handbrake')}${sep}${key('view')}${tr('：視点', ': view')}${sep}${out}` : out, true];
   }
   if (player.indoor) return null;
   // the same order the use button follows: bike or boat if nearer than any car, the tank, the helicopter, a car

@@ -7,7 +7,7 @@
 // boutique) are made here now as well. What you can do inside is at the end of the file.
 // Random numbers: this file has its own (the city's layout hangs on the seeded rand() of main.js).
 // =====================================================================
-import './56_places.js'; // load order: the previous file first
+import './60_carmodels.js'; // load order: the previous file first
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { $, CURB, N, blocks, camPitch, camYaw, camera, chime, col, isTouch, mapHooks, player, redrawMap, scene, setCamPitch, setCamYaw, solidAt, state, toast, whoosh } from './main.js';
