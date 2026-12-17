@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { OUTFITS, PAINTS, SAFEHOUSES, TUNE_MAX, TUNE_PRICE, tuneEffect } from '../../src/game/catalog';
-import { START_MONEY, Shop, defaultProgress, earn, fine, sanitizeProgress, spend } from '../../src/game/progress';
+import { ITEM_MAX, START_MONEY, Shop, bankMove, defaultProgress, earn, fine, sanitizeProgress, spend } from '../../src/game/progress';
 
 describe('progress', () => {
   it('a new game starts with a little money, the default outfit and the first safehouse', () => {
@@ -43,4 +43,34 @@ describe('shop', () => {
   });
   it('spending needs the whole price: nothing is taken when the player is short', () => { const p = defaultProgress(); p.money = 150; expect(spend(p, 120)).toBe(true); expect(p.money).toBe(30); expect(spend(p, 120)).toBe(false); expect(p.money).toBe(30); expect(spend(p, -5)).toBe(true); expect(p.money).toBe(30); });
   it('fines never take more than the player has', () => { const p = defaultProgress(); p.money = 300; expect(fine(p, 1000)).toBe(300); expect(p.money).toBe(0); earn(p, 50.7); expect(p.money).toBe(50); });
+});
+
+// The bank account and the pockets came with the shops you can walk into. Saves written before that have neither field.
+describe('bank and carried items', () => {
+  it('a new game has an empty account and empty pockets', () => { const p = defaultProgress(); expect(p.bank).toBe(0); expect(p.items).toEqual({ snack: 0, kit: 0 }); });
+  it('progress saved before the shops existed loads with an empty account and empty pockets, and keeps everything else', () => {
+    const old = { money: 4321, missions: { s01: { done: 1 } }, outfit: 'suit', outfits: ['default', 'suit'], tune: { engine: 2, grip: 0, armor: 1, paint: 0 }, paints: [0], safehouses: ['home', 'port'], travel: ['st_plaza'], tod: 1, weather: 'rain', dest: null, ending: true };
+    const p = sanitizeProgress(JSON.parse(JSON.stringify(old)));
+    expect(p.bank).toBe(0); expect(p.items).toEqual({ snack: 0, kit: 0 });
+    expect(p).toMatchObject(old);
+  });
+  it('keeps a valid account and valid pockets, and repairs wrong ones', () => {
+    expect(sanitizeProgress({ bank: 25000.7, items: { snack: 3, kit: 1 } })).toMatchObject({ bank: 25000, items: { snack: 3, kit: 1 } });
+    expect(sanitizeProgress({ bank: -5, items: { snack: 99, kit: -1 } })).toMatchObject({ bank: 0, items: { snack: ITEM_MAX.snack, kit: 0 } });
+    expect(sanitizeProgress({ bank: 'lots', items: [1, 2] })).toMatchObject({ bank: 0, items: { snack: 0, kit: 0 } });
+    expect(sanitizeProgress({ items: { snack: 'two' } }).items).toEqual({ snack: 0, kit: 0 });
+  });
+  it('money goes in and comes out, never more than there is', () => {
+    const p = defaultProgress(); p.money = 5000;
+    expect(bankMove(p, 1000)).toBe(1000); expect(p).toMatchObject({ money: 4000, bank: 1000 });
+    expect(bankMove(p, 9999)).toBe(4000); expect(p).toMatchObject({ money: 0, bank: 5000 });
+    expect(bankMove(p, -1500)).toBe(-1500); expect(p).toMatchObject({ money: 1500, bank: 3500 });
+    expect(bankMove(p, -1e9)).toBe(-3500); expect(p).toMatchObject({ money: 5000, bank: 0 });
+    expect(bankMove(p, 0)).toBe(0);
+  });
+  it('fines and hospital fees take from the pocket only', () => {
+    const p = defaultProgress(); p.money = 300; p.bank = 8000;
+    expect(fine(p, 1000)).toBe(300); expect(p).toMatchObject({ money: 0, bank: 8000 });
+    expect(spend(p, 100)).toBe(false); expect(p.bank).toBe(8000);
+  });
 });

@@ -52,9 +52,13 @@ let skipReq = false, used = null, lastSpot = null, lastSpotAt = 0, simT = 0; // 
 // E still answers a spot that was on offer a moment ago (the prompt is refreshed ten times a second, and a jolt — a bump, a launch —
 // can take the player out of reach between seeing the prompt and pressing the key)
 const SPOT_GRACE = 0.3; // seconds of game time
+// a passing remark in the talk box (a shop clerk, 62_interiors.js): it goes away by itself and never holds up the use button
+let chatT = 0;
+export function chat(text, sec = 3) { if (book.run) return; line = text || null; chatT = text ? sec : 0; } // (no text: the remark is taken away)
+const held = () => line && !chatT; // a line of the story is on screen: the use button moves it on
 function spotNow() {
   if (prompt.cur) return prompt.cur;
-  const s = lastSpot; if (!s || simT - lastSpotAt > SPOT_GRACE || line || ui.open || tank.ride || heli.ride) return null;
+  const s = lastSpot; if (!s || simT - lastSpotAt > SPOT_GRACE || held() || ui.open || tank.ride || heli.ride) return null;
   return Math.hypot(s.x - player.pos.x, s.z - player.pos.z) < s.r + 4 && (!s.when || s.when()) ? s : null;
 }
 const _toggleCar5 = toggleCar;
@@ -62,6 +66,7 @@ setToggleCar(function () {
   if (ui.open) return;
   if (book.run && book.run.def.steps[book.run.step].type === 'say') { skipReq = true; return; } // E moves the conversation on
   const s = spotNow();
+  if (chatT) { chatT = 0; line = null; }
   if (s) { lastSpot = null; s.act(); if (drive.car || ride.v) used = s; return; } // from a vehicle a spot answers once: the next E gets out
   _toggleCar5();
 });
@@ -122,7 +127,7 @@ export const speedKmh = () => kmh;
 export function startMission(id) {
   if (tank.ride || heli.ride) { toast(tr('この乗り物に乗ったままでは受けられません', 'You cannot take a job from this vehicle')); return false; }
   if (!book.start(id)) return false;
-  const d = book.run.def; banner(L(d.title), L(d.brief)); chime(); line = null; return true;
+  const d = book.run.def; banner(L(d.title), L(d.brief)); chime(); line = null; chatT = 0; return true;
 }
 export function abortMission(reason) {
   if (!book.run) return; const d = book.run.def; book.abort(); line = null; clearEnemies(MISSION_TAG);
@@ -145,7 +150,7 @@ export function missionTargets() { const o = book.run && book.run.objective(); r
 function handle(ev) {
   const done = book.run ? null : lastRun; // the mission that just ended, if one did
   for (const e of ev) {
-    if (e.type === 'line') line = L(e.text);
+    if (e.type === 'line') { line = L(e.text); chatT = 0; }
     else if (e.type === 'step') { line = null; chime(); }
     else if (e.type === 'spawn') spawnGroup({ x: e.group.at.x, z: e.group.at.z, drones: e.group.drones || 0, walkers: e.group.walkers || 0, boss: e.group.boss, tag: MISSION_TAG, aggro: true });
     else if (e.type === 'point') { chime(); toast(e.left ? tr(`あと ${e.left}`, `${e.left} to go`) : tr('すべてクリア！', 'All done!')); }
@@ -191,7 +196,7 @@ function hint() {
   for (const m of pads) if (Math.abs(m.x - px) < 5 && Math.abs(m.z - pz) < 5 && Math.abs((m.y || 0) - player.pos.y) < 3) return [tr('ジャンプ台：上に乗ると高く飛べる', 'Jump pad: step on it to launch'), true];
   return null;
 }
-export const talking = () => !!line;
+export const talking = () => !!held();
 let objSig = '', moneyWas = -1, starsWas = -1, showT = 0;
 function hud(t) {
   const story = $('story'), talk = $('talk'), pr = $('prompt');
@@ -208,9 +213,9 @@ function hud(t) {
     const who = speakerOf(line), s = document.createElement('small'); talk.textContent = ''; talk.classList.toggle('face', !!who.face);
     if (who.face) { const im = document.createElement('img'); im.src = who.face; im.alt = ''; const b = document.createElement('b'); b.textContent = who.name; talk.append(im, b); }
     talk.append(who.text); s.textContent = inputMode() === 'touch' ? tr('タップ：次へ', 'Tap: next') : `${key('use')}${tr('：次へ', ': next')}`; talk.appendChild(s); }
-  prompt.cur = line || ui.open ? null : findSpot();
+  prompt.cur = held() || ui.open ? null : findSpot();
   if (prompt.cur) { lastSpot = prompt.cur; lastSpotAt = simT; }
-  const h = prompt.cur ? [(inputMode() === 'touch' ? '' : key('use') + tr('：', ': ')) + prompt.cur.label(), false] : line || ui.open || state !== 'play' ? null : hint();
+  const h = prompt.cur ? [(inputMode() === 'touch' ? '' : key('use') + tr('：', ': ')) + prompt.cur.label(), false] : held() || ui.open || state !== 'play' ? null : hint();
   pr.style.display = h ? 'block' : 'none';
   if (h) { if (pr.textContent !== h[0]) pr.textContent = h[0]; pr.classList.toggle('soft', h[1]); }
   // money and the star count show up when they change and wherever something can be bought; the speed only in a vehicle
@@ -224,6 +229,7 @@ onFrame((dt) => {
   const t = performance.now() / 1000;
   if (state !== 'play') { $('story').style.display = $('talk').style.display = $('prompt').style.display = 'none'; objSig = ''; closeMenu(); return; }
   simT += dt;
+  if (chatT > 0 && (chatT -= dt) <= 0) { chatT = 0; line = null; }
   if (dt > 0) { const sp = Math.hypot(player.pos.x - lastX, player.pos.z - lastZ) / dt * 3.6; kmh += ((sp < 400 ? sp : kmh) - kmh) * Math.min(1, dt * 6); } // a teleport is not a speed
   lastX = player.pos.x; lastZ = player.pos.z;
   if (starGot > stars0) earn(game.prog, (starGot - stars0) * 200); stars0 = starGot; // a star is worth a little money too

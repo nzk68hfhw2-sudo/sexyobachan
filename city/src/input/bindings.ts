@@ -20,6 +20,7 @@ export const ACTIONS: readonly ActionDef[] = [
   { id: 'dash', key: 'ShiftLeft', pad: 10, label: ['ダッシュ', 'Sprint'] },
   { id: 'fire', key: 'KeyF', pad: 7, label: ['撃つ', 'Fire'] },
   { id: 'use', key: 'KeyE', pad: 3, label: ['乗る・降りる・入る・話す', 'Enter / Exit / Use'] },
+  { id: 'item', key: 'KeyZ', pad: 13, label: ['回復アイテムを使う', 'Use a healing item'] },
   { id: 'next', key: 'KeyR', pad: 5, label: ['次の武器', 'Next weapon'] },
   { id: 'prev', key: 'KeyT', pad: 4, label: ['前の武器', 'Previous weapon'] },
   { id: 'down', key: 'KeyX', pad: 6, label: ['下降（ヘリ）', 'Descend (helicopter)'] },

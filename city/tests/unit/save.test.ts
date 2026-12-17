@@ -106,3 +106,22 @@ describe('SaveStore', () => {
     expect(kv.data.size).toBe(0);
   });
 });
+
+// Shops you can walk into added a bank account and carried items to the progress. The save format stayed v3.
+describe('saves written before the bank and the carried items existed', () => {
+  // exactly what 0.40 wrote (no "bank", no "items")
+  const OLD_V3 = '{"v":3,"app":"0.40.0","savedAt":1800000000000,"playSec":900,"name":"サバイバー","char":"B","player":{"x":12.5,"y":0.25,"z":-40,"facing":1.2},"cam":{"yaw":0.3,"pitch":0.28},"stars":7,"chaos":4200,"heat":0,"prog":{"money":12345,"missions":{"s01":{"done":1}},"outfit":"suit","outfits":["default","suit"],"tune":{"engine":1,"grip":0,"armor":0,"paint":0},"paints":[0],"safehouses":["home"],"travel":["st_plaza"],"tod":2,"weather":"clear","dest":null,"ending":false}}';
+  it('still load, in every slot, with an empty account and empty pockets', () => {
+    const kv = memoryStorage({ gc_save_auto: OLD_V3, gc_save_1: OLD_V3, gc_save_2: OLD_V3, gc_save_3: OLD_V3 }), store = new SaveStore(kv);
+    for (const info of store.list()) {
+      expect(info.unreadable, info.slot).toBe(false);
+      expect(info.save, info.slot).toMatchObject({ v: 3, stars: 7, char: 'B', prog: { money: 12345, outfit: 'suit', missions: { s01: { done: 1 } }, bank: 0, items: { snack: 0, kit: 0 } } });
+    }
+  });
+  it('the new fields are written and read back', () => {
+    const store = new SaveStore(memoryStorage()), s = parseSave(OLD_V3)!;
+    s.prog.bank = 50_000; s.prog.items = { snack: 2, kit: 1 };
+    expect(store.write('1', s)).toBe(true);
+    expect(store.read('1')!.prog).toMatchObject({ money: 12345, bank: 50_000, items: { snack: 2, kit: 1 } });
+  });
+});
