@@ -2,7 +2,7 @@
 // BRIDGE — the only surface the TypeScript side (src/**/*.ts) talks to. Small and explicit on purpose:
 // each entry becomes a normal typed import once the file that owns the data is converted to a module.
 // =====================================================================
-import './56_places.js'; // load order: the previous file first
+import './64_citylook.js'; // load order: the previous file first
 import { gfxInfo } from './50_gfx.js';
 import { setWeather, weather, weatherInfo } from './51_sky.js';
 import { wantedInfo } from './53_wanted.js';

@@ -136,6 +136,7 @@ for (const m of lampMat) m.color.setScalar(1.8); // brighter than white: glows w
 
 /*@slice*/
 // ---------------------------------------------------------------- things on the pavement, by district
+export const benches = []; // [x, z, ry]: residents sit on them (64_citylook.js)
 const roofProps = []; // { r, it, y }: things standing on a roof; they vanish with the building and come back with it
 {
   const P = { hedge: [], bench: [], hydrant: [], mailbox: [], busstop: [], container: [], statue: [], fence: [] };
@@ -153,7 +154,7 @@ const roofProps = []; // { r, it, y }: things standing on a roof; they vanish wi
       }
       if (d === 'lux' && rnd() < 0.3) { const [x, z, ry] = side(b, s, pk([6, BLOCK - 6]), 3); put(P.statue, x, z, ry); }
       if (d === 'down' || d === 'mid') {
-        if (rnd() < 0.5) { const [x, z, ry] = side(b, s, rr(12, BLOCK - 12), 3.7); put(P.bench, x, z, ry); }
+        if (rnd() < 0.5) { const [x, z, ry] = side(b, s, rr(12, BLOCK - 12), 3.7); put(P.bench, x, z, ry); benches.push([x, z, ry]); }
         if (rnd() < 0.22) { const [x, z, ry] = side(b, s, rr(14, BLOCK - 14), 2.2); put(P.busstop, x, z, ry); }
       }
       if (d === 'harbor' || d === 'ind') {
