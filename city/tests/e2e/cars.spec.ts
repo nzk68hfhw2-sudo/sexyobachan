@@ -28,6 +28,7 @@ test('中: near cars are detailed models with wheels, one mesh per type; far car
   const mix = await page.evaluate(() => { const n: Record<string, number> = {}; for (const c of window.__gc.cars) n[c.ty] = (n[c.ty] || 0) + 1; return n; });
   for (const t of TYPES) expect(mix[t], `some ${t} in traffic`).toBeGreaterThan(3);
   expect(mix.my, 'exactly one car is the player\'s own').toBe(1);
+  expect(mix.police, 'police cars are not part of the traffic (they come when you are wanted)').toBeUndefined();
   expect(mix.sedan, 'the plain saloon is the most common').toBeGreaterThan(mix.bus);
 
   const ids = await lineUp(page);

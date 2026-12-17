@@ -31,7 +31,7 @@ const TY = {
   sports: { L: 4.4, W: 0.95, g: 0.14, b: 0.84, r: 0.32, ax: [0.2, 0.8], p: [[0, 0.56], [0.06, 0.7], [0.2, 0.8], [0.35, 0.84], [0.5, 1.18], [0.66, 1.16], [0.9, 0.9], [1, 0.84]], pl: [], tu: 0.72, tp: 0.18, n: 8 },
   truck: { L: 6.4, W: 1.05, g: 0.4, b: 1.25, r: 0.45, ax: [0.15, 0.78], p: [[0, 0.95], [0.02, 1.2], [0.06, 2.2], [0.27, 2.2], [0.29, 0.98], [1, 0.95]], pl: [], dl: [0.08, 0.26], tu: 0.92, tp: 0.05, ns: 1, top: 3.02, n: 8 },
   bus: { L: 9, W: 1.2, g: 0.32, b: 1.3, r: 0.48, ax: [0.2, 0.76], p: [[0, 1.25], [0.012, 1.3], [0.03, 2.95], [0.985, 2.95], [1, 1.3]], pl: [0.14, 0.27, 0.4, 0.53, 0.66, 0.79, 0.92], dl: [0.05, 0.13], tu: 0.96, tp: 0.04, ns: 1, n: 5 },
-  taxi: { n: 9 }, police: { two: 1 }, my: { L: 4.5, W: 0.95, g: 0.16, b: 0.86, r: 0.34, ax: [0.2, 0.8], p: [[0, 0.6], [0.05, 0.72], [0.2, 0.82], [0.33, 0.86], [0.47, 1.26], [0.66, 1.24], [0.88, 0.96], [1, 0.9]], pl: [0.6], tu: 0.74, tp: 0.16, my: 1 },
+  taxi: { n: 9 }, police: { two: 1, n: 0 }, my: { L: 4.5, W: 0.95, g: 0.16, b: 0.86, r: 0.34, ax: [0.2, 0.8], p: [[0, 0.6], [0.05, 0.72], [0.2, 0.82], [0.33, 0.86], [0.47, 1.26], [0.66, 1.24], [0.88, 0.96], [1, 0.9]], pl: [0.6], tu: 0.74, tp: 0.16, my: 1 },
 };
 for (const k of ['taxi', 'police']) TY[k] = { ...TY.sedan, ...TY[k], [k]: 1 };
 for (const k in TY) { const S = TY[k]; S.H = Math.max(...S.p.map((q) => q[1])); S.top = S.top || S.H + 0.06; S.e = Math.max(0, (S.L - 5) / 2); S.name = k; }
@@ -152,7 +152,7 @@ function build(S) {
 }
 // one wheel for every car: tyre and rim turned on a lathe, 1 m in radius (scaled to the car), the outside facing +x
 const wheelG = (() => {
-  const g = new THREE.LatheGeometry([[0.97, -0.3], [1, -0.24], [1, 0.24], [0.96, 0.31], [0.7, 0.32], [0.66, 0.27], [0.6, 0.2], [0.22, 0.24], [0, 0.26]].map((p) => new THREE.Vector2(p[0], p[1])), 16).rotateZ(-Math.PI / 2);
+  const g = new THREE.LatheGeometry([[0.97, -0.3], [1, -0.24], [1, 0.24], [0.96, 0.31], [0.7, 0.32], [0.66, 0.27], [0.6, 0.2], [0.22, 0.24], [0, 0.26]].map((p) => new THREE.Vector2(p[0], p[1])), 12).rotateZ(-Math.PI / 2);
   const p = g.attributes.position, a = new Float32Array(p.count * 3), q = new THREE.Color();
   for (let i = 0; i < p.count; i++) { const rad = Math.hypot(p.getY(i), p.getZ(i)); q.set(rad > 0.68 ? 0x0d0d0f : rad < 0.3 || (i / 9 | 0) % 2 ? 0xaab0ba : 0x26282d).toArray(a, i * 3); }
   g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g;
@@ -161,11 +161,13 @@ const wheelG = (() => {
 // ---------- the instanced meshes ----------
 const CAP = 48; // the most detailed cars of one type at a time
 function inst(g, m, n, shadow) { const o = new THREE.InstancedMesh(g, m, n); o.frustumCulled = false; o.count = 0; o.visible = false; o.castShadow = !!shadow; o.setColorAt(0, WHITE); scene.add(o); return o; }
+// (a detailed car throws its shadow with the old box, stretched to its size: the shadow map draws 12 triangles instead of the whole body)
+const shade = inst(carBody.geometry, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), CAP + patrols.length, 1);
 const wheels = inst(wheelG, wheelM, (CAP + patrols.length) * 4), kinds = {}; // kinds: the types built so far (a type is built the first time one of its cars comes near)
 function kind(name) {
   const S = TY[name], n = S.my ? 1 : S.police ? patrols.length : CAP, [bg, gg] = build(S);
   const st = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); bg.setAttribute('st', st);
-  return (kinds[name] = { S, st, n: 0, tris: (bg.attributes.position.count + gg.attributes.position.count) / 3, body: inst(bg, paints[(S.my ? 2 : 0) + (hi ? 1 : 0)], n, 1), glass: inst(gg, glassM, n) });
+  return (kinds[name] = { S, st, n: 0, tris: (bg.attributes.position.count + gg.attributes.position.count) / 3, body: inst(bg, paints[(S.my ? 2 : 0) + (hi ? 1 : 0)], n), glass: inst(gg, glassM, n) });
 }
 onLevel((P) => { hi = P.reflections; for (const k in kinds) kinds[k].body.material = paints[(kinds[k].S.my ? 2 : 0) + (hi ? 1 : 0)]; });
 // how far the detailed cars reach, and how many at most: [metres, cars] (低 keeps the boxes everywhere)
@@ -240,7 +242,7 @@ if (isTouch) {
 const sign = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.15, 0.18), new THREE.MeshBasicMaterial({ color: 0xffe14a })); sign.visible = false; scene.add(sign);
 
 // ---------- every frame ----------
-const near = [], _w = new THREE.Object3D(), _mc = new THREE.Matrix4(), _m = new THREE.Matrix4(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _v = new THREE.Vector3();
+const near = [], _w = new THREE.Object3D(), _mc = new THREE.Matrix4(), _m = new THREE.Matrix4(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _v = new THREE.Vector3(), _s = new THREE.Vector3();
 _w.rotation.order = 'YXZ';
 let wn = 0, flashT = 0;
 /** one detailed car: body, glass and four wheels. o: x y z yaw rx rz; sp speed; lean: [pitch, roll] of the body on its springs */
@@ -249,6 +251,7 @@ function draw(K, o, color, burnt, brake, spin, steer, pitch, roll) {
   const y = o.y + (Math.abs(Math.sin(o.rx)) + Math.abs(Math.sin(o.rz))) * 0.6 + (flip ? S.H : 0);
   _o.position.set(o.x, y, o.z); _o.rotation.set(o.rx, o.yaw, o.rz); _o.updateMatrix(); _mc.copy(_o.matrix);
   if (pitch || roll) { _o.rotation.set(o.rx + pitch, o.yaw, o.rz + roll); _o.updateMatrix(); }
+  shade.setMatrixAt(wn / 4, _m.copy(_mc).scale(_s.set(S.W / 0.95, S.H / 1.64, S.L / 4.4)));
   K.body.setMatrixAt(i, _o.matrix); K.glass.setMatrixAt(i, _o.matrix); K.body.setColorAt(i, color); K.glass.setColorAt(i, burnt ? SOOT : WHITE); K.st.array[i] = burnt ? -1 : brake;
   for (let k = 0; k < 4; k++) {
     const left = k & 1, front = k < 2;
@@ -323,8 +326,8 @@ onFrame((dt) => {
     const K = kinds[k]; K.body.count = K.glass.count = K.n; K.body.visible = K.glass.visible = K.n > 0;
     if (K.n) { K.body.instanceMatrix.needsUpdate = K.glass.instanceMatrix.needsUpdate = K.body.instanceColor.needsUpdate = K.glass.instanceColor.needsUpdate = K.st.needsUpdate = true; }
   }
-  wheels.count = wn; wheels.visible = wn > 0;
-  if (wn) { wheels.instanceMatrix.needsUpdate = wheels.instanceColor.needsUpdate = true; carBody.instanceMatrix.needsUpdate = carLights.instanceMatrix.needsUpdate = true; }
+  wheels.count = wn; shade.count = wn / 4; wheels.visible = shade.visible = wn > 0;
+  if (wn) { wheels.instanceMatrix.needsUpdate = wheels.instanceColor.needsUpdate = shade.instanceMatrix.needsUpdate = true; carBody.instanceMatrix.needsUpdate = carLights.instanceMatrix.needsUpdate = true; }
   // smoke drifts up, swells and thins out
   let live = false;
   for (let i = 0; i < PUFFS; i++) { const q = puffs[i]; if (q.t <= 0) continue; q.t -= dt; q.y += dt * 0.9; live = true; const s = q.t <= 0 ? 0 : q.s * (2.2 - q.t * 1.4) * Math.min(1, q.t * 3); _w.position.set(q.x, q.y, q.z); _w.rotation.set(0, 0, 0); _w.scale.setScalar(s); _w.updateMatrix(); smoke.setMatrixAt(i, _w.matrix); }
