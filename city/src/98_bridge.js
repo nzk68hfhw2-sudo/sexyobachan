@@ -2,7 +2,8 @@
 // BRIDGE — the only surface the TypeScript side (src/**/*.ts) talks to. Small and explicit on purpose:
 // each entry becomes a normal typed import once the file that owns the data is converted to a module.
 // =====================================================================
-import './64_citylook.js'; // load order: the previous file first
+import './66_freedom.js'; // load order: the previous file first
+import { openPhoto, view } from './66_freedom.js';
 import { gfxInfo } from './50_gfx.js';
 import { setWeather, weather, weatherInfo } from './51_sky.js';
 import { wantedInfo } from './53_wanted.js';
@@ -63,6 +64,9 @@ export const bridge = {
     setProgress(s.prog); // money, missions, clothes, workshop, safehouses
   },
   setPad(x, y, lx, ly) { padIn.x = x; padIn.y = y; padIn.lx = lx; padIn.ly = ly; },
+  photo() { return openPhoto(); }, // the photo mode (66_freedom.js)
+  view() { view.toggle(); return view.on; }, // first-person view on / off
+  get viewOn() { return view.on; },
   toast(m) { toast(m); },
   banner(a, b) { banner(a, b); },
 };

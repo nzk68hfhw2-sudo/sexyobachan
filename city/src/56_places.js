@@ -18,7 +18,7 @@ import { setWeather, weather } from './51_sky.js';
 import { hideOut, wanted } from './53_wanted.js';
 import { leaveRide, ride } from './54_rides.js';
 import { beacon, book, clearDest, closeMenu, dest, flushBeacons, missionTargets, openMenu, setDest, spots, yen } from './55_story.js';
-import { CLOTHES_SHOPS, GARAGES, HOSPITAL, OUTFITS, PAINTS, POLICE, SAFEHOUSES, STATIONS, TUNES, TUNE_MAX, TUNE_PRICE, outfitById } from './game/catalog.ts';
+import { CLOTHES_SHOPS, GARAGES, HOSPITAL, OUTFITS, PAINTS, POLICE, SAFEHOUSES, STATIONS, TUNES, TUNE_MAX, TUNE_PRICE, carById, outfitById } from './game/catalog.ts';
 import { Shop } from './game/progress.ts';
 import { game, onProgress } from './game/state.ts';
 import { route } from './nav/route.ts';
@@ -26,6 +26,7 @@ import { lang, onLang, tr } from './i18n/i18n.ts';
 import { initHelp } from './ui/help.ts';
 import { goIn, goOut, indoor } from './62_interiors.js';
 import './ui/labels.ts';
+import { carMenu } from './66_freedom.js';
 
 const L = (p) => p[lang() === 'en' ? 1 : 0];
 const said = { ok: () => chime(), poor: () => toast(tr('お金が足りません', 'Not enough money')), max: () => toast(tr('これ以上は強化できません', 'Already at the maximum')), owned: () => toast(tr('もう持っています', 'You already own this')), unknown: () => {} };
@@ -63,11 +64,11 @@ export function wardrobe(shop) {
 // ---------- the player's own car ----------
 const MY = 5;
 export const myCar = cars[MY];
-function parkMyCar(at) { const c = myCar; if (drive.car === c) return; c.mode = 3; c.timer = 1e9; c.x = at.x + 6; c.z = at.z - 4.6; c.y = 0; c.yaw = Math.PI / 2; c.rx = c.rz = 0; c.burnt = false; paintCar(c, PAINTS[game.prog.tune.paint].color); }
+export function parkMyCar(at) { const c = myCar; if (drive.car === c) return; c.mode = 3; c.timer = 1e9; c.x = at.x + 6; c.z = at.z - 4.6; c.y = 0; c.yaw = Math.PI / 2; c.rx = c.rz = 0; c.burnt = false; paintCar(c, PAINTS[game.prog.tune.paint].color); }
 myCar.mine = true; parkMyCar(SAFEHOUSES[0].at);
 function garage() {
   if (drive.car !== myCar) { toast(tr('マイカーで来てください（隠れ家の前に停めてあります）', 'Come in your own car (it is parked outside the safehouse)')); return; }
-  openMenu('placeUI', tr('カスタムガレージ', 'Custom garage'), `${tr('所持金', 'Money')} ${yen(game.prog.money)}`, () => {
+  openMenu('placeUI', tr('カスタムガレージ', 'Custom garage'), `${L(carById(game.prog.car).name)}　${tr('所持金', 'Money')} ${yen(game.prog.money)}`, () => {
     const t = game.prog.tune, out = [tr('性能', 'Performance')];
     for (const u of TUNES) out.push({ id: u.id, label: `${L(u.name)}　Lv ${t[u.id]} / ${TUNE_MAX}　${L(u.note)}`, right: t[u.id] >= TUNE_MAX ? 'MAX' : yen(TUNE_PRICE[t[u.id]]), disabled: t[u.id] >= TUNE_MAX, act: () => { pay(Shop.tune(game.prog, u.id)); } });
     out.push(tr('塗装', 'Paint'));
@@ -86,6 +87,7 @@ export function houseMenu(h) {
     { id: 'sleep', label: tr('眠る（時間が進む・セーブ）', 'Sleep (time passes, game is saved)'), right: 'Zzz', act: () => { sleep(); return true; } },
     { id: 'wardrobe', label: tr('着替える', 'Change clothes'), right: '→', act: () => { wardrobe(false); } },
     { id: 'car', label: tr('マイカーを呼ぶ', 'Call your car'), right: '→', act: () => { parkMyCar(h.at); toast(tr('マイカーを外に停めました', 'Your car is parked outside')); return true; } },
+    { id: 'cars', label: tr('乗る車をえらぶ', 'Choose your car'), right: '→', act: () => { carMenu(h.at, false); } },
   ]);
 }
 const owns = (h) => game.prog.safehouses.includes(h.id);
@@ -176,4 +178,4 @@ onFrame((dt) => {
   pathT -= dt; if (pathT <= 0) { pathT = 0.4; repath(); }
   flushBeacons();
 });
-export function placesInfo() { return { indoor: indoor.room, outfit: game.prog.outfit, hat: Object.keys(hats).find((k) => hats[k].visible) || 'none', tune: { ...game.prog.tune }, myCar: { x: myCar.x, z: myCar.z, mode: myCar.mode, driving: drive.car === myCar }, safehouses: [...game.prog.safehouses], travel: [...game.prog.travel], dest: dest.on ? { x: dest.x, z: dest.z } : null, path: path.length }; }
+export function placesInfo() { return { indoor: indoor.room, outfit: game.prog.outfit, hat: Object.keys(hats).find((k) => hats[k].visible) || 'none', tune: { ...game.prog.tune }, car: game.prog.car, cars: [...game.prog.cars], myCar: { x: myCar.x, z: myCar.z, mode: myCar.mode, driving: drive.car === myCar }, safehouses: [...game.prog.safehouses], travel: [...game.prog.travel], dest: dest.on ? { x: dest.x, z: dest.z } : null, path: path.length }; }

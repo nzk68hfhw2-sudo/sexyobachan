@@ -148,7 +148,7 @@ test('低 on a phone: boxes only, as before — the view button and the gamepad 
   // the controls screen names it, with its key and its button
   await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape' })));
   await page.locator('#pSettings').click(); await page.locator('#sControls').click();
-  await expect(page.locator('#pause [data-action="view"] b')).toHaveText('視点切りかえ（車）');
+  await expect(page.locator('#pause [data-action="view"] b')).toHaveText('視点切りかえ（主観視点）');
   await expect(page.locator('#pause [data-action="view"] span')).toContainText('P'); await expect(page.locator('#pause [data-action="view"] span')).toContainText('X');
   expect(errors).toEqual([]);
   await ctx.close();
