@@ -15,7 +15,7 @@ import { tank } from './29_tank.js';
 import { taxi } from './42_taxi.js';
 import { patrols } from './46_patrol.js';
 import { gfx, onFrame, onLevel } from './50_gfx.js';
-import { COLORS, bikes, boats } from './54_rides.js';
+import { COLORS, bikes, boats, ride } from './54_rides.js';
 import { myCar } from './56_places.js';
 import { onLang, tr } from './i18n/i18n.ts';
 
@@ -45,6 +45,10 @@ for (const k in TY) { const S = TY[k]; S.H = Math.max(...S.p.map((q) => q[1])); 
     if (c.ty === 'taxi') paintCar(c, 0xf2c230);
   }
 }
+// the player's own car can be any of the dealer's types (66_freedom.js): the same body, with a cabin to sit in
+for (const k of ['kei', 'sedan', 'van', 'suv', 'truck', 'sports']) TY['my_' + k] = { ...TY[k], my: 1, n: 0 };
+/** make car c (the player's own) a car of the dealer's type id ('my' is the custom car) */
+export function setCarType(c, id) { c.ty = TY['my_' + id] ? 'my_' + id : 'my'; c.e = TY[c.ty].e; }
 
 // ---------- materials ----------
 // One shader for the paint, the trim and the lamps of a car: the vertex attribute k says which (0 paint: the car's own colour,
@@ -140,9 +144,11 @@ function build(S) {
     bx(0.24, 0.16, 0.02, 0, b - 0.12, cz - 0.375, 0x3a6a8a, 2); bx(0.2, 0.22, 0.9, 0, sy + 0.05, cz - 0.85, 0x2b2e36); // screen, centre console
     put(new THREE.TorusGeometry(0.17, 0.022, 6, 16).rotateX(-0.35), -sx, b + 0.02, cz - 0.55, 0x4a4e58); bx(0.05, 0.05, 0.3, -sx, b - 0.03, cz - 0.42, 0x1c1e24, 1, -0.35); bx(0.3, 0.035, 0.03, -sx, b + 0.02, cz - 0.55, 0x4a4e58); // steering wheel
     two(0.05, 0.34, 1.2, W - 0.1, b - 0.2, cz - 0.9, 0x2b2e36); // door trim
+  }
+  if (S.name === 'my') { // the custom car: a wing and two exhausts
     bx(2 * wn - 0.2, 0.03, 0.24, 0, y1 + 0.17, -zF + 0.16, 0xffffff, 0); two(0.05, 0.16, 0.1, wn - 0.3, y1 + 0.08, -zF + 0.16, DARK); two(0.1, 0.08, 0.12, 0.42, g + 0.05, -zF, 0x8a8f99); // wing, exhausts
     bx(0.5, 0.03, 0.03, 0, y1 + 0.02, -zF + 0.03, 0xff2a2a, 3);
-  } else if (!S.ns) { two(0.46, sh + 0.1, 0.12, sx, b + sh / 2 - 0.05, cz - 0.9, 0x1d1f24); bx(tw - 0.1, sh, 0.12, 0, b + sh / 2 - 0.05, zf(ce) + 0.15, 0x1d1f24); } // seat backs seen through the glass
+  } else if (!S.ns && !S.my) { two(0.46, sh + 0.1, 0.12, sx, b + sh / 2 - 0.05, cz - 0.9, 0x1d1f24); bx(tw - 0.1, sh, 0.12, 0, b + sh / 2 - 0.05, zf(ce) + 0.15, 0x1d1f24); } // seat backs seen through the glass
   if (S.taxi) bx(0.4, 0.15, 0.18, 0, H + 0.14, zf(0.52), 0xffe9a0, 2); // roof sign
   if (S.police) { bx(1.2, 0.05, 0.3, 0, H + 0.08, zf(0.55), DARK); bx(0.56, 0.12, 0.26, -0.29, H + 0.15, zf(0.55), 0xff2020, 4); bx(0.56, 0.12, 0.26, 0.29, H + 0.15, zf(0.55), 0x2060ff, 5); } // light bar
   if (S.name === 'truck') bx(2 * W, 2, L * 0.69, 0, 2, zf(0.3) - L * 0.345, 0xdfe2e6); // cargo box
@@ -226,9 +232,9 @@ let puffN = 0, markN = 0, puffT = 0; const last = [null, null]; // (last: where 
 smoke.count = PUFFS; for (let i = 0; i < PUFFS; i++) smoke.setMatrixAt(i, ZERO);
 
 // ---------- the view from inside ----------
-export const carView = { inside: false };
+export const carView = { inside: false, foot: false }; // foot: the view from the eyes, on foot (66_freedom.js)
 let hidden = false; // the player's figure is put away while the view is inside
-export function toggleView() { if (state === 'play' && drive.car) carView.inside = !carView.inside; }
+export function toggleView() { if (state !== 'play') return; if (drive.car) carView.inside = !carView.inside; else if (!ride.v && !heli.ride && !tank.ride) carView.foot = !carView.foot; }
 addEventListener('keydown', (e) => { if (e.code === 'KeyP' && !e.repeat) toggleView(); });
 let viewBtn = null;
 if (isTouch) {

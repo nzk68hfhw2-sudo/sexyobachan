@@ -32,7 +32,7 @@ export const yen = (n) => '¥' + Math.floor(n).toLocaleString(lang() === 'en' ? 
 
 // ---------- beacons: columns of light that mark places ----------
 const BEACON_N = 96, _m = new THREE.Matrix4(), _c = new THREE.Color();
-const beaconMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 20, 1, true).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide, fog: false }), BEACON_N);
+export const beaconMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 20, 1, true).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide, fog: false }), BEACON_N);
 beaconMesh.frustumCulled = false; beaconMesh.count = 0; beaconMesh.renderOrder = 5; scene.add(beaconMesh);
 let beaconK = 0;
 /** Draw a beacon this frame (call every frame from an onFrame handler). */
@@ -96,11 +96,14 @@ export function openMenu(id, title, sub, items) {
     if (typeof it === 'string') { const e = document.createElement('h3'); e.textContent = it; box.appendChild(e); continue; }
     const b = document.createElement('button'), a = document.createElement('span'), c = document.createElement('span'); a.textContent = it.label; c.textContent = it.right || ''; b.append(a, c);
     if (it.id) b.dataset.id = it.id; if (it.done) b.className = 'done'; b.disabled = !!it.disabled || !it.act;
-    b.addEventListener('click', () => { const at = box.scrollTop; if (it.act() === true) closeMenu(); else if (ui.open === root) { openMenu(id, title, sub, items); ui.open.firstChild.scrollTop = at; } });
+    b.addEventListener('click', (e) => { if (e.detail && !armed) return; const at = box.scrollTop; if (it.act() === true) closeMenu(); else if (ui.open === root) { openMenu(id, title, sub, items); ui.open.firstChild.scrollTop = at; } });
     box.appendChild(b);
   }
-  const x = document.createElement('button'); x.dataset.id = 'close'; x.dataset.back = '1'; x.innerHTML = `<span>${tr('とじる', 'Close')}</span><span>Esc</span>`; x.addEventListener('click', closeMenu); box.appendChild(x);
-  root.addEventListener('click', (e) => { if (e.target === root) closeMenu(); });
+  const x = document.createElement('button'); x.dataset.id = 'close'; x.dataset.back = '1'; x.innerHTML = `<span>${tr('とじる', 'Close')}</span><span>Esc</span>`; x.addEventListener('click', (e) => { if (!e.detail || armed) closeMenu(); }); box.appendChild(x);
+  // a tap on a phone opens the menu on its press, and its click then lands on whatever is under the finger: a click counts
+  // only after a press in the menu itself (keys and pads click with detail 0), and a tap outside the box closes it only if it began there
+  let downHere = false, armed = false; root.addEventListener('pointerdown', (e) => { armed = true; downHere = e.target === root; }, true);
+  root.addEventListener('click', (e) => { if (e.target === root && downHere) closeMenu(); });
   $('app').appendChild(root); ui.open = root; bridge.paused = true; // the city waits while a menu is open
   $('prompt').style.display = 'none'; // (the frame handler that would hide it does not run while the city waits)
 }

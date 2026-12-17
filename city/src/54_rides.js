@@ -146,7 +146,7 @@ export function driveRide(dt, ix, iz, dash) {
 }
 /** Handbrake and grip for the car being driven (called from driveCar): returns the direction the car actually travels in. */
 export function carSlide(dt, c) {
-  const hb = !!keys.KeyV, t = c.mine ? tuneEffect(game.prog.tune) : null, grip = (hb ? 1.7 : 8) * (t ? t.grip : 1);
+  const hb = !!keys.KeyV, t = c.mine ? tuneEffect(game.prog.tune, game.prog.car) : null, grip = (hb ? 1.7 : 8) * (t ? t.grip : 1);
   if (drive.dir === undefined) drive.dir = c.yaw;
   drive.dir = turnTo(drive.dir, c.yaw, Math.min(1, dt * grip));
   const slip = Math.abs(Math.sin(c.yaw - drive.dir));
@@ -156,7 +156,7 @@ export function carSlide(dt, c) {
   return drive.dir;
 }
 /** speed / acceleration multipliers for the car being driven: the workshop's work counts on the player's own car */
-export function carTune(c) { return c && c.mine ? tuneEffect(game.prog.tune) : null; }
+export function carTune(c) { return c && c.mine ? tuneEffect(game.prog.tune, game.prog.car) : null; }
 
 // ---------- manners ----------
 /** Traffic: how fast car c may go (red lights, the car in front). Wild drivers do not ask. The arithmetic is in src/ai/manners.ts. */

@@ -30,9 +30,23 @@ export const PAINTS: readonly { name: L; color: number; price: number }[] = [
   { name: ['黒', 'Black'], color: 0x1b1c20, price: 800 }, { name: ['黄', 'Yellow'], color: 0xf5c400, price: 800 }, { name: ['ピンク', 'Pink'], color: 0xff4fa3, price: 1200 },
   { name: ['ミントグリーン', 'Mint green'], color: 0x39d98a, price: 1200 }, { name: ['金', 'Gold'], color: 0xd4a017, price: 8000 },
 ];
-/** multipliers the player's own car gets from its tuning levels */
-export function tuneEffect(t: { engine: number; grip: number; armor: number }): { speed: number; accel: number; grip: number; ram: number } {
-  return { speed: 1 + t.engine * 0.1, accel: 1 + t.engine * 0.1, grip: 1 + t.grip * 0.18, ram: 1 - t.armor * 0.22 };
+/** the cars the dealer sells (the types of 60_carmodels.js). 'my' is the custom car every game starts with.
+ * speed, accel, grip: multipliers; ram: how much speed a ram costs (lower is better) */
+export interface CarType { id: string; name: L; price: number; speed: number; accel: number; grip: number; ram: number }
+export const CARS: readonly CarType[] = [
+  { id: 'my', name: ['カスタムカー', 'Custom car'], price: 0, speed: 1, accel: 1, grip: 1, ram: 1 },
+  { id: 'kei', name: ['コンパクトカー', 'Compact car'], price: 3000, speed: 0.86, accel: 1.05, grip: 1.15, ram: 1.2 },
+  { id: 'sedan', name: ['セダン', 'Sedan'], price: 8000, speed: 0.96, accel: 0.95, grip: 1, ram: 0.95 },
+  { id: 'van', name: ['ワンボックス', 'Van'], price: 12000, speed: 0.88, accel: 0.85, grip: 0.9, ram: 0.75 },
+  { id: 'suv', name: ['SUV', 'SUV'], price: 18000, speed: 0.97, accel: 0.95, grip: 0.95, ram: 0.6 },
+  { id: 'truck', name: ['トラック', 'Truck'], price: 25000, speed: 0.8, accel: 0.7, grip: 0.8, ram: 0.35 },
+  { id: 'sports', name: ['スポーツカー', 'Sports car'], price: 45000, speed: 1.15, accel: 1.25, grip: 1.2, ram: 1.1 },
+];
+export const carById = (id: string): CarType => CARS.find((c) => c.id === id) ?? CARS[0];
+/** multipliers the player's own car gets from its tuning levels (and from what kind of car it is) */
+export function tuneEffect(t: { engine: number; grip: number; armor: number }, car = 'my'): { speed: number; accel: number; grip: number; ram: number } {
+  const c = carById(car);
+  return { speed: (1 + t.engine * 0.1) * c.speed, accel: (1 + t.engine * 0.1) * c.accel, grip: (1 + t.grip * 0.18) * c.grip, ram: (1 - t.armor * 0.22) * c.ram };
 }
 
 export interface Place { id: string; name: L; at: P2 }

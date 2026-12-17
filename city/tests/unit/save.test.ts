@@ -125,3 +125,22 @@ describe('saves written before the bank and the carried items existed', () => {
     expect(store.read('1')!.prog).toMatchObject({ money: 12345, bank: 50_000, items: { snack: 2, kit: 1 } });
   });
 });
+
+// The car dealer added the cars owned, the car in use and the tuning of the cars put away. The save format stayed v3.
+describe('saves written before the car dealer existed', () => {
+  // exactly what the build before it wrote (bank and items, no cars)
+  const OLD_V3 = '{"v":3,"app":"0.40.0","savedAt":1800000000000,"playSec":900,"name":"サバイバー","char":"A","player":{"x":12.5,"y":0.25,"z":-40,"facing":1.2},"cam":{"yaw":0.3,"pitch":0.28},"stars":7,"chaos":4200,"heat":0,"prog":{"money":12345,"missions":{"s01":{"done":1}},"outfit":"default","outfits":["default"],"tune":{"engine":2,"grip":1,"armor":3,"paint":1},"paints":[0,1],"safehouses":["home"],"travel":["st_plaza"],"tod":2,"weather":"clear","dest":null,"ending":false,"bank":800,"items":{"snack":1,"kit":0}}}';
+  it('still load, in every slot: the custom car in use, with its tuning and paint as they were', () => {
+    const kv = memoryStorage({ gc_save_auto: OLD_V3, gc_save_1: OLD_V3, gc_save_2: OLD_V3, gc_save_3: OLD_V3 }), store = new SaveStore(kv);
+    for (const info of store.list()) {
+      expect(info.unreadable, info.slot).toBe(false);
+      expect(info.save, info.slot).toMatchObject({ v: 3, prog: { money: 12345, bank: 800, car: 'my', cars: ['my'], carTunes: {}, tune: { engine: 2, grip: 1, armor: 3, paint: 1 } } });
+    }
+  });
+  it('the new fields are written and read back', () => {
+    const store = new SaveStore(memoryStorage()), s = parseSave(OLD_V3)!;
+    s.prog.cars.push('sports', 'van'); s.prog.carTunes = { my: { ...s.prog.tune } }; s.prog.car = 'sports'; s.prog.tune = { engine: 1, grip: 0, armor: 0, paint: 0 };
+    expect(store.write('2', s)).toBe(true);
+    expect(store.read('2')!.prog).toMatchObject({ car: 'sports', cars: ['my', 'sports', 'van'], carTunes: { my: { engine: 2, grip: 1, armor: 3, paint: 1 } }, tune: { engine: 1, grip: 0, armor: 0, paint: 0 } });
+  });
+});

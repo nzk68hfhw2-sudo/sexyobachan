@@ -36,13 +36,18 @@ export interface Bridge {
   event(): { id: string | null; left: number; next: number };
   inVehicle(): boolean;
   story(): { money: number; mission: string | null; step: number; stepType: string | null; status: string | null; time: number; targets: { x: number; z: number }[]; vehicle: string | null; foot: boolean; line: string | null; prompt: string | null; done: number; total: number; next: string | null; menu: string | null };
-  places(): { indoor: string | null; outfit: string; hat: string; tune: { engine: number; grip: number; armor: number; paint: number }; myCar: { x: number; z: number; mode: number; driving: boolean }; safehouses: string[]; travel: string[]; dest: { x: number; z: number } | null; path: number };
+  places(): { indoor: string | null; outfit: string; hat: string; tune: { engine: number; grip: number; armor: number; paint: number }; car: string; cars: string[]; myCar: { x: number; z: number; mode: number; driving: boolean }; safehouses: string[]; travel: string[]; dest: { x: number; z: number } | null; path: number };
   vehicle(): 'car' | 'bike' | 'boat' | null;
   rides(): { riding: 'bike' | 'boat' | null; speed: number; bikes: number; boats: number; swim: boolean; panic: number };
   capture(): Snapshot;
   apply(s: Snapshot): void;
   /** gamepad sticks: move x/y and look x/y, each -1..1 */
   setPad(x: number, y: number, lx: number, ly: number): void;
+  /** the photo mode: opens it (false when it cannot open now) */
+  photo(): boolean;
+  /** first-person view on / off (on foot, or inside the car); returns whether it is on now */
+  view(): boolean;
+  readonly viewOn: boolean;
   toast(message: string): void;
   banner(title: string, sub?: string): void;
 }

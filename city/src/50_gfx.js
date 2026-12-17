@@ -73,11 +73,14 @@ function watchdog(dt) {
 // later modules (sky, weather, …) run once per frame from here: fn(dt) with the game's dt, not called while paused
 const frameHooks = [];
 export function onFrame(fn) { frameHooks.push(fn); }
+// …and these run instead while the game is paused, with the real frame time (the photo mode moves its camera here)
+const idleHooks = [];
+export function onIdle(fn) { idleHooks.push(fn); }
 /** draws one frame; dt is the game's frame time in seconds (0 while paused) */
 let lastT = performance.now();
 export function renderFrame(dt) {
   const now = performance.now(), real = (now - lastT) / 1000; lastT = now;
-  if (dt > 0) { watchdog(real); for (const fn of frameHooks) fn(dt); }
+  if (dt > 0) { watchdog(real); for (const fn of frameHooks) fn(dt); } else for (const fn of idleHooks) fn(Math.min(0.1, real));
   updateChunks();
   renderer.info.reset();
   if (gfx.composer) gfx.composer.render(); else renderer.render(scene, camera);

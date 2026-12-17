@@ -30,6 +30,7 @@ import { abortMission, beacon, book, openPhone, setAllGuns, setDest, spots, star
 import { goOut, indoor, myCar, travelTo } from './56_places.js';
 import { shops } from './62_interiors.js';
 import { lookInfo } from './64_citylook.js';
+import { freedom } from './66_freedom.js';
 import { carModelsInfo, carView, toggleView } from './60_carmodels.js';
 import { MISSIONS } from './missions/data.ts';
 import { game } from './game/state.ts';
@@ -89,5 +90,5 @@ onFrame((dt) => {
   } else if (now === 'car') { const c = nearestCar(120); if (c) { beacon(c.x, 0, c.z, 1.5, 18, 0x5ad8ff); tutPoint(c.x, 1.2, c.z, tr('車', 'Car'), '#5ad8ff'); } }
   else if (now === 'go') tutPoint(CH1.giver.x, 1.5, CH1.giver.z, tr('第1話', 'Chapter 1'), '#ffd84a'); // the nearest car is pointed out
 });
-Object.assign(window.__gc, { tutorial, speakerOf, mapView, lookInfo, carModelsInfo, carView, toggleView, paintCar });
+Object.assign(window.__gc, { freedom, tutorial, speakerOf, mapView, lookInfo, carModelsInfo, carView, toggleView, paintCar });
 Object.assign(window.__gc, { shops });

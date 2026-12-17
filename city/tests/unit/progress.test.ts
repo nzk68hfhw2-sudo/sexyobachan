@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OUTFITS, PAINTS, SAFEHOUSES, TUNE_MAX, TUNE_PRICE, tuneEffect } from '../../src/game/catalog';
+import { CARS, OUTFITS, PAINTS, SAFEHOUSES, TUNE_MAX, TUNE_PRICE, tuneEffect } from '../../src/game/catalog';
 import { ITEM_MAX, START_MONEY, Shop, bankMove, defaultProgress, earn, fine, sanitizeProgress, spend } from '../../src/game/progress';
 
 describe('progress', () => {
@@ -72,5 +72,46 @@ describe('bank and carried items', () => {
     const p = defaultProgress(); p.money = 300; p.bank = 8000;
     expect(fine(p, 1000)).toBe(300); expect(p).toMatchObject({ money: 0, bank: 8000 });
     expect(spend(p, 100)).toBe(false); expect(p.bank).toBe(8000);
+  });
+});
+
+// The car dealer: several cars, one in use; each keeps its own tuning and paint. Saves written before it have none of the three fields.
+describe('cars from the dealer', () => {
+  it('a new game owns the custom car only, in use, with nothing put away', () => {
+    const p = defaultProgress(); expect(p.car).toBe('my'); expect(p.cars).toEqual(['my']); expect(p.carTunes).toEqual({});
+  });
+  it('old progress without the fields reads as the custom car, its tuning kept', () => {
+    const p = sanitizeProgress({ money: 5000, tune: { engine: 2, grip: 1, armor: 0, paint: 1 }, paints: [0, 1] });
+    expect(p).toMatchObject({ car: 'my', cars: ['my'], carTunes: {}, tune: { engine: 2, grip: 1, armor: 0, paint: 1 } });
+  });
+  it('keeps what is valid and drops the rest', () => {
+    const p = sanitizeProgress({ car: 'sports', cars: ['sports', 'rocket', 7, 'kei'], paints: [0, 2], carTunes: { my: { engine: 9, grip: 1, armor: -3, paint: 2 }, kei: { paint: 5 }, sports: { engine: 1 }, rocket: { engine: 1 } } });
+    expect(p.cars).toEqual(['my', 'sports', 'kei']); expect(p.car).toBe('sports');
+    expect(p.carTunes).toEqual({ my: { engine: TUNE_MAX, grip: 1, armor: 0, paint: 2 }, kei: { engine: 0, grip: 0, armor: 0, paint: 0 } }); // (the car in use keeps its own in `tune`; paint 5 is not owned)
+    expect(sanitizeProgress({ car: 'truck', cars: ['my'] }).car).toBe('my'); // a car not owned cannot be in use
+    expect(sanitizeProgress({ cars: 'all', carTunes: [1] })).toMatchObject({ car: 'my', cars: ['my'], carTunes: {} });
+  });
+  it('buys a car once, for its price', () => {
+    const p = defaultProgress(), c = CARS.find((x) => x.id === 'sedan')!; p.money = c.price + 10;
+    expect(Shop.car(p, 'sedan')).toBe('ok'); expect(p.money).toBe(10); expect(p.cars).toEqual(['my', 'sedan']); expect(p.car).toBe('my');
+    expect(Shop.car(p, 'sedan')).toBe('owned'); expect(Shop.car(p, 'sports')).toBe('poor'); expect(Shop.car(p, 'boat')).toBe('unknown'); expect(p.money).toBe(10);
+  });
+  it('switching cars puts away the tuning and paint of one and brings out those of the other', () => {
+    const p = defaultProgress(); p.money = 1e6; p.paints = [0, 1, 2];
+    Shop.tune(p, 'engine'); Shop.paint(p, 1); expect(p.tune).toEqual({ engine: 1, grip: 0, armor: 0, paint: 1 });
+    Shop.car(p, 'suv'); expect(Shop.useCar(p, 'suv')).toBe('ok');
+    expect(p.car).toBe('suv'); expect(p.tune).toEqual({ engine: 0, grip: 0, armor: 0, paint: 0 }); expect(p.carTunes).toEqual({ my: { engine: 1, grip: 0, armor: 0, paint: 1 } });
+    Shop.tune(p, 'grip'); Shop.paint(p, 2);
+    expect(Shop.useCar(p, 'my')).toBe('ok'); expect(p.tune).toEqual({ engine: 1, grip: 0, armor: 0, paint: 1 }); expect(p.carTunes).toEqual({ suv: { engine: 0, grip: 1, armor: 0, paint: 2 } });
+    expect(Shop.useCar(p, 'truck')).toBe('unknown'); expect(p.car).toBe('my');
+    expect(sanitizeProgress(JSON.parse(JSON.stringify(p)))).toEqual(p); // and it survives the save file
+  });
+  it('the kind of car changes how it drives; the tuning still adds on top', () => {
+    const t0 = { engine: 0, grip: 0, armor: 0 };
+    expect(tuneEffect(t0)).toEqual(tuneEffect(t0, 'my'));
+    expect(tuneEffect(t0, 'sports').speed).toBeGreaterThan(tuneEffect(t0, 'truck').speed);
+    expect(tuneEffect(t0, 'truck').ram).toBeLessThan(tuneEffect(t0, 'kei').ram);
+    expect(tuneEffect({ engine: 2, grip: 0, armor: 0 }, 'sedan').speed).toBeCloseTo(1.2 * 0.96);
+    expect(tuneEffect(t0, 'nonsense')).toEqual(tuneEffect(t0, 'my'));
   });
 });

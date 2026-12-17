@@ -120,7 +120,11 @@ function desk(x, z, rot, cw, c, shirt, label, act) {
   put(() => { bx(cw, 0.95, 0.6, 0, 0, 0, c); bx(cw + 0.1, 0.06, 0.74, 0, 0.95, 0, 0xe8dcc8); TG = 1; grp(() => person(shirt), 0, -0.75); TG = 0; }, x, z, rot, cw, 0.74);
   spot(x + QT[(rot + 3) % 4] * 1.05, z + QT[rot] * 1.05, 1.7, label || (() => tr(`${who()}に話しかける`, `Talk to the ${who().toLowerCase()}`)), act);
 }
-const tset = (x, z, c, cc) => put(() => { rtable(c); lamp(); for (const s of [-1, 1]) grp(() => { chair(cc); if (R() < 0.3) person(rp(GOODS), 0.45); }, s * 0.75, 0, s < 0 ? 1 : 3); }, x, z, 0, 1.9, 0.8);
+const tset = (x, z, c, cc) => put(() => { rtable(c); lamp(); for (const s of [-1, 1]) grp(() => { chair(cc); if (R() < 0.3) person(rp(GOODS), 0.45); else seats.push([OX + (x + s * 0.75) * MX, OZ + z, -s * MX]); }, s * 0.75, 0, s < 0 ? 1 : 3); }, x, z, 0, 1.9, 0.8);
+/** the free chairs of the room in use: [x, z, which way the sitter faces along x] (66_freedom.js lets the player sit on them) */
+export const seats = [];
+/** more lines for the menus of the room in use: fn(kind) → items (66_freedom.js: a part-time job) */
+export const extra = { fn: null };
 const board = (x, c = 0xfff2c0) => put(() => { bx(2.2, 0.95, 0.05, 0, 1.75, 0.03, 0x22262e); for (let k = 0; k < 4; k++) bx(1.7 - k * 0.25, 0.05, 0.02, -k * 0.12, 2.5 - k * 0.19, 0.07, c, 1); }, x, -HD);
 
 // ---------- what each kind of place looks like inside ----------
@@ -366,7 +370,7 @@ const viewTex = (k) => canvasTex(128, 64, (g) => {
 /** builds the room of a door and returns it: { g: the group in the scene, cb: what the player cannot walk through, … } */
 function build(d) {
   const k = K[d.kind], hm = d.kind === 'home' ? HOMES[SAFEHOUSES.indexOf(d.place)] : null;
-  KD = k; R = seeded(d.seed); trash = []; G = []; CB = []; inSpots = []; TG = 0;
+  KD = k; R = seeded(d.seed); trash = []; G = []; CB = []; inSpots = []; TG = 0; seats.length = 0;
   MX = hm || d.kind === 'cloth' || R() < 0.5 ? 1 : -1;
   const min = k.min || [9, 8], sz = hm ? hm[0] : k.size || [Math.max(min[0], Math.min(14, Math.round(d.len * 0.6))), Math.max(min[1], Math.min(11, Math.round(d.dep * 0.5)))];
   W = sz[0]; D = sz[1]; HW = W / 2; HD = D / 2; H = hm ? hm[5] : k.H || 3.4;
@@ -505,7 +509,7 @@ mapHooks.big.push((g, m) => { for (const d of doors) if (onMap(d)) icon(g, m(d.x
 const pay = (n) => (spend(game.prog, n) ? (chime(), true) : (toast(tr('お金が足りません', 'Not enough money')), false));
 const purse = () => `${tr('所持金', 'Money')} ${yen(game.prog.money)}`;
 /** a menu whose lines are worked out again after every choice (the money in its heading too) */
-function menu(title, sub, items) { const open = () => openMenu('placeUI', title, sub(), () => items().map((it) => (it.act ? { ...it, act: () => { if (it.act() === true) return true; open(); } } : it))); open(); }
+function menu(title, sub, items) { const open = () => openMenu('placeUI', title, sub(), () => [...items(), ...(extra.fn && room ? extra.fn(room.kind) : [])].map((it) => (it.act ? { ...it, act: () => { if (it.act() === true) return true; open(); } } : it))); open(); }
 const title = () => L(KD.n), thanks = () => chat(who() + tr('：ありがとうございました！', ': Thank you!'));
 // meals: [name, price, health, effect, seconds]. Effects: 1 faster on foot and on wheels, 2 health comes back slowly, 3 longer hover
 const FX = [0, ['スピードアップ', 'Speed up'], ['じわじわ回復', 'Slow healing'], ['ホバー時間アップ', 'Longer hover']];

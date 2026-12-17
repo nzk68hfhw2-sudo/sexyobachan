@@ -1,6 +1,6 @@
 // What the player has earned and bought in one save: money, missions done, outfits, tuning, safehouses,
 // fast-travel points. Plain data with a sanitiser (anything missing or wrong falls back to its default).
-import { OUTFITS, PAINTS, SAFEHOUSES, STATIONS, TUNE_MAX, TUNE_PRICE, type TuneKey } from './catalog';
+import { CARS, OUTFITS, PAINTS, SAFEHOUSES, STATIONS, TUNE_MAX, TUNE_PRICE, type TuneKey } from './catalog';
 
 export interface Progress {
   money: number;
@@ -24,12 +24,18 @@ export interface Progress {
   bank: number;
   /** healing items carried: rice balls (a little health) and first-aid kits (all of it) */
   items: { snack: number; kit: number };
+  /** the car in use (a type of the dealer's list), the cars owned, and the tuning and paint of each owned car not in use
+   * (the car in use keeps its own in `tune`, as before) */
+  car: string;
+  cars: string[];
+  carTunes: Record<string, Tune>;
 }
+export type Tune = Progress['tune'];
 /** how many of each healing item fit in the pockets */
 export const ITEM_MAX = { snack: 5, kit: 3 } as const;
 export const START_MONEY = 500;
 export function defaultProgress(): Progress {
-  return { money: START_MONEY, missions: {}, outfit: 'default', outfits: ['default'], tune: { engine: 0, grip: 0, armor: 0, paint: 0 }, paints: [0], safehouses: ['home'], travel: ['st_plaza'], tod: 0, weather: 'clear', dest: null, ending: false, bank: 0, items: { snack: 0, kit: 0 } };
+  return { money: START_MONEY, missions: {}, outfit: 'default', outfits: ['default'], tune: { engine: 0, grip: 0, armor: 0, paint: 0 }, paints: [0], safehouses: ['home'], travel: ['st_plaza'], tod: 0, weather: 'clear', dest: null, ending: false, bank: 0, items: { snack: 0, kit: 0 }, car: 'my', cars: ['my'], carTunes: {} };
 }
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const int = (v: unknown, lo: number, hi: number, d: number): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.floor(v))) : d);
@@ -46,12 +52,15 @@ export function sanitizeProgress(raw: unknown): Progress {
   const outfits = ids(raw.outfits, OUTFITS.map((o) => o.id), 'default');
   const tune = isObj(raw.tune) ? raw.tune : {};
   const paints = [...new Set([0, ...(Array.isArray(raw.paints) ? raw.paints.filter((n): n is number => Number.isInteger(n) && n >= 0 && n < PAINTS.length) : [])])];
-  const paint = int(tune.paint, 0, PAINTS.length - 1, 0);
+  const tuneOf = (t: Record<string, unknown>, ok: number[]): Tune => { const pt = int(t.paint, 0, PAINTS.length - 1, 0); return { engine: int(t.engine, 0, TUNE_MAX, 0), grip: int(t.grip, 0, TUNE_MAX, 0), armor: int(t.armor, 0, TUNE_MAX, 0), paint: ok.includes(pt) ? pt : 0 }; };
+  // saves written before the car dealer have none of the three: the custom car only, in use
+  const cars = ids(raw.cars, CARS.map((c) => c.id), 'my'), car = typeof raw.car === 'string' && cars.includes(raw.car) ? raw.car : 'my', carTunes: Record<string, Tune> = {};
+  if (isObj(raw.carTunes)) for (const id of cars) { const t = raw.carTunes[id]; if (id !== car && isObj(t)) carTunes[id] = tuneOf(t, paints); }
   const dest = isObj(raw.dest) && typeof raw.dest.x === 'number' && typeof raw.dest.z === 'number' && Math.abs(raw.dest.x) < 3000 && Math.abs(raw.dest.z) < 3000 ? { x: raw.dest.x, z: raw.dest.z } : null;
   return {
     money: int(raw.money, 0, 1e12, d.money), missions,
     outfit: typeof raw.outfit === 'string' && outfits.includes(raw.outfit) ? raw.outfit : 'default', outfits,
-    tune: { engine: int(tune.engine, 0, TUNE_MAX, 0), grip: int(tune.grip, 0, TUNE_MAX, 0), armor: int(tune.armor, 0, TUNE_MAX, 0), paint: paints.includes(paint) ? paint : 0 }, paints,
+    tune: tuneOf(tune, paints), paints,
     safehouses: ids(raw.safehouses, SAFEHOUSES.map((s) => s.id), 'home'),
     travel: ids(raw.travel, STATIONS.map((s) => s.id), 'st_plaza'),
     tod: int(raw.tod, 0, 3, 0), weather: raw.weather === 'rain' || raw.weather === 'fog' ? raw.weather : 'clear', dest,
@@ -59,6 +68,7 @@ export function sanitizeProgress(raw: unknown): Progress {
     // saves written before shops could be entered have neither field: an empty account, empty pockets
     bank: int(raw.bank, 0, 1e12, 0),
     items: { snack: int(isObj(raw.items) ? raw.items.snack : 0, 0, ITEM_MAX.snack, 0), kit: int(isObj(raw.items) ? raw.items.kit : 0, 0, ITEM_MAX.kit, 0) },
+    car, cars, carTunes,
   };
 }
 
@@ -85,6 +95,19 @@ export const Shop = {
     if (p.safehouses.includes(id)) return 'owned';
     if (p.money < s.price) return 'poor';
     p.money -= s.price; p.safehouses.push(id); return 'ok';
+  },
+  /** buy a car of the dealer's list (it is not put in use by this) */
+  car(p: Progress, id: string): BuyResult {
+    const c = CARS.find((x) => x.id === id); if (!c) return 'unknown';
+    if (p.cars.includes(id)) return 'owned';
+    if (p.money < c.price) return 'poor';
+    p.money -= c.price; p.cars.push(id); return 'ok';
+  },
+  /** put an owned car in use: the one put away keeps its tuning and paint, the one taken out brings its own */
+  useCar(p: Progress, id: string): BuyResult {
+    if (!p.cars.includes(id)) return 'unknown';
+    if (p.car !== id) { p.carTunes[p.car] = p.tune; p.tune = p.carTunes[id] ?? { engine: 0, grip: 0, armor: 0, paint: 0 }; delete p.carTunes[id]; p.car = id; }
+    return 'ok';
   },
 };
 export function earn(p: Progress, amount: number): void { p.money = Math.min(1e12, p.money + Math.max(0, Math.floor(amount))); }

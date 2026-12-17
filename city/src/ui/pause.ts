@@ -25,6 +25,7 @@ export class PauseMenu {
   private labels: (() => void)[] = [];
   private mode: 'save' | 'load' = 'save';
   private tutSkip: HTMLButtonElement | null = null;
+  private fp: HTMLButtonElement | null = null;
   open = false;
 
   constructor(private session: Session) {
@@ -34,6 +35,8 @@ export class PauseMenu {
     const btn = (id: string, label: () => string, fn: () => void) => { const b = el('button', 'pill', label()); b.id = id; b.addEventListener('click', (e) => { e.stopPropagation(); fn(); }); this.labels.push(() => { b.textContent = label(); }); return b; };
     this.main.append(
       btn('pResume', () => t('pause.resume'), () => this.close()),
+      btn('pPhoto', () => t('pause.photo'), () => { this.close(); getBridge().photo(); }),
+      this.fp = btn('pView', () => t('pause.fp', { v: t(getBridge().viewOn ? 'on' : 'off') }), () => { const on = getBridge().view(); this.fp!.textContent = t('pause.fp', { v: t(on ? 'on' : 'off') }); }),
       btn('pSave', () => t('pause.save'), () => this.showSlots('save')),
       btn('pLoad', () => t('pause.load'), () => this.showSlots('load')),
       btn('pSettings', () => t('pause.settings'), () => this.showSettings()),
@@ -62,7 +65,7 @@ export class PauseMenu {
   toggle(): void { if (this.open) this.close(); else this.show(); }
   show(): void {
     const g = getBridge(); if (g.state !== 'play' || this.open) return;
-    this.open = true; g.paused = true; this.tutSkip?.classList.toggle('hide', !tutorial.active); this.showMain(''); this.root.classList.remove('hide');
+    this.open = true; g.paused = true; this.tutSkip?.classList.toggle('hide', !tutorial.active); for (const f of this.labels) f(); this.showMain(''); this.root.classList.remove('hide');
   }
   close(): void { if (!this.open) return; captureNext(null); this.open = false; getBridge().paused = false; this.root.classList.add('hide'); }
 

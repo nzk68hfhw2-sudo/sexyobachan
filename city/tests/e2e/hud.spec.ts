@@ -101,3 +101,27 @@ test('phone: the stick drives a car by direction — forward, a turn, and revers
   expect(turn(p4.yaw, p3.yaw), 'reversing did not spin it round').toBeLessThan(0.6);
   expect(errors).toEqual([]);
 });
+
+// The photo mode (66_freedom.js) puts its own buttons on a clean screen: they keep clear of each other and of its help line,
+// stay on screen and are big enough for a thumb, at the three sizes.
+test('phone: the photo mode buttons keep clear of each other and stay on screen', async ({ page }) => {
+  const errors = watchErrors(page);
+  await newGame(page);
+  await page.locator('#btnPause').tap();
+  for (const id of ['pPhoto', 'pView']) await expect(page.locator(`#${id}`)).toBeVisible();
+  await page.locator('#pPhoto').tap();
+  await expect(page.locator('#phSave')).toBeVisible();
+  for (const [w, h] of SIZES) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(300);
+    const list = await boxes(page, '#phSave, #phExit, #phHelp');
+    expect(list.map((b) => b.id).sort()).toEqual(['phExit', 'phHelp', 'phSave']);
+    noOverlap(list, `${w}x${h}`);
+    for (const b of list) expect(b.x >= 0 && b.y >= 0 && b.x + b.w <= w + 0.5 && b.y + b.h <= h + 0.5, `${w}x${h}: ${b.id} is on screen`).toBe(true);
+    for (const b of list.filter((q) => q.id !== 'phHelp')) expect(Math.min(b.w, b.h), `${w}x${h}: ${b.id} is big enough for a thumb`).toBeGreaterThanOrEqual(44);
+    for (const id of ['wBtn', 'joy', 'tbtns', 'mini', 'hud']) await expect(page.locator(`#${id}`), `${w}x${h}: the HUD is hidden (${id})`).toBeHidden();
+  }
+  await page.locator('#phExit').tap();
+  await expect(page.locator('#wBtn')).toBeVisible();
+  expect(errors).toEqual([]);
+});
