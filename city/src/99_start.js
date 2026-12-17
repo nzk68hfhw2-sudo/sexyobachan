@@ -28,6 +28,7 @@ import { bikes, boats, forceVehicle, moveTo, ride } from './54_rides.js';
 import { onFrame } from './50_gfx.js';
 import { abortMission, beacon, book, openPhone, setAllGuns, setDest, spots, startMission, talking, ui, speakerOf } from './55_story.js';
 import { goOut, indoor, myCar, travelTo } from './56_places.js';
+import { shops } from './62_interiors.js';
 import { MISSIONS } from './missions/data.ts';
 import { game } from './game/state.ts';
 import { t, tr } from './i18n/i18n.ts';
@@ -87,3 +88,4 @@ onFrame((dt) => {
   else if (now === 'go') tutPoint(CH1.giver.x, 1.5, CH1.giver.z, tr('第1話', 'Chapter 1'), '#ffd84a'); // the nearest car is pointed out
 });
 Object.assign(window.__gc, { tutorial, speakerOf, mapView });
+Object.assign(window.__gc, { shops });

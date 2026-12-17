@@ -12,7 +12,7 @@ import { _cp, _o } from './11_cars.js';
 import { addChaos } from './13_chaos.js';
 world.signHit = 0;
 const SIGN_TALL = ['カフェ', 'ラーメン', 'ホテル', '焼肉', '居酒屋', 'カラオケ', 'サウナ', '薬局', '歯科', '書店', '銭湯', '寿司', 'そば', '喫茶', '花屋', 'パン', '営業中', '食堂', '美容室', 'ゲーム', '映画館', 'バー', 'ピザ', '学習塾', 'CAFE', 'HOTEL', 'BAR', '24H'];
-const SIGN_WIDE = ['CAFE ひだまり', 'ラーメン 一番星', 'HOTEL SUNSET', '焼肉 まんぷく', '居酒屋 みなと', 'カラオケ 24H', 'サウナ ゆけむり', 'みどり薬局', 'こども歯科', 'ブックストア', '銭湯 さくら湯', '回転寿司', '手打ちそば', '喫茶 こもれび', 'フラワーショップ', 'ベーカリー', 'OPEN 24H', '定食 おかわり', 'ヘアサロン', 'GAME CENTER', 'シネマ', 'BAR MOON', 'コインランドリー', 'クリーニング', 'スーパー マルシェ', '学習塾', '不動産', 'ピザ & パスタ'];
+const SIGN_WIDE = ['CAFE ひだまり', 'ラーメン 一番星', 'HOTEL SUNSET', '焼肉 まんぷく', '居酒屋 みなと', 'カラオケ 24H', 'サウナ ゆけむり', 'みどり薬局', 'こども歯科', 'ブックストア', '銭湯 さくら湯', '回転寿司', '手打ちそば', '喫茶 こもれび', 'フラワーショップ', 'ベーカリー', 'OPEN 24H', '定食 おかわり', 'ヘアサロン', 'GAME CENTER', 'シネマ', 'BAR MOON', 'コインランドリー', 'クリーニング', 'スーパー マルシェ', '学習塾', '不動産', 'ピザ & パスタ', 'みらい銀行', 'セントラル病院', '警察署', '駅', 'ブティック', 'オフィスビル'];
 const SIGN_NEON = ['#ff4ad0', '#4affea', '#ffe14a', '#7dff8a', '#ff8a3a', '#9ab8ff'];
 export const signs = [], signGrid = new Map(), signSets = [];
 let signT = 0;
@@ -65,6 +65,16 @@ function signAdd(set, r, x, y, z, yaw, sc) {
   const s = { i: set.n++, set, r, x, y, z, yaw, sc, up: true, out: 0 };
   signs.push(s); signWord(s, Math.floor(Math.random() * set.words.length)); signDraw(s, true);
   const key = skey(x, z); let L = signGrid.get(key); if (!L) signGrid.set(key, L = []); L.push(s);
+  if (set === signWide) r.wide = s;
+}
+/** A shop you can walk into has its wide sign over its door, with the shop's own word (62_interiors.js). word < 0: no sign there. */
+export function signFor(r, x, y, z, yaw, sc, word) {
+  let s = r.wide; const t = signWide;
+  if (s) { const L = signGrid.get(skey(s.x, s.z)); L.splice(L.indexOf(s), 1); }
+  else { if (word < 0 || t.n >= t.max) return; s = r.wide = { i: t.n++, set: t, r, up: true, out: 0 }; signs.push(s); t.face.count = t.body.count = t.n; }
+  Object.assign(s, { x, y, z, yaw, sc }); let L = signGrid.get(skey(x, z)); if (!L) signGrid.set(skey(x, z), L = []); L.push(s);
+  if (word < 0) { s.up = false; s.out = 1e9; } else signWord(s, word);
+  signDraw(s, s.up);
 }
 {
   const all = [];

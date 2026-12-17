@@ -20,10 +20,16 @@ export interface Progress {
   dest: { x: number; z: number } | null;
   /** the ending has been shown (it is shown once, after the last chapter) */
   ending: boolean;
+  /** money in the bank: fines and hospital fees never touch it */
+  bank: number;
+  /** healing items carried: rice balls (a little health) and first-aid kits (all of it) */
+  items: { snack: number; kit: number };
 }
+/** how many of each healing item fit in the pockets */
+export const ITEM_MAX = { snack: 5, kit: 3 } as const;
 export const START_MONEY = 500;
 export function defaultProgress(): Progress {
-  return { money: START_MONEY, missions: {}, outfit: 'default', outfits: ['default'], tune: { engine: 0, grip: 0, armor: 0, paint: 0 }, paints: [0], safehouses: ['home'], travel: ['st_plaza'], tod: 0, weather: 'clear', dest: null, ending: false };
+  return { money: START_MONEY, missions: {}, outfit: 'default', outfits: ['default'], tune: { engine: 0, grip: 0, armor: 0, paint: 0 }, paints: [0], safehouses: ['home'], travel: ['st_plaza'], tod: 0, weather: 'clear', dest: null, ending: false, bank: 0, items: { snack: 0, kit: 0 } };
 }
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const int = (v: unknown, lo: number, hi: number, d: number): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.floor(v))) : d);
@@ -50,6 +56,9 @@ export function sanitizeProgress(raw: unknown): Progress {
     travel: ids(raw.travel, STATIONS.map((s) => s.id), 'st_plaza'),
     tod: int(raw.tod, 0, 3, 0), weather: raw.weather === 'rain' || raw.weather === 'fog' ? raw.weather : 'clear', dest,
     ending: raw.ending === true, // saves written before the ending existed have no such field: not shown yet
+    // saves written before shops could be entered have neither field: an empty account, empty pockets
+    bank: int(raw.bank, 0, 1e12, 0),
+    items: { snack: int(isObj(raw.items) ? raw.items.snack : 0, 0, ITEM_MAX.snack, 0), kit: int(isObj(raw.items) ? raw.items.kit : 0, 0, ITEM_MAX.kit, 0) },
   };
 }
 
@@ -83,3 +92,8 @@ export function earn(p: Progress, amount: number): void { p.money = Math.min(1e1
 export function fine(p: Progress, amount: number): number { const t = Math.min(p.money, Math.max(0, Math.floor(amount))); p.money -= t; return t; }
 /** pays `amount` if there is enough money; returns whether it was paid */
 export function spend(p: Progress, amount: number): boolean { const a = Math.max(0, Math.floor(amount)); if (p.money < a) return false; p.money -= a; return true; }
+/** the bank: moves up to `amount` from the pocket to the account (a negative amount takes it back out); returns what moved */
+export function bankMove(p: Progress, amount: number): number {
+  const a = Math.floor(amount), m = a >= 0 ? Math.min(a, p.money, 1e12 - p.bank) : -Math.min(-a, p.bank, 1e12 - p.money);
+  p.money -= m; p.bank += m; return m;
+}
