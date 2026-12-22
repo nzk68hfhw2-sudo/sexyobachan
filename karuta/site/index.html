@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b1230">
+<title>Gravityあるあるかるた</title>
+<style>
+html,body{margin:0;height:100%;background:#0b1230;overflow:hidden}
+#gk-root{position:fixed;left:0;top:0;right:0;bottom:0}
+#gk-debug{display:none;position:fixed;left:0;right:0;bottom:0;z-index:2147483647;padding:8px 12px;background:rgba(0,0,0,.86);color:#ffe9a8;font:bold 14px/1.5 sans-serif;text-align:center}
+#gk-debug a{color:#9cf;margin-left:12px}
+</style>
+</head>
+<body>
+<div id="gk-root"></div>
+<div id="gk-debug"></div>
+<script src="game.js"></script>
+<script>
+// 確認用：URL の末尾に ?debug=1 をつけて開くと、送信されたスコアを画面下に表示します
+(function(){
+  if(!/[?&]debug=1/.test(location.search)) return;
+  var box=document.getElementById('gk-debug'), n=0;
+  window.addEventListener('gk-game-end',function(e){
+    n++;
+    var d=e.detail||{}, s=d.score;
+    box.style.display='block';
+    box.innerHTML='送信されたスコア：'+String(s).replace(/\B(?=(\d{3})+(?!\d))/g,',')+'円（送信 '+n+' 回）<a href="'+location.href+'">もう一度</a>';
+  });
+})();
+</script>
+</body>
+</html>

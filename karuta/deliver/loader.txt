@@ -1,0 +1,32 @@
+一字一句変えずに出力してください。書き換えは禁止です。
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Gravityあるあるかるた</title>
+<style>
+html,body{margin:0;height:100%;background:#0b1230;overflow:hidden}
+#gk-msg{position:fixed;left:20px;right:20px;top:36%;color:#f4ecd9;font:15px/1.8 sans-serif;text-align:center;white-space:pre-wrap}
+#gk-root{position:fixed;left:0;top:0;right:0;bottom:0}
+</style>
+</head>
+<body>
+<div id="gk-msg">読み込み中…</div>
+<div id="gk-root"></div>
+<script>
+(function(){
+var BASE='https://ここにNetlifyのURL.netlify.app/';
+var URL_JS=BASE+'game.js';
+var m=document.getElementById('gk-msg');
+function fail(t){m.textContent='読み込みに失敗しました\n'+t+'\n\n読み込み先：'+URL_JS;}
+var s=document.createElement('script');
+s.src=URL_JS;
+s.onload=function(){setTimeout(function(){if(!document.querySelector('.gk-app'))fail('game.js は届きましたが、起動できませんでした。\nNetlifyに上げた game.js が最新か確認してください。');},800);};
+s.onerror=function(){fail('・URLのまちがい（つづり、最後の「/」）\n・Netlify側の問題（サイトが未公開、停止中）\n・通信状態\nを確認してください。');};
+document.body.appendChild(s);
+})();
+</script>
+</body>
+</html>
