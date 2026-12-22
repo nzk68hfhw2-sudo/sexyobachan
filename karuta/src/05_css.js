@@ -76,8 +76,10 @@ function buildCSS() {
   add('.gk-card.gk-shake .gk-card-in{animation:gk-shake .36s cubic-bezier(.3,.6,.4,1)}');
   add('@keyframes gk-shake{0%{transform:translateX(0) scale(.95)}14%{transform:translateX(-9%) rotate(-3deg)}30%{transform:translateX(8%) rotate(2.5deg)}46%{transform:translateX(-6%) rotate(-2deg)}62%{transform:translateX(4%) rotate(1deg)}80%{transform:translateX(-2%)}100%{transform:none}}');
   add('.gk-card.gk-hint{z-index:3}');
-  add('.gk-card.gk-hint:before{content:"";position:absolute;left:calc(var(--cw)*-.05);top:calc(var(--cw)*-.05);right:calc(var(--cw)*-.05);bottom:calc(var(--cw)*-.05);border-radius:calc(var(--cw)*.09);box-shadow:0 0 0 calc(var(--cw)*.035) #ffe9a8,0 0 calc(var(--cw)*.2) calc(var(--cw)*.07) rgba(255,214,110,.95);animation:gk-hint .55s ease-in-out infinite alternate;pointer-events:none}');
-  add('@keyframes gk-hint{0%{opacity:.25;transform:scale(.98)}100%{opacity:1;transform:scale(1.03)}}');
+  add('.gk-card.gk-hint:before{content:"";position:absolute;left:calc(var(--cw)*-.05);top:calc(var(--cw)*-.05);right:calc(var(--cw)*-.05);bottom:calc(var(--cw)*-.05);border-radius:calc(var(--cw)*.09);box-shadow:0 0 0 calc(var(--cw)*.045) #fff0b8,0 0 calc(var(--cw)*.24) calc(var(--cw)*.1) rgba(255,214,110,1);animation:gk-hint .5s ease-in-out infinite alternate;pointer-events:none}');
+  add('.gk-card.gk-hint .gk-card-in{animation:gk-hintbob .5s ease-in-out infinite alternate}');
+  add('@keyframes gk-hintbob{0%{transform:scale(1)}100%{transform:scale(1.05) translateY(-2%)}}');
+  add('@keyframes gk-hint{0%{opacity:.35;transform:scale(.98)}100%{opacity:1;transform:scale(1.06)}}');
   add('.gk-card.gk-fly{z-index:50;pointer-events:none}');
   add('.gk-card.gk-fly .gk-card-in{box-shadow:0 1px 0 #e6dcc2,0 2px 0 #cbbf9f,0 calc(var(--cw)*.22) calc(var(--cw)*.26) rgba(8,6,0,.42)}');
   add('.gk-ote{position:absolute;left:50%;top:52%;z-index:5;white-space:nowrap;padding:.12em .42em .16em;font-size:calc(var(--cw)*.24);line-height:1.1;color:#fff6e6;background:#d6402a;border-radius:.18em;box-shadow:0 0 0 1.5px #d6402a,0 0 3px rgba(214,64,40,.8);',
