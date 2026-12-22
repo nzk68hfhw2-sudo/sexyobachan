@@ -41,8 +41,9 @@ var CONFIG = {
   AUTHOR: '作：おやすみ粉プンプン',
 
   // ── スコアの送信（くわしくは sendScore 関数の注意書きを参照）──
-  // ひろさん指定：ゲーム終了（タイムアップ）の瞬間に、親へ { type:'gameOver', score:金額 } を送る
-  SEND_TIMING: 'timeup',     // 'timeup'＝終了の瞬間 ／ 'button'＝「おしまい」を押したとき
+  // 親（すごろく）へ { type:'gameOver', score:金額 } を送る（ひろさん指定の形）
+  // 送るのは、結果画面の「おしまい」を押したとき（結果と読み札を見てもらうため。ひろさん了承済み）
+  SEND_TIMING: 'button',     // 'button'＝「おしまい」を押したとき ／ 'timeup'＝終了の瞬間
   MSG_TYPE_KEY: 'type',      // メッセージの「種類」の項目名
   MSG_TYPE_VALUE: 'gameOver',// メッセージの「種類」の中身
   MSG_SCORE_KEY: 'score',    // メッセージの「スコア」の項目名

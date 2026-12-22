@@ -46,8 +46,9 @@ var CONFIG = {
   AUTHOR: '作：おやすみ粉プンプン',
 
   // ── スコアの送信（くわしくは sendScore 関数の注意書きを参照）──
-  // ひろさん指定：ゲーム終了（タイムアップ）の瞬間に、親へ { type:'gameOver', score:金額 } を送る
-  SEND_TIMING: 'timeup',     // 'timeup'＝終了の瞬間 ／ 'button'＝「おしまい」を押したとき
+  // 親（すごろく）へ { type:'gameOver', score:金額 } を送る（ひろさん指定の形）
+  // 送るのは、結果画面の「おしまい」を押したとき（結果と読み札を見てもらうため。ひろさん了承済み）
+  SEND_TIMING: 'button',     // 'button'＝「おしまい」を押したとき ／ 'timeup'＝終了の瞬間
   MSG_TYPE_KEY: 'type',      // メッセージの「種類」の項目名
   MSG_TYPE_VALUE: 'gameOver',// メッセージの「種類」の中身
   MSG_SCORE_KEY: 'score',    // メッセージの「スコア」の項目名
@@ -1642,8 +1643,9 @@ var G = { state: 'start', sent: false };
    ・送り方は、ひろさんから教わった方法です：
        window.parent.postMessage({ type: 'gameOver', score: score }, '*');
      （親の画面＝すごろくへ、「種類：gameOver」「スコア：金額」のメッセージを送る）
-   ・送るタイミングは、ゲーム終了（タイムアップ、または全札を取り切った瞬間）。
-     設定欄の SEND_TIMING で変えられます。
+   ・送るタイミングは、結果画面の「おしまい」ボタンを押したとき。
+     （結果と読み札の一覧を見てもらうため。ひろさん了承済み）
+     設定欄の SEND_TIMING を 'timeup' にすると、終了の瞬間に送る形へ戻せます。
    ・type / gameOver / score の名前は、いちばん上の設定欄（CONFIG）で変えられます
    ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★ */
 function sendScore(score) {
@@ -1889,7 +1891,7 @@ function endGame(reason) {
   G.state = 'ended';
   var res = G.result = calcResult(), clear = reason === 'clear', u = APP.L.u;
   if (G.cur && G.cur.el) G.cur.el.classList.remove('gk-hint');
-  if (CONFIG.SEND_TIMING === 'timeup') sendScore(res.total);  // 終了の瞬間に送信（ひろさん指定）
+  if (CONFIG.SEND_TIMING === 'timeup') sendScore(res.total);  // 設定を 'timeup' にしたときだけ、終了の瞬間に送信
   APP.hud.classList.remove('gk-warn');
   setTimeout(function () {
     APP.veil.classList.add('gk-on');
@@ -1951,7 +1953,7 @@ function showResult() {
     if (btn._off) return;
     btn._off = true;
     SFX.btn();
-    sendScore(res.total);   // まだ送っていなければここで送信（終了の瞬間に送信済みなら何もしない）
+    sendScore(res.total);   // 「おしまい」を押したときに送信（1回だけ。2度押しても二重には送らない）
     btn._in.textContent = TXT.thanks;
     btn.className = 'gk-btn gk-btn-end gk-done';
   });
