@@ -15,16 +15,17 @@ var CONFIG = {
 
   // ── 配点（初期値の満点は 6,400＋1,600＋1,000＋1,000＝10,000円）──
   POINT_PER_CARD: 400,       // 札を1枚取る
-  FAST_1_SEC: 1.0,           // この秒数以内に取れたら…
+  FAST_1_SEC: 1.5,           // この秒数以内に取れたら…（はじめは 1.0 → やさしく 1.5）
   FAST_1_POINT: 100,         // …速取りボーナス（大）
-  FAST_2_SEC: 2.0,           // この秒数以内に取れたら…
+  FAST_2_SEC: 3.0,           // この秒数以内に取れたら…（はじめは 2.0 → やさしく 3.0）
   FAST_2_POINT: 50,          // …速取りボーナス（小）
   BONUS_ALL_CLEAR: 1000,     // 全札制覇ボーナス
   BONUS_NO_MISS: 1000,       // お手つきゼロボーナス
-  NO_MISS_MIN_CARDS: 10,     // お手つきゼロボーナスに必要な枚数
-  MISS_PENALTY: 200,         // お手つき1回の減点
-  MISS_LOCK_SEC: 0.5,        // お手つき後に操作できない時間（秒）
-  NEXT_CARD_DELAY_SEC: 0.35, // 正解してから次の読み札が出るまで（秒）
+  NO_MISS_MIN_CARDS: 8,      // お手つきゼロボーナスに必要な枚数（はじめは 10 → やさしく 8）
+  MISS_PENALTY: 100,         // お手つき1回の減点（はじめは 200 → やさしく 100）
+  MISS_LOCK_SEC: 0.3,        // お手つき後に操作できない時間（秒）（はじめは 0.5 → やさしく 0.3）
+  NEXT_CARD_DELAY_SEC: 0.25, // 正解してから次の読み札が出るまで（秒）（はじめは 0.35 → やさしく 0.25）
+  HINT_AFTER_SEC: 3.0,       // 読み札が出てからこの秒数たつと、正解の札がやさしく光る（0 にするとヒントなし）
 
   // ── 称号（上から順に判定。min 円以上でその称号）────────
   TITLES: [
@@ -44,12 +45,13 @@ var CONFIG = {
   AUTHOR: '作：おやすみ粉プンプン',
 
   // ── スコアの送信（くわしくは sendScore 関数の注意書きを参照）──
-  SEND_TIMING: 'button',     // 'button'＝「おしまい」を押したとき ／ 'timeup'＝終了の瞬間
+  // ひろさん指定：ゲーム終了（タイムアップ）の瞬間に、親へ { type:'gameOver', score:金額 } を送る
+  SEND_TIMING: 'timeup',     // 'timeup'＝終了の瞬間 ／ 'button'＝「おしまい」を押したとき
   MSG_TYPE_KEY: 'type',      // メッセージの「種類」の項目名
-  MSG_TYPE_VALUE: 'gameEnd', // メッセージの「種類」の中身
+  MSG_TYPE_VALUE: 'gameOver',// メッセージの「種類」の中身
   MSG_SCORE_KEY: 'score',    // メッセージの「スコア」の項目名
-  EVENT_NAME: 'gk-game-end', // 同じ画面の中に出す合図（カスタムイベント）の名前
-  CALLBACK_NAMES: ['onMiniGameEnd', 'onGameEnd'], // すごろく側の受け取り用関数の名前（最初に見つかった1つだけ呼ぶ）
+  EVENT_NAME: 'gk-game-end', // 同じ画面の中に出す合図の名前（確認用ページの表示に使うだけ。すごろくには届きません）
+  CALLBACK_NAMES: [],        // すごろく側の関数を直接呼ぶ場合の名前（ひろさんの指定は postMessage だけなので、空にしてあります）
 
   // ── 音とフォント ────────────────────────────
   MASTER_VOLUME: 0.5,        // 全体の音量（0〜1）
@@ -873,6 +875,9 @@ function buildCSS() {
   add('@keyframes gk-press{0%{transform:scale(.93) translateY(3%)}100%{transform:scale(1)}}');
   add('.gk-card.gk-shake .gk-card-in{animation:gk-shake .36s cubic-bezier(.3,.6,.4,1)}');
   add('@keyframes gk-shake{0%{transform:translateX(0) scale(.95)}14%{transform:translateX(-9%) rotate(-3deg)}30%{transform:translateX(8%) rotate(2.5deg)}46%{transform:translateX(-6%) rotate(-2deg)}62%{transform:translateX(4%) rotate(1deg)}80%{transform:translateX(-2%)}100%{transform:none}}');
+  add('.gk-card.gk-hint{z-index:3}');
+  add('.gk-card.gk-hint:before{content:"";position:absolute;left:calc(var(--cw)*-.05);top:calc(var(--cw)*-.05);right:calc(var(--cw)*-.05);bottom:calc(var(--cw)*-.05);border-radius:calc(var(--cw)*.09);box-shadow:0 0 0 calc(var(--cw)*.035) #ffe9a8,0 0 calc(var(--cw)*.2) calc(var(--cw)*.07) rgba(255,214,110,.95);animation:gk-hint .55s ease-in-out infinite alternate;pointer-events:none}');
+  add('@keyframes gk-hint{0%{opacity:.25;transform:scale(.98)}100%{opacity:1;transform:scale(1.03)}}');
   add('.gk-card.gk-fly{z-index:50;pointer-events:none}');
   add('.gk-card.gk-fly .gk-card-in{box-shadow:0 1px 0 #e6dcc2,0 2px 0 #cbbf9f,0 calc(var(--cw)*.22) calc(var(--cw)*.26) rgba(8,6,0,.42)}');
   add('.gk-ote{position:absolute;left:50%;top:52%;z-index:5;white-space:nowrap;padding:.12em .42em .16em;font-size:calc(var(--cw)*.24);line-height:1.1;color:#fff6e6;background:#d6402a;border-radius:.18em;box-shadow:0 0 0 1.5px #d6402a,0 0 3px rgba(214,64,40,.8);',
@@ -1631,12 +1636,12 @@ var G = { state: 'start', sent: false };
    送り方を変えたいときは、ここだけを直してください。
    ・score は「お年玉の金額」（円・0以上の整数）
    ・1回のプレイで1回しか送りません（二重送信の防止つき）
-   ・いまは仮の実装で、次の3つを同時に行います
-       1) 親の画面へメッセージ（postMessage）   例：{ type:'gameEnd', score:8500 }
-       2) 同じ画面の中へ合図（カスタムイベント）  名前は CONFIG.EVENT_NAME
-       3) すごろく側に受け取り用の関数があれば呼ぶ  名前は CONFIG.CALLBACK_NAMES
-   ・項目名や種類の名前は、いちばん上の設定欄（CONFIG）で変えられます
-   ・ひろさんから正式な送信方法を教わったら、1)〜3) をその方法に置きかえてください
+   ・送り方は、ひろさんから教わった方法です：
+       window.parent.postMessage({ type: 'gameOver', score: score }, '*');
+     （親の画面＝すごろくへ、「種類：gameOver」「スコア：金額」のメッセージを送る）
+   ・送るタイミングは、ゲーム終了（タイムアップ、または全札を取り切った瞬間）。
+     設定欄の SEND_TIMING で変えられます。
+   ・type / gameOver / score の名前は、いちばん上の設定欄（CONFIG）で変えられます
    ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★ */
 function sendScore(score) {
   if (G.sent) return;            // 二重送信しない
@@ -1646,10 +1651,10 @@ function sendScore(score) {
   msg[CONFIG.MSG_TYPE_KEY] = CONFIG.MSG_TYPE_VALUE;
   msg[CONFIG.MSG_SCORE_KEY] = score;
 
-  // 1) 親の画面へメッセージ
+  // 1) 親の画面（すごろく）へメッセージ　← ひろさん指定の送り方
   try { if (W.parent && W.parent !== W) W.parent.postMessage(msg, '*'); } catch (e1) { }
 
-  // 2) 同じ画面の中へ合図（カスタムイベント）
+  // 2) 同じ画面の中へ合図（確認用ページ ?debug=1 の表示に使うだけ。すごろくには届きません）
   try {
     var ev;
     if (typeof W.CustomEvent === 'function') ev = new CustomEvent(CONFIG.EVENT_NAME, { detail: msg });
@@ -1657,7 +1662,7 @@ function sendScore(score) {
     W.dispatchEvent(ev);
   } catch (e2) { }
 
-  // 3) すごろく側の受け取り用関数（最初に見つかった1つだけ）
+  // 3) 設定欄の CALLBACK_NAMES に名前があるときだけ、すごろく側の関数を呼ぶ（いまは空なので何もしません）
   try {
     var targets = [W], names = CONFIG.CALLBACK_NAMES || [], i, j, fn;
     try { if (W.parent && W.parent !== W) targets.push(W.parent); } catch (e3) { }
@@ -1744,7 +1749,7 @@ function showYomi() {
   y.innerHTML = yomiHTML(c);            // 文章は一度にぱっと出す
   y.style.fontSize = yomiSize(c) + 'px';
   y.className = 'gk-yomi-in'; void y.offsetWidth; y.className = 'gk-yomi-in gk-yin';
-  G.yomiAt = gt(); G.waiting = false; G.nextAt = -1;
+  G.yomiAt = gt(); G.waiting = false; G.nextAt = -1; G.hinted = false;
   SFX.ton();
 }
 
@@ -1763,6 +1768,10 @@ function gameTick() {
     if (sec <= 5) { APP.hud.classList.add('gk-warn'); SFX.clap(0.6); }  // 残り5秒：赤く脈打つ＋拍子木
   }
   if (G.waiting && G.nextAt >= 0 && t >= G.nextAt) showYomi();
+  // ヒント：しばらく見つからないときは、正解の札がやさしく光る
+  if (!G.waiting && !G.hinted && G.cur && G.cur.el && CONFIG.HINT_AFTER_SEC > 0 && t - G.yomiAt >= CONFIG.HINT_AFTER_SEC * 1000) {
+    G.hinted = true; G.cur.el.classList.add('gk-hint');
+  }
 }
 
 /* ---- タップ：指が触れた瞬間に判定 ---- */
@@ -1825,7 +1834,7 @@ function takeCard(card, t) {
     tx = lr.cx; ty = lr.cy + 4 * u; sEnd = 0.2; fade = true;
   }
   var dx = tx - rc.cx, dy = ty - rc.cy, spin = (dx < 0 ? -1 : 1) * 360 + rEnd, lift = 46 * u;
-  el.classList.add('gk-hit'); el.classList.add('gk-fly');
+  el.classList.remove('gk-hint'); el.classList.add('gk-hit'); el.classList.add('gk-fly');
   tween(470, function (q) {
     var ex = EASE.io(q), ey = EASE.in2(q), puff = 1 + .17 * Math.sin(Math.PI * Math.min(1, q / .42));
     var s = puff * lerp(1, sEnd, EASE.in3(q));
@@ -1876,7 +1885,8 @@ function endGame(reason) {
   if (G.state !== 'playing') return;
   G.state = 'ended';
   var res = G.result = calcResult(), clear = reason === 'clear', u = APP.L.u;
-  if (CONFIG.SEND_TIMING === 'timeup') sendScore(res.total);  // 設定で「終了の瞬間に送る」にした場合
+  if (G.cur && G.cur.el) G.cur.el.classList.remove('gk-hint');
+  if (CONFIG.SEND_TIMING === 'timeup') sendScore(res.total);  // 終了の瞬間に送信（ひろさん指定）
   APP.hud.classList.remove('gk-warn');
   setTimeout(function () {
     APP.veil.classList.add('gk-on');
@@ -1938,7 +1948,7 @@ function showResult() {
     if (btn._off) return;
     btn._off = true;
     SFX.btn();
-    sendScore(res.total);   // 「おしまい」を押したときに送信（すでに送信済みなら何もしない）
+    sendScore(res.total);   // まだ送っていなければここで送信（終了の瞬間に送信済みなら何もしない）
     btn._in.textContent = TXT.thanks;
     btn.className = 'gk-btn gk-btn-end gk-done';
   });

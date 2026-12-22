@@ -10,16 +10,17 @@ var CONFIG = {
 
   // ── 配点（初期値の満点は 6,400＋1,600＋1,000＋1,000＝10,000円）──
   POINT_PER_CARD: 400,       // 札を1枚取る
-  FAST_1_SEC: 1.0,           // この秒数以内に取れたら…
+  FAST_1_SEC: 1.5,           // この秒数以内に取れたら…（はじめは 1.0 → やさしく 1.5）
   FAST_1_POINT: 100,         // …速取りボーナス（大）
-  FAST_2_SEC: 2.0,           // この秒数以内に取れたら…
+  FAST_2_SEC: 3.0,           // この秒数以内に取れたら…（はじめは 2.0 → やさしく 3.0）
   FAST_2_POINT: 50,          // …速取りボーナス（小）
   BONUS_ALL_CLEAR: 1000,     // 全札制覇ボーナス
   BONUS_NO_MISS: 1000,       // お手つきゼロボーナス
-  NO_MISS_MIN_CARDS: 10,     // お手つきゼロボーナスに必要な枚数
-  MISS_PENALTY: 200,         // お手つき1回の減点
-  MISS_LOCK_SEC: 0.5,        // お手つき後に操作できない時間（秒）
-  NEXT_CARD_DELAY_SEC: 0.35, // 正解してから次の読み札が出るまで（秒）
+  NO_MISS_MIN_CARDS: 8,      // お手つきゼロボーナスに必要な枚数（はじめは 10 → やさしく 8）
+  MISS_PENALTY: 100,         // お手つき1回の減点（はじめは 200 → やさしく 100）
+  MISS_LOCK_SEC: 0.3,        // お手つき後に操作できない時間（秒）（はじめは 0.5 → やさしく 0.3）
+  NEXT_CARD_DELAY_SEC: 0.25, // 正解してから次の読み札が出るまで（秒）（はじめは 0.35 → やさしく 0.25）
+  HINT_AFTER_SEC: 3.0,       // 読み札が出てからこの秒数たつと、正解の札がやさしく光る（0 にするとヒントなし）
 
   // ── 称号（上から順に判定。min 円以上でその称号）────────
   TITLES: [
@@ -39,12 +40,13 @@ var CONFIG = {
   AUTHOR: '作：おやすみ粉プンプン',
 
   // ── スコアの送信（くわしくは sendScore 関数の注意書きを参照）──
-  SEND_TIMING: 'button',     // 'button'＝「おしまい」を押したとき ／ 'timeup'＝終了の瞬間
+  // ひろさん指定：ゲーム終了（タイムアップ）の瞬間に、親へ { type:'gameOver', score:金額 } を送る
+  SEND_TIMING: 'timeup',     // 'timeup'＝終了の瞬間 ／ 'button'＝「おしまい」を押したとき
   MSG_TYPE_KEY: 'type',      // メッセージの「種類」の項目名
-  MSG_TYPE_VALUE: 'gameEnd', // メッセージの「種類」の中身
+  MSG_TYPE_VALUE: 'gameOver',// メッセージの「種類」の中身
   MSG_SCORE_KEY: 'score',    // メッセージの「スコア」の項目名
-  EVENT_NAME: 'gk-game-end', // 同じ画面の中に出す合図（カスタムイベント）の名前
-  CALLBACK_NAMES: ['onMiniGameEnd', 'onGameEnd'], // すごろく側の受け取り用関数の名前（最初に見つかった1つだけ呼ぶ）
+  EVENT_NAME: 'gk-game-end', // 同じ画面の中に出す合図の名前（確認用ページの表示に使うだけ。すごろくには届きません）
+  CALLBACK_NAMES: [],        // すごろく側の関数を直接呼ぶ場合の名前（ひろさんの指定は postMessage だけなので、空にしてあります）
 
   // ── 音とフォント ────────────────────────────
   MASTER_VOLUME: 0.5,        // 全体の音量（0〜1）
