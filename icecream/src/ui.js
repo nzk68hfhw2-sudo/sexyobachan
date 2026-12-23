@@ -1,0 +1,307 @@
+// DOM user interface. Everything (elements + CSS) is created here; nothing is expected from the host page.
+import { G } from './core.js';
+import { FONT } from './tex.js';
+import { sfx } from './audio.js';
+import { clamp } from './util.js';
+
+const CSS = `
+#ti-root{position:fixed;left:0;top:0;right:0;bottom:0;width:100%;height:100%;overflow:hidden;background:#ffe6ee;z-index:2147483000;font-family:${FONT};color:#6b4a4a;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none;font-weight:800;line-height:1.35;-webkit-text-size-adjust:100%;text-align:left}
+.ti-r *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+.ti-b{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;outline:none;-webkit-appearance:none;appearance:none}
+.ti-layer{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none}
+.ti-layer>*{pointer-events:auto}
+.ti-hide{display:none!important}
+.ti-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#ff8fb3;color:#fff!important;border-radius:18px;padding:12px 20px;font-size:17px;box-shadow:0 5px 0 #e0648d,0 8px 14px rgba(180,80,120,.25);transition:transform .08s,box-shadow .08s;letter-spacing:.04em;text-shadow:0 1px 0 rgba(160,60,100,.4)}
+.ti-btn:active,.ti-btn.ti-down{transform:translateY(4px);box-shadow:0 1px 0 #e0648d,0 2px 4px rgba(180,80,120,.25)}
+.ti-btn.mint{background:#7fd9bd;box-shadow:0 5px 0 #56b598,0 8px 14px rgba(60,140,120,.25);text-shadow:0 1px 0 rgba(40,110,90,.4)}
+.ti-btn.mint:active{box-shadow:0 1px 0 #56b598}
+.ti-btn.cream{background:#fff6e0;color:#8a5f4a!important;box-shadow:0 5px 0 #e6cfa2,0 8px 14px rgba(150,110,60,.2);text-shadow:none}
+.ti-btn.cream:active{box-shadow:0 1px 0 #e6cfa2}
+.ti-btn.lav{background:#b9a4e6;box-shadow:0 5px 0 #9480c8,0 8px 14px rgba(90,70,150,.25)}
+.ti-btn.lav:active{box-shadow:0 1px 0 #9480c8}
+.ti-btn.small{padding:8px 14px;font-size:14px;border-radius:14px;box-shadow:0 4px 0 #e0648d}
+.ti-btn.small.mint{box-shadow:0 4px 0 #56b598}.ti-btn.small.cream{box-shadow:0 4px 0 #e6cfa2}.ti-btn.small.lav{box-shadow:0 4px 0 #9480c8}
+.ti-btn[disabled]{filter:grayscale(.7);opacity:.55;pointer-events:none}
+.ti-awning{height:26px;background:repeating-linear-gradient(90deg,#ff9fc0 0 26px,#fff8fb 26px 52px);-webkit-mask:radial-gradient(circle at 13px 13px,#000 12.5px,transparent 13.5px) 0 13px/26px 26px repeat-x,linear-gradient(#000,#000) 0 0/100% 14px no-repeat;mask:radial-gradient(circle at 13px 13px,#000 12.5px,transparent 13.5px) 0 13px/26px 26px repeat-x,linear-gradient(#000,#000) 0 0/100% 14px no-repeat;filter:drop-shadow(0 3px 2px rgba(160,80,110,.25))}
+/* ---- title ---- */
+#ti-title{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 34px) 18px calc(env(safe-area-inset-bottom,0px) + 22px);pointer-events:auto;background:linear-gradient(rgba(255,230,238,.0) 30%,rgba(255,230,238,.55) 100%)}
+.ti-logo{position:relative;background:#fffdf7;border:6px solid #ff8fb3;border-radius:34px;padding:16px 26px 14px;text-align:center;box-shadow:0 8px 0 #e0648d,0 16px 26px rgba(180,80,120,.3);transform:rotate(-2deg);animation:ti-swing 3.2s ease-in-out infinite}
+.ti-logo:before,.ti-logo:after{content:"";position:absolute;top:-34px;width:5px;height:30px;background:#c9a27c;border-radius:3px}
+.ti-logo:before{left:22%}.ti-logo:after{right:22%}
+.ti-logo small{display:block;font-size:22px;color:#ffb23f;letter-spacing:.18em;text-shadow:0 2px 0 #fff}
+.ti-logo b{display:block;font-size:40px;color:#ff6f9f;letter-spacing:.04em;line-height:1.1;text-shadow:0 3px 0 #ffd6e4}
+.ti-logo i{position:absolute;right:-16px;top:-22px;font-style:normal;width:54px;height:54px}
+@keyframes ti-swing{0%,100%{transform:rotate(-2.4deg)}50%{transform:rotate(1.8deg)}}
+.ti-combo{margin-top:16px;background:rgba(255,255,255,.88);border-radius:16px;padding:8px 14px;font-size:13px;text-align:center;color:#8a5f6a;box-shadow:0 3px 0 rgba(200,140,160,.35);max-width:340px}
+.ti-combo b{display:block;font-size:18px;color:#ff6f9f;word-break:break-all;line-height:1.25}
+.ti-combo u{text-decoration:none;font-size:10.5px;color:#b08a94;display:block;word-break:break-all;line-height:1.2;margin-top:2px}
+.ti-tmenu{display:flex;flex-direction:column;gap:13px;width:min(320px,86%);margin-bottom:6px}
+.ti-tmenu .ti-btn{font-size:20px;padding:15px 18px}
+.ti-trow{display:flex;gap:12px}.ti-trow .ti-btn{flex:1;font-size:16px;padding:12px 8px}
+.ti-tip{font-size:12.5px;color:#9a6f7c;text-align:center;min-height:34px;max-width:330px;background:rgba(255,255,255,.7);border-radius:12px;padding:6px 10px}
+/* ---- hud ---- */
+#ti-hud{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 0;display:flex;align-items:flex-start;gap:8px;pointer-events:none}
+#ti-hud>*{pointer-events:auto}
+.ti-pill{background:#fffdf7;border:3px solid #ffb9cf;border-radius:999px;padding:5px 12px 5px 8px;font-size:16px;display:flex;align-items:center;gap:6px;box-shadow:0 3px 0 rgba(224,100,141,.45);min-height:40px}
+.ti-coin{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3a8,#f5b92e 60%,#d9951a);border:2px solid #c98a12;display:inline-block;flex:none}
+.ti-ic{width:44px;height:44px;border-radius:15px;background:#fffdf7;border:3px solid #ffb9cf;box-shadow:0 3px 0 rgba(224,100,141,.45);display:flex;align-items:center;justify-content:center;font-size:11px;flex-direction:column;line-height:1;color:#a8697c;position:relative}
+.ti-ic:active{transform:translateY(3px);box-shadow:none}
+.ti-ic svg{width:22px;height:22px;display:block}
+.ti-ic em{position:absolute;right:-5px;top:-6px;background:#ff5f8f;color:#fff;border-radius:999px;font-size:10px;font-style:normal;padding:2px 5px;min-width:16px;text-align:center}
+.ti-sp{flex:1}
+#ti-ticket{position:absolute;left:10px;top:calc(env(safe-area-inset-top,0px) + 60px);max-width:68%;background:#fffef6;border-radius:6px 6px 12px 12px;padding:7px 10px 9px;font-size:12px;box-shadow:0 4px 10px rgba(120,80,90,.22);border-top:7px solid #ff9fc0;display:flex;gap:8px;align-items:center;transform-origin:0 0;transition:transform .18s}
+#ti-ticket canvas{width:48px;height:60px;flex:none;border-radius:8px;background:#fff3f7}
+#ti-ticket div{white-space:pre-wrap;line-height:1.35;max-height:5.5em;overflow:hidden;min-width:0;word-break:break-all}
+#ti-ticket.big{transform:scale(1.28);z-index:5}#ti-ticket.big div{max-height:none}
+#ti-ticket b{color:#ff6f9f;font-size:11px;display:block}
+/* ---- bottom ---- */
+#ti-bottom{position:absolute;left:0;right:0;bottom:0;padding-bottom:env(safe-area-inset-bottom,0px);pointer-events:none}
+#ti-bottom>*{pointer-events:auto}
+#ti-hint{margin:0 auto 6px;width:max-content;max-width:92%;background:rgba(255,253,247,.94);border-radius:999px;padding:5px 14px;font-size:13.5px;color:#a0566f;box-shadow:0 3px 0 rgba(224,100,141,.3);text-align:center;pointer-events:none!important;transition:opacity .2s}
+#ti-tray{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:6px 10px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;background:linear-gradient(rgba(255,246,250,0),rgba(255,240,246,.92) 40%)}
+#ti-tray::-webkit-scrollbar{display:none}
+.ti-item{flex:none;width:66px;background:#fffdf7;border:3px solid #ffd3e0;border-radius:16px;padding:4px 2px 4px;display:flex!important;flex-direction:column;align-items:center;gap:1px;font-size:10px!important;line-height:1.15;position:relative;box-shadow:0 3px 0 rgba(224,150,175,.55);transition:transform .1s;color:#8a5f6a!important;min-height:72px}
+.ti-item img,.ti-item .ti-dot{width:44px;height:44px;border-radius:12px;display:block;pointer-events:none}
+.ti-item .ti-dot{border-radius:50%;border:3px solid #fff;box-shadow:inset 0 -5px 8px rgba(0,0,0,.12)}
+.ti-item span{display:block;max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ti-item.sel{border-color:#ff6f9f;background:#fff0f5;transform:translateY(-6px);box-shadow:0 8px 0 rgba(224,100,141,.5)}
+.ti-item.neta{border-color:#d3c6f2}.ti-item.neta.sel{border-color:#8f7bd6;background:#f4f0ff}
+.ti-item.wide{width:auto;min-width:86px;padding:4px 10px}
+.ti-item b{position:absolute;left:-4px;top:-6px;background:#7fd9bd;color:#fff;border-radius:8px;font-size:9px;padding:1px 5px}
+.ti-item b.k1{background:#ffb23f}.ti-item b.k2{background:#9b8ad6}.ti-item b.k3{background:#6fb7ff}
+#ti-tabs{display:flex;align-items:stretch;gap:5px;padding:7px 8px 8px;background:#fffdf7;border-top:4px solid #ff9fc0;box-shadow:0 -4px 12px rgba(180,90,120,.16)}
+.ti-tab{flex:1;min-width:0;border-radius:14px;background:#fff0f5;padding:6px 2px 5px!important;font-size:11px!important;display:flex!important;flex-direction:column;align-items:center;gap:2px;color:#b07a8a!important;border:2px solid transparent!important;min-height:52px;position:relative}
+.ti-tab svg{width:24px;height:24px}.ti-tab span{white-space:nowrap;letter-spacing:-.03em}
+.ti-tab.on{background:#ff8fb3;color:#fff!important;box-shadow:0 3px 0 #e0648d;transform:translateY(-3px)}
+.ti-tab.odd{background:#f1ecfb;color:#8f7bd6!important}.ti-tab.odd.on{background:#9b8ad6;color:#fff!important;box-shadow:0 3px 0 #7a68b8}
+.ti-tab.bell{flex:1.25;background:#ffd35c;color:#8a5a12!important;box-shadow:0 3px 0 #d9a520}
+.ti-tab.bell[disabled]{opacity:.45;filter:grayscale(.6)}
+.ti-tab.bell.ring{animation:ti-ring 1s ease-in-out infinite}
+@keyframes ti-ring{0%,100%{transform:rotate(0)}20%{transform:rotate(-7deg)}40%{transform:rotate(6deg)}60%{transform:rotate(-3deg)}}
+/* ---- bubble ---- */
+#ti-bubble{position:absolute;left:14px;right:14px;top:calc(env(safe-area-inset-top,0px) + 62px);background:#fffef9;border:4px solid #ffb9cf;border-radius:26px;padding:12px 14px;box-shadow:0 6px 0 rgba(224,100,141,.35);display:flex;gap:12px;align-items:center;transform-origin:50% 100%;animation:ti-pop .32s cubic-bezier(.2,1.5,.4,1) both;max-width:480px;margin:0 auto}
+#ti-bubble:after{content:"";position:absolute;left:var(--tail,50%);bottom:-20px;margin-left:-12px;border:12px solid transparent;border-top-color:#ffb9cf;border-bottom-width:8px}
+#ti-bubble canvas{width:84px;height:106px;flex:none;border-radius:14px;background:#fff3f7}
+#ti-bubble .tx{flex:1;font-size:15.5px;white-space:pre-wrap;line-height:1.45;min-width:0;word-break:break-all}
+#ti-bubble .nm{font-size:11.5px;color:#ff6f9f;display:block;margin-bottom:2px}
+#ti-bubble .go{margin-top:8px;display:flex;justify-content:flex-end}
+@keyframes ti-pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+/* ---- toast / floats ---- */
+#ti-toast{position:absolute;left:0;right:0;top:38%;text-align:center;pointer-events:none}
+#ti-toast span{display:inline-block;background:rgba(255,253,247,.96);border:3px solid #ff9fc0;border-radius:999px;padding:8px 18px;font-size:17px;color:#d9507f;box-shadow:0 5px 0 rgba(224,100,141,.3);animation:ti-toast 1.9s ease both;max-width:88%}
+@keyframes ti-toast{0%{transform:scale(.5) translateY(10px);opacity:0}12%{transform:scale(1.08);opacity:1}20%{transform:scale(1)}80%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-16px)}}
+.ti-float{position:absolute;font-size:22px;color:#ff9a1f;text-shadow:0 2px 0 #fff,0 -2px 0 #fff,2px 0 0 #fff,-2px 0 0 #fff;pointer-events:none;animation:ti-float 1.2s ease-out both;white-space:nowrap;transform:translate(-50%,-50%)}
+@keyframes ti-float{0%{opacity:0;margin-top:10px}15%{opacity:1}100%{opacity:0;margin-top:-70px}}
+/* ---- panels ---- */
+#ti-modal{background:rgba(120,70,95,.38);display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 14px) 12px calc(env(safe-area-inset-bottom,0px) + 14px);pointer-events:auto;animation:ti-fade .18s both}
+@keyframes ti-fade{0%{opacity:0}100%{opacity:1}}
+.ti-panel{background:#fffaf2;border-radius:26px;width:100%;max-width:460px;max-height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 0 rgba(120,70,95,.25),0 24px 40px rgba(120,70,95,.35);animation:ti-pop .28s cubic-bezier(.2,1.4,.4,1) both;border:5px solid #fff}
+.ti-phead{background:#ff8fb3;color:#fff;padding:10px 14px 8px;display:flex;align-items:center;gap:8px;font-size:19px;letter-spacing:.06em}
+.ti-phead .x{margin-left:auto;width:38px;height:38px;border-radius:50%;background:#fff;color:#ff6f9f!important;font-size:20px;display:flex!important;align-items:center;justify-content:center;box-shadow:0 3px 0 #e0648d}
+.ti-pbody{padding:12px 12px 14px;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;font-size:14px}
+.ti-chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px 2px;flex:none}
+.ti-chips::-webkit-scrollbar{display:none}
+.ti-chip{flex:none;padding:7px 12px!important;border-radius:999px;background:#ffe8f0;color:#c06a88!important;font-size:13px!important}
+.ti-chip.on{background:#ff8fb3;color:#fff!important}
+.ti-row{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:8px 10px;margin-bottom:8px;box-shadow:0 2px 0 #f3dfe6}
+.ti-row img,.ti-row .ti-dot{width:46px;height:46px;border-radius:12px;flex:none}
+.ti-row .ti-dot{border-radius:50%;border:3px solid #fff;box-shadow:inset 0 -5px 8px rgba(0,0,0,.12),0 0 0 2px #f3dfe6}
+.ti-row .nm{flex:1;min-width:0;font-size:14.5px}.ti-row .nm small{display:block;font-size:11px;color:#b08a94;font-weight:700}
+.ti-row.own{opacity:.78}.ti-row.neta{background:#f7f3ff;box-shadow:0 2px 0 #e3daf6}
+.ti-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ti-card{background:#fff;border-radius:14px;padding:5px;text-align:center;font-size:10.5px!important;line-height:1.2;box-shadow:0 2px 0 #f3dfe6;display:block!important;color:#8a5f6a!important;position:relative;min-height:110px}
+.ti-card img{width:100%;aspect-ratio:1/1;border-radius:10px;background:#fff3f7;display:block;object-fit:cover}
+.ti-card .ph{width:100%;aspect-ratio:1/1;border-radius:10px;background:#fbeef2;display:flex;align-items:center;justify-content:center;font-size:26px;color:#f0c4d2}
+.ti-card span{display:block;margin-top:3px;max-height:2.4em;overflow:hidden}
+.ti-card em{position:absolute;left:4px;top:4px;background:#ffd35c;color:#8a5a12;border-radius:8px;font-style:normal;font-size:9px;padding:1px 5px}
+.ti-stars{display:flex;justify-content:center;gap:4px;margin:6px 0}
+.ti-star{width:38px;height:38px;opacity:.18;transform:scale(.7);transition:transform .25s cubic-bezier(.2,2,.4,1),opacity .2s}
+.ti-star.on{opacity:1;transform:scale(1)}
+.ti-big{font-size:19px;text-align:center;color:#d9507f;margin:4px 0}
+.ti-note{background:#fff;border-radius:14px;padding:9px 11px;font-size:13.5px;margin:8px 0;box-shadow:0 2px 0 #f3dfe6;font-weight:700}
+.ti-note b{color:#ff6f9f}
+.ti-badge{display:inline-block;background:#ffd35c;color:#8a5a12;border-radius:999px;padding:2px 10px;font-size:12px;margin:2px 3px}
+.ti-badge.new{background:#ff6f9f;color:#fff}.ti-badge.sp{background:#9b8ad6;color:#fff}
+.ti-money{display:flex;justify-content:space-between;font-size:14px;padding:2px 6px;font-weight:700}.ti-money.sum{font-size:20px;color:#ff9a1f;border-top:2px dashed #f0d4dc;margin-top:4px;padding-top:6px;font-weight:800}
+.ti-foot{display:flex;gap:10px;justify-content:center;padding:4px 12px 14px;flex-wrap:wrap}
+.ti-slider{width:100%;height:36px;-webkit-appearance:none;appearance:none;background:transparent;touch-action:none}
+.ti-slider::-webkit-slider-runnable-track{height:12px;border-radius:8px;background:#ffd6e4}
+.ti-slider::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:#ff8fb3;border:4px solid #fff;margin-top:-9px;box-shadow:0 3px 0 #e0648d}
+.ti-slider::-moz-range-track{height:12px;border-radius:8px;background:#ffd6e4}
+.ti-slider::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#ff8fb3;border:4px solid #fff}
+.ti-set{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:15px}.ti-set>span{flex:none;width:92px}
+.ti-tut{text-align:center}.ti-tut .n{display:inline-flex;width:40px;height:40px;border-radius:50%;background:#ffd35c;color:#8a5a12;align-items:center;justify-content:center;font-size:20px;margin-bottom:6px}
+.ti-tut h3{font-size:19px;color:#ff6f9f;margin-bottom:6px}.ti-tut p{font-size:14.5px;font-weight:700;white-space:pre-wrap;min-height:5.5em}
+.ti-dots{display:flex;gap:6px;justify-content:center;margin:8px 0}.ti-dots i{width:9px;height:9px;border-radius:50%;background:#ffd6e4}.ti-dots i.on{background:#ff6f9f}
+#ti-load{background:#ffe6ee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-size:17px;color:#ff6f9f;pointer-events:auto}
+#ti-load .c{width:64px;height:64px;animation:ti-bob 1s ease-in-out infinite}
+@keyframes ti-bob{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-12px) rotate(6deg)}}
+.ti-pager{flex:none;display:flex!important;align-items:center;gap:8px;padding:0 4px;font-size:13px}
+.ti-pager button{width:48px;height:48px;border-radius:50%;background:#ff8fb3;color:#fff!important;font-size:20px!important;box-shadow:0 4px 0 #e0648d}
+.ti-pager button:active{transform:translateY(3px);box-shadow:none}
+@media (min-width:700px){.ti-grid{grid-template-columns:repeat(4,1fr)}#ti-tray{justify-content:center}#ti-tabs{justify-content:center}.ti-tab{max-width:110px}}
+@media (max-height:620px){.ti-logo b{font-size:30px}.ti-logo small{font-size:16px}.ti-tmenu .ti-btn{padding:10px 14px;font-size:17px}.ti-tmenu{gap:9px}#ti-title{padding-top:20px}}
+`;
+
+export const SVG = {
+  cone: '<svg viewBox="0 0 48 48"><path d="M14 22l10 23 10-23z" fill="#e8b877" stroke="#c98f4a" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="15" r="11" fill="#ff9fb8" stroke="#e0648d" stroke-width="2"/><circle cx="20" cy="11" r="3" fill="#fff" opacity=".7"/></svg>',
+  vessel: '<svg viewBox="0 0 24 24"><path d="M6 6h12l-6 16z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M8 11h8M9.5 15h5" stroke="currentColor" stroke-width="1.6"/></svg>',
+  scoop: '<svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M13.5 13.5L21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
+  mix: '<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 8a4 4 0 1 0 4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  soft: '<svg viewBox="0 0 24 24"><path d="M12 2c2 2 .5 3.5-1.5 4.5S7 9 9 10.5 5 13 8 15h8c3-2-1-3 0-4.500S15 8 14 6.500 13 3 12 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 16h8l-4 6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+  top: '<svg viewBox="0 0 24 24"><circle cx="12" cy="15" r="5.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 9.500C12 6 14 4 17 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  odd: '<svg viewBox="0 0 24 24"><path d="M8.500 9a3.500 3.500 0 1 1 5 3.200c-1 .6-1.500 1.300-1.500 2.800" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="19" r="1.500" fill="currentColor"/></svg>',
+  bell: '<svg viewBox="0 0 24 24"><path d="M4 17a8 8 0 0 1 16 0z" fill="currentColor"/><rect x="3" y="18" width="18" height="2.500" rx="1.200" fill="currentColor"/><circle cx="12" cy="6.500" r="1.800" fill="currentColor"/></svg>',
+  book: '<svg viewBox="0 0 24 24"><path d="M4 5c3-1 5-1 8 1 3-2 5-2 8-1v13c-3-1-5-1-8 1-3-2-5-2-8-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 6v13" stroke="currentColor" stroke-width="2"/></svg>',
+  cart: '<svg viewBox="0 0 24 24"><path d="M3 4h3l2.500 11h10L21 7H7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="10" cy="19" r="1.700" fill="currentColor"/><circle cx="17" cy="19" r="1.700" fill="currentColor"/></svg>',
+  gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.200" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M5.300 18.700l2.100-2.100M16.600 7.400l2.100-2.100" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg>',
+  home: '<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+  star: '<svg viewBox="0 0 24 24"><path d="M12 2l3 6.500 7 .800-5.200 4.800 1.500 7L12 17.500 5.700 21l1.500-7L2 9.300l7-.800z" fill="#ffd35c" stroke="#e0a520" stroke-width="1.400" stroke-linejoin="round"/></svg>',
+  spin: '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.500-5.800" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/><path d="M20 3v5h-5" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  trash: '<svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
+
+export function el(tag, cls, html) { const e = document.createElement(tag); if (tag === 'button') cls = 'ti-b ' + (cls || ''); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+export function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function press(btn, fn, sound = 'tap') {
+  btn.addEventListener('click', (e) => { e.stopPropagation(); sfx.unlock(); if (sound) sfx.play(sound, { pan: G.w ? clamp(((e.clientX || G.w / 2) / G.w) * 2 - 1, -1, 1) * 0.5 : 0 }); fn(e); });
+  return btn;
+}
+export function button(label, cls, fn, sound) { const b = el('button', 'ti-btn ' + (cls || ''), label); return press(b, fn, sound); }
+export function iconHtml(icon, color) { return icon ? `<img src="${icon}" alt="">` : `<i class="ti-dot" style="background:#${(color == null ? 0xffb3c8 : color).toString(16).padStart(6, '0')}"></i>`; }
+
+export const ui = {
+  root: null, els: {}, tabCb: null, trayCb: null, toastT: 0,
+  init(root) {
+    this.root = root; root.classList.add('ti-r');
+    const st = el('style'); st.textContent = CSS; (document.head || document.documentElement).appendChild(st);
+    const mk = (id, cls) => { const e = el('div', cls || 'ti-layer'); e.id = id; root.appendChild(e); this.els[id] = e; return e; };
+    mk('ti-canvas').style.pointerEvents = 'auto';
+    const hud = mk('ti-hud', ' '); hud.classList.add('ti-hide');
+    const ticket = mk('ti-ticket', ' '); ticket.classList.add('ti-hide');
+    const bottom = mk('ti-bottom', ' '); bottom.classList.add('ti-hide');
+    for (const id of ['ti-hint', 'ti-tray', 'ti-tabs']) { const e = el('div'); e.id = id; bottom.appendChild(e); this.els[id] = e; }
+    mk('ti-floats');
+    const bubble = mk('ti-bubble', ' '); bubble.classList.add('ti-hide');
+    mk('ti-toast', ' ');
+    mk('ti-title').classList.add('ti-hide');
+    mk('ti-modal').classList.add('ti-hide');
+    const load = mk('ti-load'); load.innerHTML = `<div class="c">${SVG.cone}</div><div>じゅんびちゅう…</div>`;
+    // HUD
+    hud.innerHTML = `<div class="ti-pill"><i class="ti-coin"></i><span id="ti-money">0</span></div><div class="ti-sp"></div>`;
+    this.els.money = hud.querySelector('#ti-money');
+    const hb = (svg, label, key) => { const b = el('button', 'ti-ic', svg); b.setAttribute('aria-label', label); press(b, () => this.hudCb && this.hudCb(key)); hud.appendChild(b); this.els['hb_' + key] = b; return b; };
+    hb(SVG.cart, 'しいれ', 'shop'); hb(SVG.book, 'ずかん', 'zukan'); hb(SVG.gear, 'せってい', 'settings'); hb(SVG.home, 'タイトル', 'home');
+    press(ticket, () => ticket.classList.toggle('big'), 'ticket');
+    ticket.innerHTML = '<canvas width="96" height="120"></canvas><div></div>';
+    window.addEventListener('resize', () => this.measure());
+    return this.els['ti-canvas'];
+  },
+  loading(on, text) { const l = this.els['ti-load']; l.classList.toggle('ti-hide', !on); if (text) l.lastChild.textContent = text; },
+  measure() {
+    const b = this.els['ti-bottom'], h = this.els['ti-hud'];
+    G.uiBottom = b.classList.contains('ti-hide') ? 0 : b.offsetHeight;
+    G.uiTop = h.classList.contains('ti-hide') ? 0 : h.offsetHeight + 6;
+  },
+  // ---- title ----
+  showTitle(o) {
+    const t = this.els['ti-title']; t.classList.remove('ti-hide'); t.innerHTML = '';
+    const topBox = el('div'); topBox.style.cssText = 'display:flex;flex-direction:column;align-items:center';
+    topBox.appendChild(el('div', 'ti-logo', `<i>${SVG.cone}</i><small>たのしい</small><b>アイス屋さん</b>`));
+    const combo = el('div', 'ti-combo', `つくれるアイスは<b>全 ${esc(o.comboShort)} 通り</b><u>（${esc(o.comboFull)} 通り・ちゃんと数えました）</u>`);
+    topBox.appendChild(combo); t.appendChild(topBox);
+    const menu = el('div', 'ti-tmenu');
+    menu.appendChild(button('おみせを ひらく', '', o.onStart, 'start'));
+    menu.appendChild(button('じゆうに つくる', 'mint', o.onFree, 'start'));
+    const row = el('div', 'ti-trow');
+    row.appendChild(button('ずかん', 'cream', o.onZukan)); row.appendChild(button('せってい', 'cream', o.onSettings));
+    menu.appendChild(row);
+    const tip = el('div', 'ti-tip', esc(o.tip || '')); this.els.tip = tip;
+    const bot = el('div'); bot.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:12px;width:100%';
+    bot.appendChild(menu); bot.appendChild(tip); t.appendChild(bot);
+  },
+  setTip(text) { if (this.els.tip) this.els.tip.textContent = text; },
+  hideTitle() { this.els['ti-title'].classList.add('ti-hide'); },
+  // ---- hud ----
+  showHud(on) { this.els['ti-hud'].classList.toggle('ti-hide', !on); this.els['ti-bottom'].classList.toggle('ti-hide', !on); if (!on) this.els['ti-ticket'].classList.add('ti-hide'); this.measure(); },
+  showBottom(on) { this.els['ti-bottom'].classList.toggle('ti-hide', !on); this.measure(); },
+  setMoney(v) { this.els.money.textContent = Math.round(v).toLocaleString('en-US'); },
+  hudBadge(key, n) { const b = this.els['hb_' + key]; if (!b) return; let e = b.querySelector('em'); if (!n) { if (e) e.remove(); return; } if (!e) { e = el('em'); b.appendChild(e); } e.textContent = n; },
+  setTicket(text, drawFn, title) {
+    const t = this.els['ti-ticket'];
+    if (!text) { t.classList.add('ti-hide'); return; }
+    t.classList.remove('ti-hide', 'big'); t.lastChild.innerHTML = `<b>${esc(title || 'ごちゅうもん')}</b>${esc(text)}`;
+    const cv = t.firstChild; if (drawFn) { cv.style.display = ''; drawFn(cv); } else cv.style.display = 'none';
+  },
+  // ---- tabs ----
+  setTabs(tabs, active, cb, bell) {
+    const box = this.els['ti-tabs']; box.innerHTML = ''; this.tabCb = cb; this.tabEls = {};
+    for (const t of tabs) {
+      const b = el('button', 'ti-tab' + (t.odd ? ' odd' : '') + (t.id === active ? ' on' : ''), `${SVG[t.icon] || ''}<span>${esc(t.label)}</span>`);
+      press(b, () => cb(t.id), 'tab'); box.appendChild(b); this.tabEls[t.id] = b;
+    }
+    if (bell) { const b = el('button', 'ti-tab bell', `${SVG.bell}<span>${esc(bell.label)}</span>`); press(b, bell.fn, null); box.appendChild(b); this.els.bell = b; }
+    this.measure();
+  },
+  activeTab(id) { for (const k in this.tabEls) this.tabEls[k].classList.toggle('on', k === id); },
+  setBell(enabled, ring) { const b = this.els.bell; if (!b) return; b.disabled = !enabled; b.classList.toggle('ring', !!ring && enabled); },
+  // ---- tray ----
+  // items: [{id,label,icon,color,badge,badgeK,sel,neta,wide}] or DOM nodes
+  setTray(items, cb) {
+    const tr = this.els['ti-tray']; const keep = tr.scrollLeft; tr.innerHTML = ''; this.trayCb = cb; this.trayEls = {};
+    if (!items || !items.length) { tr.style.display = 'none'; this.measure(); return; }
+    tr.style.display = 'flex';
+    for (const it of items) {
+      if (it instanceof HTMLElement) { tr.appendChild(it); continue; }
+      const b = el('button', 'ti-item' + (it.sel ? ' sel' : '') + (it.neta ? ' neta' : '') + (it.wide ? ' wide' : ''), `${iconHtml(it.icon, it.color)}<span>${esc(it.label)}</span>${it.badge ? `<b class="k${it.badgeK || 0}">${esc(it.badge)}</b>` : ''}`);
+      press(b, () => cb && cb(it.id, it), it.sound === undefined ? 'pickup' : it.sound); tr.appendChild(b); this.trayEls[it.id] = b;
+    }
+    tr.scrollLeft = keep;
+    this.measure();
+  },
+  traySelect(id) { for (const k in this.trayEls) this.trayEls[k].classList.toggle('sel', k === id); },
+  pager(label, onPrev, onNext) {
+    const p = el('div', 'ti-pager'); const a = el('button', '', '◀'), b = el('button', '', '▶'), s = el('span', '', esc(label));
+    press(a, onPrev, 'page'); press(b, onNext, 'page'); p.appendChild(a); p.appendChild(s); p.appendChild(b); p.label = s; return p;
+  },
+  setHint(text) { const h = this.els['ti-hint']; h.style.opacity = text ? 1 : 0; if (text) h.textContent = text; },
+  // ---- bubble ----
+  showBubble(o) {
+    const b = this.els['ti-bubble']; b.classList.remove('ti-hide'); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
+    b.innerHTML = '';
+    if (o.draw) { const cv = el('canvas'); cv.width = 168; cv.height = 212; o.draw(cv); b.appendChild(cv); }
+    const tx = el('div', 'tx', (o.name ? `<span class="nm">${esc(o.name)}</span>` : '') + esc(o.text));
+    if (o.button) { const g = el('div', 'go'); g.appendChild(button(o.button, 'small', o.onButton, 'tap')); tx.appendChild(g); }
+    b.appendChild(tx);
+    if (o.tail != null) b.style.setProperty('--tail', clamp(o.tail * 100, 12, 88) + '%');
+  },
+  hideBubble() { this.els['ti-bubble'].classList.add('ti-hide'); },
+  // ---- toast / floating text ----
+  toast(text) { const t = this.els['ti-toast']; t.innerHTML = ''; const s = el('span', '', esc(text)); t.appendChild(s); clearTimeout(this.toastT); this.toastT = setTimeout(() => { if (s.parentNode) s.remove(); }, 1950); },
+  float(text, x, y, color) { const f = el('div', 'ti-float', esc(text)); f.style.left = x + 'px'; f.style.top = y + 'px'; if (color) f.style.color = color; this.els['ti-floats'].appendChild(f); setTimeout(() => f.remove(), 1250); },
+  // ---- modal ----
+  modal(title, body, opts = {}) {
+    const m = this.els['ti-modal']; m.classList.remove('ti-hide'); m.innerHTML = '';
+    const p = el('div', 'ti-panel');
+    const head = el('div', 'ti-phead', `<span>${esc(title)}</span>`);
+    if (opts.color) head.style.background = opts.color;
+    if (opts.close !== false) { const x = el('button', 'x', '×'); press(x, () => this.closeModal(), 'close'); head.appendChild(x); }
+    p.appendChild(head);
+    if (opts.chips) p.appendChild(opts.chips);
+    const pb = el('div', 'ti-pbody'); if (typeof body === 'string') pb.innerHTML = body; else pb.appendChild(body); p.appendChild(pb);
+    if (opts.foot) { const f = el('div', 'ti-foot'); opts.foot.forEach((b) => f.appendChild(b)); p.appendChild(f); }
+    m.appendChild(p); this.modalClose = opts.onClose; this.modalOpen = true;
+    m.onclick = (e) => { if (e.target === m && opts.close !== false) { sfx.play('close'); this.closeModal(); } };
+    return pb;
+  },
+  closeModal() { const m = this.els['ti-modal']; if (m.classList.contains('ti-hide')) return; m.classList.add('ti-hide'); m.innerHTML = ''; this.modalOpen = false; const cb = this.modalClose; this.modalClose = null; if (cb) cb(); },
+  confirm(text, yesLabel, onYes, noLabel = 'やめる') {
+    const body = el('div', 'ti-big', esc(text)); body.style.whiteSpace = 'pre-wrap';
+    this.modal('かくにん', body, { foot: [button(noLabel, 'cream', () => this.closeModal(), 'close'), button(yesLabel, '', () => { this.closeModal(); onYes(); })] });
+  },
+  chips(list, active, cb) {
+    const box = el('div', 'ti-chips'); const els = {};
+    list.forEach((c) => { const b = el('button', 'ti-chip' + (c.id === active ? ' on' : ''), esc(c.label)); press(b, () => { for (const k in els) els[k].classList.toggle('on', k === c.id); cb(c.id); }, 'tab'); box.appendChild(b); els[c.id] = b; });
+    return box;
+  },
+};

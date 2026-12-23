@@ -1,0 +1,780 @@
+// Work stations: every step of making an ice cream is a finger gesture handled here
+import * as THREE from 'three';
+import { G, rig, input, setRay, ray, toScreen, panOf, panOfWorld, std, mesh } from './core.js';
+import { shop, CT, setTubPage } from './shop.js';
+import { Stack, Scoop, Swirl, SR } from './ice.js';
+import { S, hooks, has, hasMachine, owned } from './state.js';
+import { ui } from './ui.js';
+import { sfx } from './audio.js';
+import { byId, mixinById, MAX_MIXINS } from './data.js';
+import { buildTopping, buildTool, buildMixinJar, buildRibbonBottle, buildMixin, buildSprinkle } from './toppings3d.js';
+import { FS, mkCanvas, canvasTex, paintBase, paintMixins, paintRibbonStroke, smudge, blendLevel, iceNormal } from './tex.js';
+import { tween, after, ease, clamp, lerp, rand, TAU, mixHex, rgbCss, RNG, damp } from './util.js';
+import { addDebris, steam, sparkle } from './fx.js';
+import { getIcon, colorOf } from './pics.js';
+
+export const ST = { stack: null, cur: '', carry: null, plate: null, topSel: null, softSel: 0, tool: 'hera', ribbonSel: null, lastMake: 'scoop', flames: [], chatter: [] };
+const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion();
+const UP = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0);
+const plane = new THREE.Plane();
+const T = {}; // tool meshes
+let handlers = {};
+
+// ---------------------------------------------------------------------------
+export function initStations() {
+  const st = (ST.stack = new Stack());
+  st.root.position.copy(shop.WORK);
+  st.onTopple = (lost) => { sfx.play('topple', { pan: panOfWorld(st.root.position) }); rig.shake = 0.012; ui.toast(lost.length > 1 ? 'あああっ！ くずれた！' : 'あっ… おちた！'); if (hooks.onChange) hooks.onChange(); };
+  st.onSplat = (o) => { sfx.play('splat', { pan: panOfWorld(o.position) }); };
+  st.onDrip = (pos) => { sfx.play('drip', { pan: panOfWorld(pos), vol: 0.7 }); };
+  st.onWobble = (a) => { sfx.play('wobble', { pan: panOfWorld(st.root.position), v: clamp(a * 3, 0.2, 1), vol: 0.6 }); };
+  // disher
+  const d = (T.disher = new THREE.Group()); const chrome = std(0xe8ecef, 0.16, 1);
+  const bowl = mesh(new THREE.SphereGeometry(SR * 0.98, 28, 16, 0, TAU, Math.PI * 0.5, Math.PI * 0.5), chrome, 0, 0, 0); bowl.material.side = THREE.DoubleSide; d.add(bowl);
+  const neck = mesh(new THREE.CylinderGeometry(0.008, 0.01, 0.1, 8), chrome, 0.1, -0.02, 0); neck.rotation.z = Math.PI / 2 - 0.25; d.add(neck);
+  const grip = mesh(new THREE.CapsuleGeometry(0.02, 0.13, 4, 12), new THREE.MeshPhysicalMaterial({ color: 0xff8fb3, roughness: 0.35, clearcoat: 0.6 }), 0.23, 0.012, 0); grip.rotation.z = Math.PI / 2 - 0.25; d.add(grip);
+  T.ballHolder = new THREE.Group(); d.add(T.ballHolder);
+  d.visible = false; G.scene.add(d);
+  // drop guide
+  T.guide = mesh(new THREE.RingGeometry(0.03, 0.04, 28), new THREE.MeshBasicMaterial({ color: 0xff6f9f, transparent: true, opacity: 0.8, depthTest: false }), 0, 0, 0, 0); T.guide.rotation.x = -Math.PI / 2; T.guide.renderOrder = 30; T.guide.visible = false; G.scene.add(T.guide);
+  // paddles for mixing
+  const pg = (T.hera = new THREE.Group());
+  const bladeM = new THREE.MeshPhysicalMaterial({ color: 0xf4f7f9, roughness: 0.25, metalness: 0.55, clearcoat: 0.6 }), gripM = new THREE.MeshPhysicalMaterial({ color: 0xff8fb3, roughness: 0.35, clearcoat: 0.6 });
+  for (const s of [-1, 1]) { // two little spatulas, blades down on the ice, handles up toward the hand
+    const p = new THREE.Group(), tilt = new THREE.Group(); p.add(tilt);
+    const blade = mesh(new THREE.BoxGeometry(0.05, 0.0035, 0.07), bladeM, 0, 0, 0.035); tilt.add(blade);
+    const tang = mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.05, 8), bladeM, 0, 0.0, 0.09); tang.rotation.x = Math.PI / 2; tilt.add(tang);
+    const grip = mesh(new THREE.CapsuleGeometry(0.011, 0.07, 4, 10), gripM, 0, 0, 0.16); grip.rotation.x = Math.PI / 2; tilt.add(grip);
+    tilt.rotation.x = -0.75; p.position.set(s * 0.04, 0.004, 0); p.rotation.y = s * 0.45; pg.add(p);
+  }
+  pg.visible = false; G.scene.add(pg);
+  T.held = new THREE.Group(); T.held.visible = false; G.scene.add(T.held); // sprinkle shaker / sauce bottle / ribbon bottle
+  // stream (soft / poop coming out of a nozzle)
+  T.stream = mesh(new THREE.CylinderGeometry(1, 0.85, 1, 12, 1, true), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.6, sheen: 0.4 }), 0, 0, 0, 1); T.stream.visible = false; G.scene.add(T.stream);
+  // sauce stream
+  T.pour = mesh(new THREE.CylinderGeometry(0.0035, 0.0028, 1, 6), new THREE.MeshPhysicalMaterial({ color: 0x3f2110, roughness: 0.2, clearcoat: 0.8 }), 0, 0, 0, 0); T.pour.visible = false; G.scene.add(T.pour);
+  initPlate();
+  handlers = { vessel: vesselSt, scoop: scoopSt, work: workSt, mix: mixSt, soft: swirlSt('soft'), butt: swirlSt('poop'), top: topSt };
+}
+
+export function stackHome() { // put the stack on its stand at the front counter
+  const st = ST.stack; st.root.position.copy(shop.WORK); st.floorY = CT;
+  shop.stand.visible = !!st.vessel && st.vessel.kind === 'cone'; shop.stand.position.copy(shop.WORK);
+}
+function topPose() {
+  const st = ST.stack, hgt = st.vessel ? st.topY() + 0.08 : 0.3, W = shop.WORK;
+  return { t: new THREE.Vector3(W.x, CT + Math.max(0.16, hgt * 0.56), W.z), h: Math.max(0.2, hgt * 0.62), w: 0.17 };
+}
+export function goStation(name, opts = {}) {
+  const prev = ST.cur, h = handlers[name]; if (!h) return;
+  if (handlers[prev] && handlers[prev].leave) handlers[prev].leave(name);
+  ST.cur = name; S.station = name;
+  T.held.visible = false; T.hera.visible = false; T.guide.visible = false; T.pour.visible = false;
+  if (name !== 'work') T.disher.visible = false;
+  input.handler = h;
+  stackHome();
+  ui.activeTab(name === 'work' ? ST.lastMake : name);
+  if (!opts.quiet && prev !== name) sfx.play('whoosh', { vol: 0.5 });
+  if (h.enter) h.enter(opts);
+  if (hooks.onStation) hooks.onStation(name);
+}
+export function leaveStations() { if (handlers[ST.cur] && handlers[ST.cur].leave) handlers[ST.cur].leave(''); ST.cur = ''; input.handler = null; T.held.visible = false; T.hera.visible = false; T.guide.visible = false; T.disher.visible = false; T.pour.visible = false; T.stream.visible = false; }
+
+// ---------------------------------------------------------------------------
+// うつわ: tap a vessel on the shelf
+// ---------------------------------------------------------------------------
+const vesselSt = {
+  enter() {
+    rig.go('vessel', 0.8); ui.setTray(null); ui.setHint('たなの うつわを タップ！');
+    for (const s of shop.shelfSlots) s.userData.cover.visible = !has('vessel', s.userData.id);
+  },
+  down(p) {
+    setRay(p.x, p.y);
+    const hits = ray.intersectObjects(shop.shelfSlots.map((s) => s.userData.hit), false); if (!hits.length) return;
+    const slot = hits[0].object.parent, id = slot.userData.id, def = byId[id];
+    if (!has('vessel', id)) { sfx.play('locked', { pan: panOf(p.x) }); ui.toast('「' + def.name + '」は しいれで かえるよ'); wiggle(slot.userData.cover); return; }
+    const pickIt = () => {
+      sfx.play('vessel', { mat: def.mat, pan: panOf(p.x) });
+      const vg = slot.userData.ves, by = slot.userData.baseY;
+      tween(0.45, (e, k) => { vg.position.y = by + Math.sin(k * Math.PI) * 0.09; vg.rotation.y = e * TAU; }, { ease: ease.outCubic });
+      ST.stack.setVessel(id); ST.stack.maxPieces = hasMachine('triple') ? 3 : 2; clearPlate();
+      if (hooks.onChange) hooks.onChange();
+      after(0.5, () => { if (ST.cur === 'vessel') goStation(ST.lastMake === 'soft' || ST.lastMake === 'butt' ? ST.lastMake : 'scoop'); });
+    };
+    if (ST.stack.hasContent) ui.confirm('いまの アイスを すてて\nうつわを とりかえる？', 'とりかえる', pickIt); else pickIt();
+  },
+};
+function wiggle(o) { const r = o.rotation.z; tween(0.4, (e, k) => { o.rotation.z = r + Math.sin(k * 20) * 0.08 * (1 - k); }, { ease: ease.lin }); }
+function needVessel() { if (ST.stack.vessel) return false; ui.toast('さきに うつわを えらんでね'); sfx.play('error'); goStation('vessel'); return true; }
+
+// ---------------------------------------------------------------------------
+// すくう: rub a tub with the disher until a ball forms
+// ---------------------------------------------------------------------------
+const NEED = 0.46;
+let scrape = null;
+const scoopSt = {
+  s: null,
+  enter() {
+    ST.lastMake = 'scoop'; rig.go('scoop', 0.75); this.tray();
+    ui.setHint('アイスを ゆびで ごしごし こすって すくおう');
+  },
+  tray() {
+    if (shop.tubPages <= 1) { ui.setTray(null); return; }
+    const pg = ui.pager(`${shop.tubPage + 1} / ${shop.tubPages}`, () => this.page(-1), () => this.page(1));
+    pg.style.margin = '0 auto'; ui.setTray([pg]);
+  },
+  page(d) { setTubPage((shop.tubPage + d + shop.tubPages) % shop.tubPages); this.tray(); },
+  tubAt(p) {
+    setRay(p.x, p.y);
+    const hs = ray.intersectObjects(shop.tubs.filter((t) => t.visible).map((t) => t.userData.surf), false);
+    return hs.length ? { tub: hs[0].object.parent, point: hs[0].point } : null;
+  },
+  down(p) {
+    if (this.s || ST.carry) return; if (needVessel()) return;
+    const h = this.tubAt(p); if (!h) return;
+    const piece = new Scoop({ a: h.tub.userData.base });
+    piece.group.scale.setScalar(0.001); T.ballHolder.add(piece.group); piece.group.position.set(0, 0, 0);
+    T.disher.visible = true; T.disher.position.copy(h.point); T.disher.rotation.set(0, 0, 0);
+    this.s = { tub: h.tub, piece, dist: 0, last: h.point.clone(), t: p.t, dir: 0 };
+    scrape = sfx.loop('scrape', { v: 0, pan: panOf(p.x) });
+  },
+  move(p) {
+    const s = this.s; if (!s) return;
+    s.tub.getWorldPosition(v1); const sy = v1.y + 0.13;
+    plane.set(UP, -sy); setRay(p.x, p.y); if (!ray.ray.intersectPlane(plane, v2)) return;
+    const lx = v2.x - v1.x, lz = v2.z - v1.z, inside = Math.hypot(lx, lz) < 0.128;
+    const dd = Math.min(0.07, v2.distanceTo(s.last)), dt = Math.max(0.008, p.t - s.t), speed = dd / dt;
+    if (inside && dd > 0.0005) {
+      s.dist += dd;
+      // carve a groove into the tub picture
+      const ud = s.tub.userData, ctx = ud.ctx, base = byId[ud.base], k = FS / 0.262;
+      const ax = (s.last.x - v1.x) * k + FS / 2, ay = (s.last.z - v1.z) * k + FS / 2, bx = lx * k + FS / 2, by = lz * k + FS / 2;
+      ctx.save(); ctx.beginPath(); ctx.arc(FS / 2, FS / 2, FS / 2, 0, TAU); ctx.clip(); ctx.lineCap = 'round';
+      ctx.strokeStyle = rgbCss(mixHex(base.c, 0x3a2018, 0.22), 0.5); ctx.lineWidth = 13; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      ctx.strokeStyle = rgbCss(mixHex(base.c, 0xffffff, 0.5), 0.45); ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(ax - 3, ay - 5); ctx.lineTo(bx - 3, by - 5); ctx.stroke();
+      ctx.restore(); ud.tex.needsUpdate = true;
+      s.dir = Math.atan2(v2.x - s.last.x, v2.z - s.last.z);
+    }
+    const prog = clamp(s.dist / NEED, 0, 1), sc = Math.pow(prog, 0.5);
+    s.piece.group.scale.setScalar(Math.max(0.001, sc)); s.piece.group.rotation.x -= dd * 14;
+    T.disher.position.set(v2.x, sy + 0.012 + sc * SR * 0.4, v2.z); T.disher.rotation.y = lerp(T.disher.rotation.y, s.dir + Math.PI / 2, 0.3); T.disher.rotation.z = -0.3;
+    if (scrape) scrape.set({ v: inside ? clamp(speed * 1.6, 0, 1) : 0, pan: panOf(p.x), pitch: 0.9 + prog * 0.35 });
+    s.last.copy(v2); s.t = p.t;
+    if (prog >= 1) this.done(p);
+  },
+  done(p) {
+    const s = this.s; this.s = null; if (scrape) { scrape.stop(0.06); scrape = null; }
+    sfx.play('scoopDone', { pan: panOf(p.x) }); sparkle(T.disher.position, 5, 0xffffff, 0.05);
+    s.piece.group.scale.setScalar(1); s.piece.group.rotation.set(0, 0, 0);
+    ST.carry = { piece: s.piece, from: 'scoop' };
+    goStation('work', { quiet: true });
+  },
+  up() {
+    const s = this.s; if (!s) return; this.s = null; if (scrape) { scrape.stop(0.1); scrape = null; }
+    const g = s.piece.group, s0 = g.scale.x;
+    tween(0.25, (e) => g.scale.setScalar(Math.max(0.001, s0 * (1 - e))), { done: () => { T.ballHolder.remove(g); s.piece.dispose(); T.disher.visible = false; } });
+    if (s.dist > 0.05) ui.setHint('もうすこし！ まるく なるまで こすってね');
+  },
+  leave() { if (this.s) this.up(); },
+};
+
+// ---------------------------------------------------------------------------
+// はこぶ: carry the ball over the cone (or the cold plate) and let go
+// ---------------------------------------------------------------------------
+const workSt = {
+  target: new THREE.Vector3(), armed: false, fall: null, vx: 0,
+  enter() {
+    const st = ST.stack, plateOn = hasMachine('plate');
+    rig.go(plateOn ? 'workPlate' : 'work', 0.6, { t: new THREE.Vector3(plateOn ? (shop.WORK.x + shop.PLATE.x) / 2 + 0.02 : shop.WORK.x, CT + Math.max(0.24, st.topY() * 0.5 + 0.14), shop.WORK.z), h: Math.max(0.36, st.topY() * 0.5 + 0.26) });
+    ui.setTray(null); this.armed = false; this.fall = null;
+    const y = CT + st.topY() + 0.24;
+    this.target.set(shop.WORK.x + rand(-0.07, 0.07), y, shop.WORK.z);
+    T.disher.visible = true; T.disher.rotation.set(0, Math.PI, 0.0);
+    if (ST.carry) { T.ballHolder.add(ST.carry.piece.group); ST.carry.piece.group.position.set(0, 0, 0); if (rig.name !== 'workPlate' && rig.name !== 'work') T.disher.position.copy(this.target); }
+    ui.setHint(plateOn ? 'うつわか プレートの うえで ゆびを はなす！' : 'うつわの まうえで ゆびを はなす！');
+    shop.plate.visible = plateOn;
+  },
+  aim(p) {
+    const st = ST.stack; plane.set(v1.set(0, 0, -1), shop.WORK.z); setRay(p.x, p.y);
+    if (!ray.ray.intersectPlane(plane, v2)) return;
+    this.target.set(clamp(v2.x, shop.WORK.x - 0.3, shop.PLATE.x + 0.24), clamp(v2.y + 0.1, CT + st.topY() + 0.13, CT + 0.85), shop.WORK.z);
+  },
+  down(p) { if (!ST.carry || this.fall) return; this.armed = true; this.aim(p); },
+  move(p) { if (!ST.carry || this.fall || !this.armed) return; this.aim(p); },
+  up() {
+    if (!ST.carry || this.fall || !this.armed) return; this.armed = false;
+    const c = ST.carry, g = c.piece.group, st = ST.stack;
+    g.getWorldPosition(v1); T.ballHolder.remove(g); G.scene.add(g); g.position.copy(v1); g.rotation.set(0, 0, 0);
+    // where will it land?
+    st.topXZ(v2); const sx = st.root.position.x + v2.x, supR = st.supportR(), dx = v1.x - sx;
+    let kind = 'counter', ty = CT + c.piece.bottom;
+    if (Math.abs(dx) < supR * 1.75 + 0.01) { kind = 'stack'; ty = CT + st.topY() + c.piece.bottom; }
+    else if (hasMachine('plate') && Math.abs(v1.x - shop.PLATE.x) < shop.PLATE_R) { kind = 'plate'; ty = shop.PLATE.y + 0.04; }
+    this.fall = { g, vy: 0, ty, kind, dx, piece: c.piece, from: c.from };
+    T.guide.visible = false;
+    tween(0.25, (e) => { T.disher.rotation.z = e * 2.2; }, { ease: ease.outBack });
+  },
+  update(dt) {
+    const st = ST.stack;
+    if (ST.carry && !this.fall) {
+      const d = T.disher, px = d.position.x;
+      d.position.x = damp(d.position.x, this.target.x, 13, dt); d.position.y = damp(d.position.y, this.target.y, 13, dt); d.position.z = this.target.z;
+      this.vx = damp(this.vx, (d.position.x - px) / Math.max(0.001, dt), 10, dt);
+      d.rotation.z = clamp(-this.vx * 0.5, -0.5, 0.5); d.rotation.y = Math.PI;
+      // landing guide ring
+      st.topXZ(v2); const sx = st.root.position.x + v2.x, supR = st.supportR(), dx = d.position.x - sx;
+      T.guide.visible = true;
+      if (Math.abs(dx) < supR * 1.75 + 0.01) { T.guide.position.set(d.position.x, CT + st.topY() + 0.004, shop.WORK.z); T.guide.material.color.setHex(Math.abs(dx) < supR * 0.45 ? 0x4fd18a : 0xffb23f); }
+      else if (hasMachine('plate') && Math.abs(d.position.x - shop.PLATE.x) < shop.PLATE_R) { T.guide.position.set(d.position.x, shop.PLATE.y + 0.012, shop.WORK.z); T.guide.material.color.setHex(0x6fb7ff); }
+      else { T.guide.position.set(d.position.x, CT + 0.004, shop.WORK.z); T.guide.material.color.setHex(0xff5f6f); }
+    }
+    const f = this.fall;
+    if (f) {
+      f.vy -= 7.5 * dt; f.g.position.y += f.vy * dt;
+      if (f.g.position.y <= f.ty) { f.g.position.y = f.ty; this.land(f); }
+    }
+  },
+  land(f) {
+    this.fall = null; ST.carry = null;
+    const st = ST.stack, pan = panOfWorld(f.g.position), piece = f.piece;
+    T.disher.visible = false;
+    let next = f.from === 'mix' ? 'mix' : 'scoop';
+    if (f.kind === 'stack') {
+      if (!st.canAdd()) {
+        sfx.play('plop', { pan }); ui.toast(hasMachine('triple') ? 'これいじょうは のらない！' : '三段は「三段スタンド」が いるよ');
+        addDebris(f.g, v1.set(rand(-0.5, 0.5) > 0 ? 0.45 : -0.45, 0.9, rand(-0.1, 0.1)), CT, { radius: SR, onLand: (o) => sfx.play('splat', { pan: panOfWorld(o.position) }) });
+        st.stats.dropped++; after(4.5, () => piece.dispose());
+        next = 'top';
+      } else {
+        G.scene.remove(f.g);
+        const first = st.pieces.length === 0, supR = st.supportR();
+        st.addPiece(piece, clamp(f.dx, -supR * 1.75, supR * 1.75), rand(-0.005, 0.005));
+        st.bounce(piece, 2.6); st.kick((f.dx / supR) * 1.6 + rand(-0.3, 0.3), rand(-0.5, 0.5));
+        if (first) sfx.play('land', { mat: st.vessel.def.mat, pan }); else sfx.play('plop', { pan });
+        if (Math.abs(f.dx) < supR * 0.3) { sparkle(f.g.getWorldPosition(v1), 6, 0xfff2a8, 0.06); ui.float('ぴったり！', toScreen(v1).x, toScreen(v1).y - 40, '#4fbf8a'); }
+        if (hooks.onChange) hooks.onChange();
+        if (!st.canAdd()) next = 'top';
+      }
+    } else if (f.kind === 'plate') {
+      G.scene.remove(f.g);
+      const ok = plateAdd(piece);
+      if (ok) { sfx.play('slabDrop', { pan }); piece.dispose(); next = f.from === 'mix' ? 'mix' : 'scoop'; if (ST.plate.n >= 2 && f.from !== 'mix') ui.toast('「まぜる」で まぜよう！'); }
+      else { G.scene.add(f.g); addDebris(f.g, v1.set(0.3, 0.8, -0.2), CT, { radius: SR, onLand: (o) => sfx.play('splat', { pan: panOfWorld(o.position) }) }); after(4.5, () => piece.dispose()); }
+    } else {
+      sfx.play('splat', { pan }); ui.toast('べちゃっ…'); st.stats.dropped++;
+      f.g.scale.set(1.35, 0.4, 1.35); f.g.position.y = CT + SR * 0.15;
+      after(2.2, () => tween(0.4, (e) => f.g.scale.setScalar(Math.max(0.001, 1 - e)), { done: () => { G.scene.remove(f.g); piece.dispose(); } }));
+    }
+    after(0.75, () => { if (ST.cur === 'work' && !ST.carry) goStation(next); });
+  },
+  leave() {
+    if (ST.carry && !this.fall) { const p = ST.carry.piece; T.ballHolder.remove(p.group); p.dispose(); ST.carry = null; }
+    T.guide.visible = false;
+  },
+};
+
+// ---------------------------------------------------------------------------
+// まぜる: the cold plate. Fingers really smear the picture that becomes the scoop's texture.
+// ---------------------------------------------------------------------------
+function initPlate() {
+  const cv = mkCanvas(FS), ctx = cv.getContext('2d'), tex = canvasTex(cv);
+  // dome with planar UVs matching canvas x/z
+  const N = 40, Rr = 8, pos = [], uv = [], idx = [];
+  for (let i = 0; i <= Rr; i++) for (let j = 0; j <= N; j++) {
+    const r = i / Rr, a = (j / N) * TAU, x = Math.cos(a) * r, z = Math.sin(a) * r, y = Math.sqrt(Math.max(0, 1 - Math.pow(r, 2.4))) * 0.34 + 0.02 * (1 - r);
+    pos.push(x, y, z); uv.push(x / 2 + 0.5, 1 - (z / 2 + 0.5));
+  }
+  for (let i = 0; i < Rr; i++) for (let j = 0; j < N; j++) { const a = i * (N + 1) + j, b = a + N + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+  geo.userData.base = Float32Array.from(pos);
+  const mat = new THREE.MeshPhysicalMaterial({ map: tex, normalMap: iceNormal(), normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.7, sheen: 0.6, sheenRoughness: 0.5, sheenColor: new THREE.Color(0xffffff), side: THREE.DoubleSide });
+  const m = mesh(geo, mat, shop.PLATE.x, shop.PLATE.y + 0.008, shop.PLATE.z); m.visible = false; G.scene.add(m);
+  ST.plate = { cv, ctx, tex, mesh: m, n: 0, bases: [], mixins: [], mixCount: {}, ribbon: null, var0: 1, r: 0.1, rT: 0.1, wob: 0, locked: null, strokes: 0, popT: 0 };
+}
+export function clearPlate() { const P = ST.plate; if (!P) return; P.n = 0; P.bases = []; P.mixins = []; P.mixCount = {}; P.ribbon = null; P.locked = null; P.mesh.visible = false; P.ctx.clearRect(0, 0, FS, FS); P.tex.needsUpdate = true; P.strokes = 0; }
+function plateAdd(piece) {
+  const P = ST.plate, rc = piece.recipe;
+  const ids = rc.b ? [rc.a, rc.b] : [rc.a];
+  const distinct = Array.from(new Set(P.bases.concat(ids)));
+  if (P.n >= 4) { ui.toast('プレートが いっぱい！'); sfx.play('error'); return false; }
+  if (distinct.length > 2) { ui.toast('まぜられるのは 2しゅるいまで'); sfx.play('error'); return false; }
+  if (P.locked) { // returning a mixed scoop to the plate
+    P.n++; P.rT = 0.07 + 0.033 * P.n; return true;
+  }
+  P.n++; P.bases.push(rc.a);
+  const ctx = P.ctx, i = P.n - 1, c = FS / 2;
+  ctx.save(); ctx.beginPath();
+  if (P.n === 1) ctx.arc(c, c, c, 0, TAU);
+  else { const a0 = i * 2.399, span = TAU / P.n; ctx.moveTo(c, c); ctx.arc(c, c, c, a0, a0 + span); ctx.closePath(); }
+  ctx.clip();
+  if (piece.canvas) ctx.drawImage(piece.canvas, 0, 0, FS, FS); else paintBase(ctx, rc.a, c, c, c, P.n * 7 + 1);
+  ctx.restore();
+  P.tex.needsUpdate = true; P.mesh.visible = true; P.rT = 0.07 + 0.033 * P.n; if (P.n === 1) P.r = 0.03;
+  P.var0 = Math.max(4, blendLevel(P.cv)); P.wob = 1;
+  if (hooks.onChange) hooks.onChange();
+  return true;
+}
+function plateRecipe() {
+  const P = ST.plate; if (P.locked) return P.locked;
+  const cnt = {}; for (const b of P.bases) cnt[b] = (cnt[b] || 0) + 1;
+  const ids = Object.keys(cnt).sort((x, y) => cnt[y] - cnt[x]);
+  const a = ids[0], b = ids[1] || null, fa = cnt[a] / P.bases.length;
+  const lvl = blendLevel(P.cv);
+  return { a, b, ratio: b ? (fa >= 0.66 ? 0 : 1) : 1, mix: b && lvl < P.var0 * 0.52 ? 1 : 0, mixins: P.mixins.slice(0, MAX_MIXINS), ribbon: P.ribbon };
+}
+const mixSt = {
+  s: null, loop: null,
+  enter() {
+    ST.lastMake = 'mix'; rig.go('mix', 0.75); shop.plate.visible = true; this.tray();
+    const P = ST.plate; ui.setHint(P.n ? 'へらで ぐるぐる まぜよう。ディッシャーで すくう！' : 'まず「すくう」で アイスを プレートに のせよう');
+  },
+  tray() {
+    const items = [
+      { id: 't:hera', label: 'へら', color: 0xdfe6ea, sel: ST.tool === 'hera', wide: false, badge: 'まぜる', badgeK: 3 },
+      { id: 't:disher', label: 'すくう', color: 0xff8fb3, sel: ST.tool === 'disher', badge: 'すくう', badgeK: 1 },
+    ];
+    for (const r of owned('ribbon')) items.push({ id: 'r:' + r.id, label: r.name, icon: getIcon('ribbon', r.id), color: r.c, sel: ST.tool === 'ribbon' && ST.ribbonSel === r.id, neta: r.neta, badge: 'リボン', badgeK: 2 });
+    for (const m of owned('mixin')) items.push({ id: 'm:' + m.id, label: m.name, icon: getIcon('mixin', m.id), color: m.c, neta: m.neta, badge: 'ぐざい', sound: null });
+    items.push({ id: 't:clear', label: 'すてる', color: 0xcccccc, sound: 'close' });
+    ui.setTray(items, (id) => this.pick(id));
+  },
+  pick(id) {
+    const P = ST.plate, k = id.slice(0, 1), v = id.slice(2);
+    if (k === 't') {
+      if (v === 'clear') { if (P.n) { clearPlate(); ui.toast('プレートを きれいにした'); } return; }
+      ST.tool = v; ui.setHint(v === 'hera' ? 'プレートの うえで ゆびを ぐるぐる！' : 'アイスを こすって すくおう');
+    } else if (k === 'r') { ST.tool = 'ribbon'; ST.ribbonSel = v; ui.setHint('アイスの うえに ゆびで ソースの すじを かこう'); }
+    else if (k === 'm') { this.addMixin(v); return; }
+    this.tray();
+  },
+  addMixin(id) {
+    const P = ST.plate, def = mixinById[id];
+    if (!P.n) { ui.toast('さきに アイスを のせてね'); sfx.play('error'); return; }
+    if (P.locked) { ui.toast('すくいはじめたら もう いれられないよ'); sfx.play('error'); return; }
+    if (!P.mixins.includes(id)) { if (P.mixins.length >= MAX_MIXINS) { ui.toast('ぐざいは 2しゅるいまで'); sfx.play('error'); return; } P.mixins.push(id); }
+    if ((P.mixCount[id] || 0) >= 3) { ui.toast('もう じゅうぶん はいってる！'); sfx.play('error'); return; }
+    P.mixCount[id] = (P.mixCount[id] || 0) + 1;
+    // jar tips over the plate and chunks tumble out
+    const jar = buildMixinJar(id); jar.position.set(shop.PLATE.x + 0.13, shop.PLATE.y + 0.2, shop.PLATE.z + 0.02); G.scene.add(jar);
+    tween(0.3, (e) => { jar.rotation.z = e * 2.1; }, { ease: ease.outBack });
+    const s = buildMixin(id), rng = RNG((Math.random() * 1e6) | 0);
+    after(0.18, () => {
+      sfx.play('mixin', { mat: def.mat, pan: panOfWorld(jar.position) });
+      for (let i = 0; i < 9; i++) {
+        const c = new THREE.Mesh(s.geometry, s.material.clone()); c.material.color.setHex(rng.pick(s.colors)); const sc = s.size * rng.range(0.9, 1.3); c.scale.setScalar(sc); c.castShadow = true;
+        c.position.set(shop.PLATE.x + 0.06 + rng.range(-0.02, 0.02), shop.PLATE.y + 0.17, shop.PLATE.z + rng.range(-0.02, 0.02)); G.scene.add(c);
+        addDebris(c, v1.set(rng.range(-0.25, -0.05), rng.range(0, 0.3), rng.range(-0.12, 0.12)), shop.PLATE.y + 0.03, { radius: sc, squash: false, life: 0.25 });
+      }
+      const ctx = P.ctx; ctx.save(); ctx.beginPath(); ctx.arc(FS / 2, FS / 2, FS / 2, 0, TAU); ctx.clip(); paintMixins(ctx, [id], rng, FS / 2, FS / 2, FS / 2, 0.45); ctx.restore(); P.tex.needsUpdate = true; P.wob = 0.6;
+      if (id === 'popcandy') P.popT = 4;
+      if (hooks.onChange) hooks.onChange();
+    });
+    after(0.75, () => tween(0.25, (e) => { jar.scale.setScalar(Math.max(0.001, 1 - e)); }, { done: () => G.scene.remove(jar) }));
+  },
+  uv(p, out) { // pointer -> canvas coords on the blob (null if off)
+    const P = ST.plate; plane.set(UP, -(shop.PLATE.y + 0.03)); setRay(p.x, p.y); if (!ray.ray.intersectPlane(plane, v2)) return null;
+    const lx = (v2.x - shop.PLATE.x) / P.r, lz = (v2.z - shop.PLATE.z) / P.r;
+    out.x = (lx / 2 + 0.5) * FS; out.y = (lz / 2 + 0.5) * FS; out.inside = Math.hypot(lx, lz) < 1.02; out.w = v2.clone(); return out;
+  },
+  down(p) {
+    const P = ST.plate; if (!P.n || this.s) return;
+    const u = this.uv(p, {}); if (!u) return;
+    this.s = { x: u.x, y: u.y, t: p.t, tool: ST.tool, dist: 0, w: u.w.clone(), pts: [[u.x, u.y]] };
+    if (ST.tool === 'hera') { T.hera.visible = true; T.hera.position.copy(u.w); this.loop = sfx.loop('mixSquish', { v: 0, pan: panOf(p.x) }); }
+    else if (ST.tool === 'ribbon') {
+      if (P.locked) { ui.toast('すくいはじめたら もう かけられないよ'); this.s = null; return; }
+      T.held.clear(); const b = buildRibbonBottle(ST.ribbonSel); b.rotation.z = Math.PI * 0.85; b.position.y = 0.16; T.held.add(b); T.held.visible = true; T.held.position.copy(u.w);
+      this.loop = sfx.loop('ribbon', { v: 0.6, pan: panOf(p.x) });
+    } else if (ST.tool === 'disher') {
+      if (needVessel()) { this.s = null; return; }
+      const rc = plateRecipe(), cv = mkCanvas(FS); cv.getContext('2d').drawImage(P.cv, 0, 0);
+      const piece = new Scoop(rc, cv); piece.group.scale.setScalar(0.001); T.ballHolder.add(piece.group); piece.group.position.set(0, 0, 0);
+      T.disher.visible = true; T.disher.position.copy(u.w); T.disher.rotation.set(0, 0, -0.3);
+      this.s.piece = piece; this.s.rc = rc; this.loop = sfx.loop('scrape', { v: 0, pan: panOf(p.x) });
+    }
+  },
+  move(p) {
+    const s = this.s, P = ST.plate; if (!s) return;
+    const u = this.uv(p, {}); if (!u) return;
+    const dpx = Math.hypot(u.x - s.x, u.y - s.y), dw = Math.min(0.06, u.w.distanceTo(s.w)), dt = Math.max(0.008, p.t - s.t), speed = dw / dt;
+    if (s.tool === 'hera') {
+      T.hera.position.copy(u.w); T.hera.rotation.y = Math.atan2(u.w.x - s.w.x, u.w.z - s.w.z);
+      if (u.inside && dpx > 0.5 && !P.locked) {
+        smudge(P.ctx, s.x, s.y, u.x, u.y, FS * 0.17, 0.62);
+        s.dist += dpx; P.strokes += dpx;
+        if (s.dist > 26) { s.dist = 0; P.ctx.save(); P.ctx.globalAlpha = 0.07; P.ctx.drawImage(P.cv, -3, -3, FS + 6, FS + 6); P.ctx.restore(); }
+        P.tex.needsUpdate = true; P.wob = Math.min(1, P.wob + dw * 6);
+      }
+      if (this.loop) this.loop.set({ v: u.inside ? clamp(speed * 1.8, 0, 1) : 0, pan: panOf(p.x) });
+    } else if (s.tool === 'ribbon') {
+      T.held.position.copy(u.w);
+      if (u.inside && dpx > 1.2) { paintRibbonStroke(P.ctx, [[s.x, s.y], [u.x, u.y]], byId[ST.ribbonSel].c, FS * 0.05); P.tex.needsUpdate = true; P.ribbon = ST.ribbonSel; s.drew = true; }
+      else if (dpx <= 1.2) return;
+      if (this.loop) this.loop.set({ v: clamp(0.4 + speed, 0, 1), pan: panOf(p.x) });
+    } else if (s.tool === 'disher') {
+      if (u.inside) s.dist += dw;
+      const prog = clamp(s.dist / 0.34, 0, 1), sc = Math.pow(prog, 0.5);
+      s.piece.group.scale.setScalar(Math.max(0.001, sc)); s.piece.group.rotation.x -= dw * 14;
+      T.disher.position.set(u.w.x, shop.PLATE.y + 0.03 + sc * SR * 0.4, u.w.z);
+      if (this.loop) this.loop.set({ v: u.inside ? clamp(speed * 1.6, 0, 1) : 0, pan: panOf(p.x), pitch: 0.9 + prog * 0.3 });
+      if (prog >= 1) {
+        this.end(); sfx.play('scoopDone', { pan: panOf(p.x) }); sparkle(T.disher.position, 5, 0xffffff, 0.05);
+        s.piece.group.scale.setScalar(1); s.piece.group.rotation.set(0, 0, 0);
+        P.locked = s.rc; P.n--; P.rT = 0.07 + 0.033 * P.n; if (P.n <= 0) clearPlate();
+        this.s = null; ST.carry = { piece: s.piece, from: 'mix' }; goStation('work', { quiet: true }); return;
+      }
+    }
+    s.x = u.x; s.y = u.y; s.t = p.t; s.w.copy(u.w);
+  },
+  end() { if (this.loop) { this.loop.stop(0.1); this.loop = null; } T.hera.visible = false; T.held.visible = false; },
+  up() {
+    const s = this.s; if (!s) return; this.s = null; this.end();
+    if (s.tool === 'disher' && s.piece) { const g = s.piece.group, s0 = g.scale.x; tween(0.2, (e) => g.scale.setScalar(Math.max(0.001, s0 * (1 - e))), { done: () => { T.ballHolder.remove(g); s.piece.dispose(); T.disher.visible = false; } }); }
+    if (s.tool === 'ribbon' && s.drew && hooks.onChange) hooks.onChange();
+    if (s.tool === 'hera' && ST.plate.bases.length && new Set(ST.plate.bases).size > 1) { const rc = plateRecipe(); ui.setHint(rc.mix ? 'よく まざった！ このまま すくおう' : 'マーブルもよう。もっと まぜても OK'); }
+  },
+  update(dt) {
+    const P = ST.plate; if (!P.mesh.visible) return;
+    P.r = damp(P.r, P.rT, 8, dt); P.wob = Math.max(0, P.wob - dt * 2.2);
+    const w = P.wob, t = G.time;
+    P.mesh.scale.set(P.r * (1 + Math.sin(t * 17) * 0.03 * w), P.r * (1 + Math.sin(t * 23 + 1) * 0.1 * w), P.r * (1 + Math.cos(t * 19) * 0.03 * w));
+    if (P.popT > 0) { P.popT -= dt; if (Math.random() < dt * 5) sfx.play('popcandy', { pan: panOfWorld(P.mesh.position), vol: 0.7 }); }
+  },
+  leave() { if (this.s) this.up(); },
+};
+
+// ---------------------------------------------------------------------------
+// ソフト / おく: hold the cone and circle your finger — the swirl follows your motion
+// ---------------------------------------------------------------------------
+function swirlSt(kind) {
+  const poop = kind === 'poop';
+  const st8 = {
+    f: null, hum: null, flowL: null, rest: new THREE.Vector3(),
+    nozzle(out) { return poop ? shop.butt.nozzleWorld(out) : shop.soft.nozzleWorld(ST.softSel, out); },
+    place(instant) {
+      const st = ST.stack; this.nozzle(v1);
+      const gap = poop ? 0.06 : 0.035;
+      this.rest.set(v1.x, v1.y - gap - st.topY(), v1.z);
+      const floor = poop ? shop.BUTT.y + 0.07 : shop.SOFT.y + 0.075; st.floorY = floor;
+      if (this.rest.y < floor - 0.02) this.rest.y = floor - 0.02;
+      if (instant) st.root.position.copy(this.rest);
+      shop.stand.visible = false;
+    },
+    enter() {
+      ST.lastMake = poop ? 'butt' : 'soft';
+      if (!poop) { shop.soft.hidden[1] = !hasMachine('twist'); if (ST.softSel === 1 && !hasMachine('twist')) ST.softSel = 0; shop.soft.sel = ST.softSel; refreshSoftLabels(); }
+      if (poop) rig.go('butt', 0.85); else rig.go('soft', 0.85, this.pose());
+      this.place(true); this.tray();
+      ui.setHint(poop ? 'ながおし して… でたら ゆびを ぐるぐる！' : 'おしたまま ゆびを ぐるぐる まわして まこう');
+      if (!poop) this.hum = sfx.loop('softHum', { v: 0.5, pan: 0 });
+    },
+    // close-up on the chosen nozzle
+    pose() { this.nozzle(v1); return { t: new THREE.Vector3(v1.x, v1.y - 0.1, v1.z + 0.04), w: 0.19, h: 0.29 }; },
+    select(i) {
+      if (this.f || i === ST.softSel) return;
+      ST.softSel = i; shop.soft.sel = i; this.place(false);
+      const from = ST.stack.root.position.clone(), to = this.rest.clone(); tween(0.3, (e) => ST.stack.root.position.lerpVectors(from, to, e), { ease: ease.outCubic });
+      rig.go('soft', 0.4, this.pose()); this.tray();
+    },
+    tray() {
+      if (poop) { ui.setTray(null); return; }
+      const a = byId[S.save.softA], b = byId[S.save.softB], items = [];
+      items.push({ id: 'n0', label: a.name, icon: getIcon('base', a.id), color: a.c, neta: a.neta, sel: ST.softSel === 0, badge: 'ひだり', badgeK: 1, sound: 'lever' });
+      if (hasMachine('twist')) items.push({ id: 'n1', label: 'ミックス', color: mixHex(a.c, b.c, 0.5), sel: ST.softSel === 1, badge: 'まんなか', badgeK: 2, sound: 'lever' });
+      items.push({ id: 'n2', label: b.name, icon: getIcon('base', b.id), color: b.c, neta: b.neta, sel: ST.softSel === 2, badge: 'みぎ', badgeK: 1, sound: 'lever' });
+      items.push({ id: 'A', label: 'ひだりの あじ', color: a.c, wide: true, badge: 'かえる', badgeK: 3 }, { id: 'B', label: 'みぎの あじ', color: b.c, wide: true, badge: 'かえる', badgeK: 3 });
+      ui.setTray(items, (id) => {
+        if (id[0] === 'n') { this.select(+id[1]); return; }
+        if (hooks.pickSoftFlavor) hooks.pickSoftFlavor(id, () => { refreshSoftLabels(); this.tray(); });
+      });
+    },
+    down(p) {
+      if (this.f) return; const st = ST.stack;
+      setRay(p.x, p.y);
+      if (poop) {
+        const h = ray.intersectObject(shop.butt.butt, false);
+        if (h.length) { shop.butt.jiggle(1); sfx.play('buttJiggle', { pan: panOf(p.x), v: 0.9 }); return; }
+      } else {
+        const hs = ray.intersectObjects(shop.soft.levers.filter((l) => l.visible).map((l) => l.userData.knob), false);
+        if (hs.length) { const i = hs[0].object.parent.userData.idx; if (i !== ST.softSel) { sfx.play('lever', { pan: panOf(p.x) }); this.select(i); } return; }
+      }
+      if (needVessel()) return;
+      if (!st.canAdd()) { ui.toast(hasMachine('triple') ? 'これいじょうは のらない！' : '三段は「三段スタンド」が いるよ'); sfx.play('error'); return; }
+      this.nozzle(v1); const sc = toScreen(v2.set(v1.x, v1.y - 0.08, v1.z));
+      const ang = Math.atan2(p.y - sc.y, p.x - sc.x);
+      this.f = { phase: poop ? 'charge' : 'flow', charge: 0, cx: sc.x, cy: sc.y, ang, dPhi: 0, sw: null, topY0: st.topY(), t: 0, lastX: p.x, steamT: 0 };
+      if (poop) { const dur = hasMachine('turbo') ? 0.55 : 0.95; this.f.chargeDur = dur; sfx.play('buttCharge', { dur, pan: panOf(sc.x) }); shop.butt.setLever(1); }
+      else this.begin();
+    },
+    begin() {
+      const f = this.f, st = ST.stack, turbo = poop && hasMachine('turbo');
+      const onTop = st.pieces.length > 0, scale = (onTop ? 0.9 : Math.min(1.08, st.vessel.mouthR / 0.066)) * (turbo ? 1.12 : 1);
+      let sp;
+      if (poop) { sp = { gold: Math.random() < 1 / 14 }; }
+      else { const a = S.save.softA, b = S.save.softB; sp = ST.softSel === 0 ? { a } : ST.softSel === 2 ? { a: b } : { a, b }; }
+      sp.phi0 = f.ang + Math.PI;
+      const sw = (f.sw = new Swirl(kind, sp, scale)); st.addPiece(sw, 0, 0); f.phase = 'flow';
+      if (poop) {
+        sfx.play('buttStart', { pan: panOf(f.cx), v: turbo ? 1 : 0.8 }); shop.butt.setOpen(1); shop.butt.setFlow(1); shop.butt.setCharge(0); shop.butt.jiggle(0.7);
+        this.flowL = sfx.loop('buttFlow', { v: 0.8, pan: panOf(f.cx), turbo }); rig.shake = turbo ? 0.02 : 0.01;
+        T.stream.material.color.setHex(sp.gold ? 0xf2c230 : 0x6e431f); T.stream.material.roughness = 0.4;
+      } else {
+        sfx.play('lever', { pan: panOf(f.cx) }); sfx.play('softStart', { pan: panOf(f.cx) }); shop.soft.flow = 1;
+        this.flowL = sfx.loop('softFlow', { v: 0.7, pan: panOf(f.cx) });
+        T.stream.material.color.setHex(byId[sp.a].c); T.stream.material.roughness = 0.6;
+      }
+      T.stream.visible = true;
+    },
+    move(p) {
+      const f = this.f; if (!f) return;
+      const ang = Math.atan2(p.y - f.cy, p.x - f.cx); let d = ang - f.ang;
+      while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU;
+      if (Math.hypot(p.x - f.cx, p.y - f.cy) > 14) f.dPhi += d; // ignore jitter right at the centre
+      f.ang = ang; f.lastX = p.x;
+    },
+    up() { const f = this.f; if (!f) return; if (f.phase === 'charge') { this.f = null; shop.butt.setCharge(0); shop.butt.setLever(0); sfx.play('buttEnd', { pitch: 1.5, vol: 0.4 }); ui.setHint('…ひっこんだ。もっと ながく おさえて！'); return; } this.finish(false); },
+    finish(over) {
+      const f = this.f; if (!f || !f.sw) return; this.f = null;
+      const st = ST.stack, sw = f.sw, pan = panOf(f.cx);
+      if (this.flowL) { this.flowL.stop(0.1); this.flowL = null; }
+      T.stream.visible = false;
+      if (poop) { shop.butt.setOpen(0); shop.butt.setFlow(0); shop.butt.setLever(0); shop.butt.jiggle(1); } else shop.soft.flow = 0;
+      if (sw.t < 0.07) { // just a dab: take it back
+        st.pieces.pop(); sw.group.parent && sw.group.parent.remove(sw.group); sw.dispose(); st.hasContent = st.pieces.length > 0;
+        sfx.play(poop ? 'buttEnd' : 'softEnd', { pan, vol: 0.5, pitch: 1.3 });
+      } else {
+        sw.finish(); st.stats.swirlQ.push(sw.quality()); st.bounce(sw, 1.2);
+        sfx.play(poop ? 'buttEnd' : 'softEnd', { pan });
+        if (poop) {
+          sw.steamT = 14; S.save.poops = (S.save.poops || 0) + 1;
+          sfx.play('steam', { pan, delay: 0.35 });
+          if (sw.sp.gold) { sfx.play('gold', { pan, delay: 0.2 }); sparkle(sw.group.getWorldPosition(v1).add(v2.set(0, 0.1, 0)), 16, 0xffe680, 0.12); ui.toast('き、金の……！！'); }
+        }
+        if (over) { sfx.play('overflow', { pan }); ui.toast(poop ? 'だしすぎ！！' : 'あふれた！'); }
+        else if (sw.quality() > 0.8 && sw.t > 0.7) { ui.float(poop ? 'みごとな とぐろ！' : 'きれいに まけた！', f.cx, f.cy - 120, '#4fbf8a'); }
+        if (hooks.onChange) hooks.onChange();
+      }
+      this.place(false); const from = st.root.position.clone(), to = this.rest.clone();
+      tween(0.4, (e) => st.root.position.lerpVectors(from, to, e), { ease: ease.outBack, done: () => { if (ST.cur === (poop ? 'butt' : 'soft') && !st.canAdd() && sw.t >= 0.07) after(0.5, () => { if (!this.f && ST.cur === (poop ? 'butt' : 'soft')) goStation('top'); }); } });
+    },
+    update(dt) {
+      const f = this.f, st = ST.stack;
+      if (poop) for (const p of st.pieces) if (p.steamT > 0) { p.steamT -= dt; p.steamAcc = (p.steamAcc || 0) + dt; if (p.steamAcc > 0.28) { p.steamAcc = 0; p.group.getWorldPosition(v1); v1.y += (p.height || 0.1) * 0.9; steam(v1, 1, { alpha: 0.35 * Math.min(1, p.steamT / 5) }); } }
+      if (!f) return;
+      f.t += dt;
+      if (f.phase === 'charge') {
+        f.charge = Math.min(1, f.charge + dt / f.chargeDur); shop.butt.setCharge(f.charge); rig.shake = 0.004 * f.charge;
+        if (f.charge >= 1) this.begin();
+        return;
+      }
+      const sw = f.sw, K = sw.K, turbo = poop && hasMachine('turbo');
+      const r = sw.feed((dt / K.sec) * (turbo ? 1.5 : 1), f.dPhi, dt); f.dPhi = 0;
+      if (r === 2) { if (poop) { sfx.play('buttLand', { pan: panOf(f.cx) }); shop.butt.jiggle(0.35); } }
+      // keep the growing head right under the nozzle: the cone circles and sinks
+      this.nozzle(v1); const gap = poop ? 0.045 : 0.03;
+      v2.set(v1.x - sw.head.x, v1.y - gap - (f.topY0 + sw.head.y + sw.tubeR(sw.t) * 0.6), v1.z - sw.head.z);
+      st.root.position.lerp(v2, 1 - Math.exp(-30 * dt));
+      // stream from the nozzle to the head
+      sw.group.getWorldPosition(v3); v3.add(v2.copy(sw.head)); const len = Math.max(0.004, v1.y - v3.y), tr = sw.tubeR(sw.t) * 0.82;
+      T.stream.position.set(v1.x, v1.y - len / 2, v1.z); T.stream.scale.set(tr * (1 + Math.sin(G.time * 40) * 0.05), len, tr);
+      if (this.flowL) this.flowL.set({ v: 0.55 + Math.min(0.45, Math.abs(sw.phiAbs) * 0.002 + Math.sin(G.time * 9) * 0.1), pan: panOf(f.lastX), pitch: 1 + sw.t * 0.15 });
+      if (poop) rig.shake = Math.max(rig.shake, turbo ? 0.006 : 0.003);
+      if (sw.full) { f.over = (f.over || 0) + dt; if (f.over > 0.45) this.finish(true); }
+    },
+    leave() {
+      if (this.f) { if (this.f.phase === 'charge') { this.f = null; shop.butt.setCharge(0); shop.butt.setLever(0); } else this.finish(false); }
+      if (this.hum) { this.hum.stop(0.2); this.hum = null; }
+      T.stream.visible = false;
+    },
+  };
+  return st8;
+}
+export function refreshSoftLabels() {
+  const a = byId[S.save.softA], b = byId[S.save.softB];
+  shop.soft.setLabel(0, a.name, a.neta); shop.soft.setLabel(1, 'ミックス', false); shop.soft.setLabel(2, b.name, b.neta);
+  shop.soft.labels[1].visible = hasMachine('twist');
+}
+
+// ---------------------------------------------------------------------------
+// トッピング: sprinkle / place / stick / pour
+// ---------------------------------------------------------------------------
+const KIND_LABEL = { sprinkle: ['ふる', 0], place: ['のせる', 1], stick: ['さす', 2], pour: ['かける', 3] };
+const air = []; // grains in flight
+const runners = []; // sauce running down
+const topSt = {
+  s: null, loop: null, emit: 0,
+  enter() {
+    const tp = topPose(); rig.go('top', 0.75, tp); this.tray();
+    ui.setHint(ST.stack.hasContent ? 'したの トレーから えらんで、アイスに タッチ！' : 'さきに アイスを つくろう');
+  },
+  tray() {
+    const items = [{ id: '_spin', label: 'まわす', color: 0xbfeadb, sound: 'tap', badge: 'くるっ', badgeK: 3 }];
+    for (const t of owned('topping')) items.push({ id: t.id, label: t.name, icon: getIcon('topping', t.id), color: colorOf('topping', t.id), sel: ST.topSel === t.id, neta: t.neta, badge: KIND_LABEL[t.kind][0], badgeK: KIND_LABEL[t.kind][1] });
+    ui.setTray(items, (id) => this.pick(id));
+  },
+  pick(id) {
+    if (id === '_spin') { const sw = ST.stack.sway, r0 = sw.rotation.y; tween(0.5, (e) => { sw.rotation.y = r0 + e * (Math.PI / 2); }, { ease: ease.outBack }); return; }
+    ST.topSel = id; ui.traySelect(id);
+    const k = byId[id].kind;
+    ui.setHint(k === 'sprinkle' ? 'アイスの うえで ゆびを ふりふり！' : k === 'pour' ? 'アイスの うえで ゆびを うごかして かけよう' : k === 'stick' ? 'さしたい ところに タッチ！' : 'のせたい ところに タッチして はなす');
+  },
+  // finger -> point on the vertical plane through the stack axis
+  planePt(p, out) { plane.set(v1.set(0, 0, -1), shop.WORK.z); setRay(p.x, p.y); return ray.ray.intersectPlane(plane, out); },
+  down(p) {
+    if (this.s) return; const st = ST.stack, id = ST.topSel;
+    if (!st.hasContent) { ui.toast('さきに アイスを つくろう'); sfx.play('error'); return; }
+    if (!id) { ui.toast('したの トレーから えらんでね'); return; }
+    const def = byId[id];
+    const s = (this.s = { id, def, kind: def.kind, t: p.t, x: p.x, y: p.y, speed: 0, n: 0 });
+    if (def.kind === 'place' || def.kind === 'stick') {
+      let count = 0; for (const pc of st.pieces) count += pc.tops.length;
+      if (count >= 26) { ui.toast('もう のせる ばしょが ない！'); sfx.play('error'); this.s = null; return; }
+      s.obj = buildTopping(id); s.spin = rand(0, TAU); G.scene.add(s.obj); sfx.play('pickup', { pan: panOf(p.x) });
+      this.follow(p);
+    } else {
+      T.held.clear(); const tool = buildTool(id); T.held.add(tool); T.held.visible = true; T.held.rotation.set(0, 0, 0);
+      if (def.kind === 'sprinkle') this.loop = sfx.loop('shake', { v: 0, mat: def.mat, pan: panOf(p.x) });
+      else { this.loop = sfx.loop('pour', { v: 0.7, mat: def.mat, pan: panOf(p.x) }); T.pour.material.color.setHex(def.c); }
+      this.hold(p);
+    }
+  },
+  follow(p) { // place / stick preview
+    const s = this.s, st = ST.stack; setRay(p.x, p.y);
+    const h = st.hit(ray); s.hit = h;
+    if (h) {
+      s.obj.position.copy(h.point);
+      const n = s.kind === 'stick' ? v1.copy(h.normal).lerp(UP, 0.35).normalize() : h.normal;
+      q1.setFromUnitVectors(UP, n); q2.setFromAxisAngle(UP, s.spin); s.obj.quaternion.copy(q1).multiply(q2);
+      s.obj.scale.setScalar(1.12);
+    } else if (this.planePt(p, v2)) { s.obj.position.copy(v2); s.obj.position.z -= 0.09; s.obj.quaternion.setFromAxisAngle(UP, s.spin); s.obj.scale.setScalar(1.25); }
+  },
+  hold(p) { // sprinkle / pour tool follows the finger, above the ice
+    const s = this.s; if (!this.planePt(p, v2)) return;
+    const top = CT + ST.stack.topY();
+    s.px = v2.x; s.py = Math.max(v2.y + 0.07, Math.min(top + 0.05, v2.y + 0.2)); s.pz = shop.WORK.z - 0.035;
+    T.held.position.set(s.px, s.py, s.pz);
+  },
+  move(p) {
+    const s = this.s; if (!s) return;
+    const dt = Math.max(0.008, p.t - s.t), d = Math.hypot(p.x - s.x, p.y - s.y);
+    s.speed = lerp(s.speed, d / dt, 0.5); s.x = p.x; s.y = p.y; s.t = p.t;
+    if (s.obj) this.follow(p); else this.hold(p);
+  },
+  up(p) {
+    const s = this.s; if (!s) return; this.s = null;
+    if (this.loop) { this.loop.stop(0.1); this.loop = null; }
+    T.held.visible = false; T.pour.visible = false;
+    if (!s.obj) { if (hooks.onChange) hooks.onChange(); return; }
+    const st = ST.stack, h = s.hit, pan = panOf(p.x);
+    if (h && h.piece) {
+      const piece = h.piece, o = s.obj;
+      piece.group.attach(o); piece.tops.push({ id: s.id, obj: o });
+      piece.group.getWorldPosition(v1); st.addWeight(piece, s.def.w, h.point.x - v1.x, h.point.z - v1.z);
+      const sc0 = o.scale.x / 1.12; tween(0.35, (e) => o.scale.setScalar(sc0 * (1.12 + (1 - e) * 0.25 - 0.12 * e)), { ease: ease.outElastic });
+      st.bounce(piece, 0.5 + s.def.w * 2); st.kick(((h.point.x - st.root.position.x) / 0.08) * s.def.w * 1.2, rand(-0.2, 0.2) * s.def.w);
+      sfx.play(s.kind === 'stick' ? 'stick' : 'place', { mat: s.def.mat, pan });
+      if (s.id === 'ireba' && o.userData.jaw) ST.chatter.push({ jaw: o.userData.jaw, t: 1.1 });
+      if (s.id === 'candle' && o.userData.flame) ST.flames.push(o.userData.flame);
+      if (hooks.onChange) hooks.onChange();
+    } else {
+      sfx.play('miss', { pan }); const o = s.obj;
+      addDebris(o, v1.set(rand(-0.2, 0.2), 0.3, -0.3), CT, { radius: 0.02, squash: false, bounce: 0.4, life: 1.2 });
+    }
+  },
+  update(dt) {
+    const s = this.s, st = ST.stack;
+    // falling grains
+    for (let i = air.length - 1; i >= 0; i--) {
+      const a = air[i]; a.vy -= 5.5 * dt; a.m.position.y += a.vy * dt; a.m.rotation.x += dt * 9;
+      if (a.m.position.y <= a.ty) {
+        G.scene.remove(a.m); air.splice(i, 1);
+        if (a.piece && st.pieces.includes(a.piece)) {
+          const g = a.piece.group; g.updateWorldMatrix(true, false);
+          v1.copy(a.hp); g.worldToLocal(v1); q1.copy(g.getWorldQuaternion(q2)).invert(); v2.copy(a.hn).applyQuaternion(q1);
+          if (a.piece.addGrain(a.id, v1, v2)) { g.getWorldPosition(v3); st.addWeight(a.piece, a.def.w * 0.1, a.hp.x - v3.x, a.hp.z - v3.z); sfx.play('sprinkleHit', { mat: a.def.mat, pan: panOfWorld(a.hp), vol: 0.6 }); }
+        }
+      }
+    }
+    // sauce runners creep downhill
+    for (let i = runners.length - 1; i >= 0; i--) {
+      const r = runners[i]; r.t -= dt; if (r.t > 0) continue; r.t = 0.045;
+      if (!st.pieces.includes(r.piece) || r.steps-- <= 0) { runners.splice(i, 1); continue; }
+      // tangent of gravity on the surface
+      v1.copy(DOWN).addScaledVector(r.n, -DOWN.dot(r.n)); if (v1.lengthSq() < 0.01) { runners.splice(i, 1); continue; } v1.normalize();
+      v2.copy(r.p).addScaledVector(v1, r.size * 0.9).addScaledVector(r.n, 0.03);
+      ray.set(v2, v3.copy(r.n).negate()); ray.far = 0.08; const h = st.hit(ray); ray.far = Infinity;
+      if (!h || h.piece !== r.piece) { runners.splice(i, 1); continue; }
+      r.p.copy(h.point); r.n.copy(h.normal); r.size *= 0.93; addSauceAt(r.piece, r.id, h.point, h.normal, r.size);
+    }
+    for (let i = ST.chatter.length - 1; i >= 0; i--) { const c = ST.chatter[i]; c.t -= dt; c.jaw.rotation.x = c.t > 0 ? -0.42 * (0.5 + 0.5 * Math.sin(c.t * 46)) : -0.42; if (c.t <= 0) ST.chatter.splice(i, 1); }
+    for (const fl of ST.flames) fl.scale.set(1 + Math.sin(G.time * 23) * 0.12, 1 + Math.sin(G.time * 17 + 1) * 0.18, 1);
+    if (!s || s.obj) return;
+    s.speed = Math.max(0, s.speed - dt * 900);
+    if (s.kind === 'sprinkle') {
+      const v = clamp(s.speed / 600, 0, 1); if (this.loop) this.loop.set({ v, pan: panOf(s.x) });
+      T.held.rotation.z = Math.sin(G.time * 38) * 0.35 * v; T.held.position.y = s.py + Math.abs(Math.sin(G.time * 38)) * 0.012 * v;
+      this.emit += dt * v * 46;
+      while (this.emit >= 1) {
+        this.emit -= 1;
+        v1.set(s.px + rand(-0.028, 0.028), s.py, s.pz + rand(-0.05, 0.04)); ray.set(v1, DOWN); const h = st.hit(ray);
+        const g = buildSprinkleCached(s.id);
+        const m = new THREE.Mesh(g.geometry, g.matFor()); m.scale.setScalar(g.size); m.position.copy(v1); m.rotation.set(rand(0, 3), rand(0, 3), rand(0, 3)); G.scene.add(m);
+        air.push({ m, vy: -0.2, ty: h ? h.point.y : CT, piece: h ? h.piece : null, hp: h ? h.point : null, hn: h ? h.normal : null, id: s.id, def: s.def });
+        if (air.length > 70) { const o = air.shift(); G.scene.remove(o.m); }
+      }
+    } else if (s.kind === 'pour') {
+      T.held.rotation.z = 0.5;
+      v1.set(s.px, s.py, s.pz); ray.set(v1, DOWN); const h = st.hit(ray), ty = h ? h.point.y : CT;
+      T.pour.visible = true; const len = Math.max(0.005, v1.y - ty); T.pour.position.set(v1.x, v1.y - len / 2, v1.z); T.pour.scale.set(1 + Math.sin(G.time * 30) * 0.15, len, 1);
+      s.acc = (s.acc || 0) + dt;
+      if (h && h.piece && s.acc > 0.035) {
+        s.acc = 0; const size = rand(0.0075, 0.0105);
+        addSauceAt(h.piece, s.id, h.point, h.normal, size);
+        h.piece.group.getWorldPosition(v3); st.addWeight(h.piece, s.def.w * 0.2, h.point.x - v3.x, h.point.z - v3.z);
+        if (runners.length < 14 && Math.random() < 0.5) runners.push({ piece: h.piece, id: s.id, p: h.point.clone(), n: h.normal.clone(), size, steps: 4 + Math.floor(Math.random() * (s.def.mat === 'thin' ? 16 : s.def.mat === 'mayo' ? 3 : 9)), t: 0.05 });
+      }
+      if (this.loop) this.loop.set({ v: 0.6 + clamp(s.speed / 900, 0, 0.4), pan: panOf(s.x) });
+    }
+  },
+  leave() { if (this.s) this.up({ x: G.w / 2, y: G.h / 2 }); for (const a of air) G.scene.remove(a.m); air.length = 0; runners.length = 0; },
+};
+function buildSprinkleCached(id) {
+  const c = ST._sp || (ST._sp = {});
+  if (c[id]) return c[id];
+  const src = buildSprinkle(id);
+  const mats = src.colors.map((col) => { const m = src.material.clone(); m.color.setHex(col); return m; });
+  return (c[id] = { geometry: src.geometry, size: src.size, matFor: () => mats[Math.floor(Math.random() * mats.length)] });
+}
+function addSauceAt(piece, id, wp, wn, size) {
+  const g = piece.group; g.updateWorldMatrix(true, false);
+  v1.copy(wp); g.worldToLocal(v1); q1.copy(g.getWorldQuaternion(q2)).invert(); v2.copy(wn).applyQuaternion(q1);
+  piece.addSauce(id, v1, v2, size / Math.max(0.5, g.scale.x));
+}
+
+export function updateStations(dt) {
+  const h = handlers[ST.cur];
+  ST.stack.update(dt);
+  for (const k in handlers) { const o = handlers[k]; if (o.update && (o === h || k === 'mix' || k === 'butt' || k === 'top' || k === 'work')) o.update(dt); }
+}
+// build an ice cream automatically (tests / debug / previews)
+export function autoBuild(spec) {
+  const st = ST.stack; st.setVessel(spec.vessel || 'cone'); st.maxPieces = 3;
+  for (const p of spec.pieces || []) {
+    if (p.type === 'scoop') st.addPiece(new Scoop(p), 0, 0);
+    else if (p.type === 'soft') st.addPiece(new Swirl('soft', { a: p.a, b: p.b }, st.pieces.length ? 0.9 : 1).auto(1), 0, 0);
+    else st.addPiece(new Swirl('poop', { gold: !!p.gold }, st.pieces.length ? 0.9 : 1).auto(1), 0, 0);
+  }
+  stackHome();
+  const tops = Array.isArray(spec.toppings) ? spec.toppings : Object.keys(spec.toppings || {});
+  st.root.updateMatrixWorld(true);
+  tops.forEach((id, i) => {
+    const def = byId[id], top = st.top; if (!top) return;
+    const a = i * 2.4 + 0.5, wp = top.group.getWorldPosition(new THREE.Vector3());
+    const from = new THREE.Vector3(wp.x + Math.cos(a) * 0.03, wp.y + 0.4, wp.z + Math.sin(a) * 0.03);
+    ray.set(from, DOWN); const h = st.hit(ray); if (!h) return;
+    if (def.kind === 'place' || def.kind === 'stick') { const o = buildTopping(id); o.position.copy(h.point); o.quaternion.setFromUnitVectors(UP, h.normal); G.scene.add(o); h.piece.group.attach(o); h.piece.tops.push({ id, obj: o }); }
+    else if (def.kind === 'sprinkle') { for (let k = 0; k < 30; k++) { ray.set(new THREE.Vector3(wp.x + rand(-0.05, 0.05), wp.y + 0.4, wp.z + rand(-0.05, 0.05)), DOWN); const hh = st.hit(ray); if (!hh) continue; const g = hh.piece.group; const lp = g.worldToLocal(hh.point.clone()); hh.piece.addGrain(id, lp, hh.normal); } }
+    else { for (let k = 0; k < 24; k++) { ray.set(new THREE.Vector3(wp.x + rand(-0.04, 0.04), wp.y + 0.4, wp.z + rand(-0.04, 0.04)), DOWN); const hh = st.hit(ray); if (hh) addSauceAt(hh.piece, id, hh.point, hh.normal, 0.01); } }
+  });
+  if (hooks.onChange) hooks.onChange();
+}
