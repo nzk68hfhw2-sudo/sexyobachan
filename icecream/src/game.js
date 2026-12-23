@@ -1,6 +1,6 @@
 // Game flow: title, customers, orders, judging, money, picture book, shop, settings
 import * as THREE from 'three';
-import { G, rig, toScreen, snapshot, panOfWorld, applyQuality, holdQualityMonitor } from './core.js';
+import { G, rig, toScreen, snapshot, panOfWorld, applyQuality, holdQualityMonitor, input } from './core.js';
 import { shop, layoutTubs, CT } from './shop.js';
 import { S, hooks, saveSoon, saveNow, has, hasMachine, owned, buy, unlockAll, resetSave, netaOwned, addMoney, ALL } from './state.js';
 import { ui, el, esc, button, iconHtml, SVG } from './ui.js';
@@ -482,5 +482,5 @@ export function updateGame(dt) {
   if (S.mode === 'title') { tipTimer -= dt; if (tipTimer <= 0) { tipTimer = 5.5; ui.setTip(pick(TIPS)); } }
 }
 // debug / automated-test handle
-export const debug = { S, ST, serve, nextCustomer, autoBuild, toTitle, startMode, openShop, openZukan, COMBO, unlockAll, get cust() { return cust; }, judge, makeOrder, goStation, shop, toScreen, G, rig, THREE, ui, sfx, byId };
+export const debug = { S, ST, serve, nextCustomer, autoBuild, toTitle, startMode, openShop, openZukan, COMBO, unlockAll, get cust() { return cust; }, judge, makeOrder, goStation, shop, toScreen, G, rig, THREE, ui, sfx, byId, CUSTOMERS, orderText, orderBody, pickReaction, resultName, resultComment, createCustomer, priceOf, findSpecial, input };
 void flavorName; void pieceName; void MACHINES; void rand; void labelTex;

@@ -66,7 +66,7 @@ const CSS = `
 .ti-item span{display:block;max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ti-item.sel{border-color:#ff6f9f;background:#fff0f5;transform:translateY(-6px);box-shadow:0 8px 0 rgba(224,100,141,.5)}
 .ti-item.neta{border-color:#d3c6f2}.ti-item.neta.sel{border-color:#8f7bd6;background:#f4f0ff}
-.ti-item.wide{width:auto;min-width:86px;padding:4px 10px}
+.ti-item.wide{width:auto;min-width:86px;padding:4px 10px}.ti-item.wide span{max-width:130px}
 .ti-item b{position:absolute;left:-4px;top:-6px;background:#7fd9bd;color:#fff;border-radius:8px;font-size:9px;padding:1px 5px}
 .ti-item b.k1{background:#ffb23f}.ti-item b.k2{background:#9b8ad6}.ti-item b.k3{background:#6fb7ff}
 #ti-tabs{display:flex;align-items:stretch;gap:5px;padding:7px 8px 8px;background:#fffdf7;border-top:4px solid #ff9fc0;box-shadow:0 -4px 12px rgba(180,90,120,.16)}
@@ -181,6 +181,7 @@ export const ui = {
     const ticket = mk('ti-ticket', ' '); ticket.classList.add('ti-hide');
     const bottom = mk('ti-bottom', ' '); bottom.classList.add('ti-hide');
     for (const id of ['ti-hint', 'ti-tray', 'ti-tabs']) { const e = el('div'); e.id = id; bottom.appendChild(e); this.els[id] = e; }
+    this.els['ti-hint'].style.opacity = 0;
     mk('ti-floats');
     const bubble = mk('ti-bubble', ' '); bubble.classList.add('ti-hide');
     mk('ti-toast', ' ');

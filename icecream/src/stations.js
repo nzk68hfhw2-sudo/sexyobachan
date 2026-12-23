@@ -186,23 +186,31 @@ const workSt = {
   enter() {
     const st = ST.stack, plateOn = hasMachine('plate');
     rig.go(plateOn ? 'workPlate' : 'work', 0.6, { t: new THREE.Vector3(plateOn ? (shop.WORK.x + shop.PLATE.x) / 2 + 0.02 : shop.WORK.x, CT + Math.max(0.24, st.topY() * 0.5 + 0.14), shop.WORK.z), h: Math.max(0.36, st.topY() * 0.5 + 0.26) });
-    ui.setTray(null); this.armed = false; this.fall = null;
+    ui.setTray(null); this.armed = false; this.fall = null; this.enterT = performance.now() / 1000;
     const y = CT + st.topY() + 0.24;
     this.target.set(shop.WORK.x + rand(-0.07, 0.07), y, shop.WORK.z);
     T.disher.visible = true; T.disher.rotation.set(0, Math.PI, 0.0);
     if (ST.carry) { T.ballHolder.add(ST.carry.piece.group); ST.carry.piece.group.position.set(0, 0, 0); if (rig.name !== 'workPlate' && rig.name !== 'work') T.disher.position.copy(this.target); }
     ui.setHint(plateOn ? 'うつわか プレートの うえで ゆびを はなす！' : 'うつわの まうえで ゆびを はなす！');
     shop.plate.visible = plateOn;
+    // the finger that just finished scooping is usually still down: keep carrying with it, no second touch needed
+    this.moved = false; this.ex = input.x; this.ey = input.y;
+    if (input.down && ST.carry) this.armed = true;
   },
   aim(p) {
     const st = ST.stack; plane.set(v1.set(0, 0, -1), shop.WORK.z); setRay(p.x, p.y);
     if (!ray.ray.intersectPlane(plane, v2)) return;
     this.target.set(clamp(v2.x, shop.WORK.x - 0.3, shop.PLATE.x + 0.24), clamp(v2.y + 0.1, CT + st.topY() + 0.13, CT + 0.85), shop.WORK.z);
   },
-  down(p) { if (!ST.carry || this.fall) return; this.armed = true; this.aim(p); },
-  move(p) { if (!ST.carry || this.fall || !this.armed) return; this.aim(p); },
+  down(p) { if (!ST.carry || this.fall) return; this.armed = true; this.moved = true; this.aim(p); },
+  move(p) {
+    if (!ST.carry || this.fall || !this.armed) return;
+    if (!this.moved) { if (Math.hypot(p.x - this.ex, p.y - this.ey) < 34) return; this.moved = true; } // a real drag, not just a resting finger
+    this.aim(p);
+  },
   up() {
     if (!ST.carry || this.fall || !this.armed) return; this.armed = false;
+    if (!this.moved || performance.now() / 1000 - this.enterT < 0.5) return; // lifted right after scooping: the ball just waits in the disher
     const c = ST.carry, g = c.piece.group, st = ST.stack;
     g.getWorldPosition(v1); T.ballHolder.remove(g); G.scene.add(g); g.position.copy(v1); g.rotation.set(0, 0, 0);
     // where will it land?
@@ -217,6 +225,7 @@ const workSt = {
   update(dt) {
     const st = ST.stack;
     if (ST.carry && !this.fall) {
+      if (this.armed && this.moved && input.down) this.aim(input);
       const d = T.disher, px = d.position.x;
       d.position.x = damp(d.position.x, this.target.x, 13, dt); d.position.y = damp(d.position.y, this.target.y, 13, dt); d.position.z = this.target.z;
       this.vx = damp(this.vx, (d.position.x - px) / Math.max(0.001, dt), 10, dt);
@@ -482,7 +491,7 @@ function swirlSt(kind) {
       items.push({ id: 'n0', label: a.name, icon: getIcon('base', a.id), color: a.c, neta: a.neta, sel: ST.softSel === 0, badge: 'ひだり', badgeK: 1, sound: 'lever' });
       if (hasMachine('twist')) items.push({ id: 'n1', label: 'ミックス', color: mixHex(a.c, b.c, 0.5), sel: ST.softSel === 1, badge: 'まんなか', badgeK: 2, sound: 'lever' });
       items.push({ id: 'n2', label: b.name, icon: getIcon('base', b.id), color: b.c, neta: b.neta, sel: ST.softSel === 2, badge: 'みぎ', badgeK: 1, sound: 'lever' });
-      items.push({ id: 'A', label: 'ひだりの あじ', color: a.c, wide: true, badge: 'かえる', badgeK: 3 }, { id: 'B', label: 'みぎの あじ', color: b.c, wide: true, badge: 'かえる', badgeK: 3 });
+      items.push({ id: 'A', label: 'ひだりの あじ', color: a.c, wide: true, badge: 'かえる', badgeK: 3, sound: 'tap' }, { id: 'B', label: 'みぎの あじ', sound: 'tap', color: b.c, wide: true, badge: 'かえる', badgeK: 3 });
       ui.setTray(items, (id) => {
         if (id[0] === 'n') { this.select(+id[1]); return; }
         if (hooks.pickSoftFlavor) hooks.pickSoftFlavor(id, () => { refreshSoftLabels(); this.tray(); });
@@ -691,7 +700,7 @@ const topSt = {
         if (a.piece && st.pieces.includes(a.piece)) {
           const g = a.piece.group; g.updateWorldMatrix(true, false);
           v1.copy(a.hp); g.worldToLocal(v1); q1.copy(g.getWorldQuaternion(q2)).invert(); v2.copy(a.hn).applyQuaternion(q1);
-          if (a.piece.addGrain(a.id, v1, v2)) { g.getWorldPosition(v3); st.addWeight(a.piece, a.def.w * 0.1, a.hp.x - v3.x, a.hp.z - v3.z); sfx.play('sprinkleHit', { mat: a.def.mat, pan: panOfWorld(a.hp), vol: 0.6 }); }
+          if (a.piece.addGrain(a.id, v1, v2, 1.25)) { g.getWorldPosition(v3); st.addWeight(a.piece, a.def.w * 0.1, a.hp.x - v3.x, a.hp.z - v3.z); sfx.play('sprinkleHit', { mat: a.def.mat, pan: panOfWorld(a.hp), vol: 0.6 }); }
         }
       }
     }
@@ -718,7 +727,7 @@ const topSt = {
         this.emit -= 1;
         v1.set(s.px + rand(-0.028, 0.028), s.py, s.pz + rand(-0.05, 0.04)); ray.set(v1, DOWN); const h = st.hit(ray);
         const g = buildSprinkleCached(s.id);
-        const m = new THREE.Mesh(g.geometry, g.matFor()); m.scale.setScalar(g.size); m.position.copy(v1); m.rotation.set(rand(0, 3), rand(0, 3), rand(0, 3)); G.scene.add(m);
+        const m = new THREE.Mesh(g.geometry, g.matFor()); m.scale.setScalar(g.size * 1.25); m.position.copy(v1); m.rotation.set(rand(0, 3), rand(0, 3), rand(0, 3)); G.scene.add(m);
         air.push({ m, vy: -0.2, ty: h ? h.point.y : CT, piece: h ? h.piece : null, hp: h ? h.point : null, hn: h ? h.normal : null, id: s.id, def: s.def });
         if (air.length > 70) { const o = air.shift(); G.scene.remove(o.m); }
       }
@@ -773,7 +782,7 @@ export function autoBuild(spec) {
     const from = new THREE.Vector3(wp.x + Math.cos(a) * 0.03, wp.y + 0.4, wp.z + Math.sin(a) * 0.03);
     ray.set(from, DOWN); const h = st.hit(ray); if (!h) return;
     if (def.kind === 'place' || def.kind === 'stick') { const o = buildTopping(id); o.position.copy(h.point); o.quaternion.setFromUnitVectors(UP, h.normal); G.scene.add(o); h.piece.group.attach(o); h.piece.tops.push({ id, obj: o }); }
-    else if (def.kind === 'sprinkle') { for (let k = 0; k < 30; k++) { ray.set(new THREE.Vector3(wp.x + rand(-0.05, 0.05), wp.y + 0.4, wp.z + rand(-0.05, 0.05)), DOWN); const hh = st.hit(ray); if (!hh) continue; const g = hh.piece.group; const lp = g.worldToLocal(hh.point.clone()); hh.piece.addGrain(id, lp, hh.normal); } }
+    else if (def.kind === 'sprinkle') { for (let k = 0; k < 30; k++) { ray.set(new THREE.Vector3(wp.x + rand(-0.05, 0.05), wp.y + 0.4, wp.z + rand(-0.05, 0.05)), DOWN); const hh = st.hit(ray); if (!hh) continue; const g = hh.piece.group; const lp = g.worldToLocal(hh.point.clone()); hh.piece.addGrain(id, lp, hh.normal, 1.25); } }
     else { for (let k = 0; k < 24; k++) { ray.set(new THREE.Vector3(wp.x + rand(-0.04, 0.04), wp.y + 0.4, wp.z + rand(-0.04, 0.04)), DOWN); const hh = st.hit(ray); if (hh) addSauceAt(hh.piece, id, hh.point, hh.normal, 0.01); } }
   });
   if (hooks.onChange) hooks.onChange();

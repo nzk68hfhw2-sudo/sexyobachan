@@ -239,7 +239,7 @@ export class Swirl extends PieceBase {
     const K = this.K, step = 1 / K.rings;
     if (dtSec > 0 && dT > 0) { // rhythm score: is the turning speed near ideal?
       const ideal = (K.turns * TAU * dT), ratio = Math.abs(dPhi) / Math.max(1e-6, ideal);
-      this.total += dT; if (ratio > 0.45 && ratio < 2.2) this.good += dT;
+      this.total += dT; if (ratio > 0.3 && ratio < 2.4) this.good += dT;
     }
     this.accT += dT; this.accPhi += dPhi;
     let added = 0;
@@ -497,7 +497,7 @@ export class Stack {
   }
   spawnDrip(p) {
     const v = this.vessel, m = new THREE.Mesh(this.dripGeo, this.dripMat(p));
-    const d = { m, a: rand(0, TAU), u: 0, sp: rand(0.12, 0.3), s: rand(0.004, 0.007), state: 0, y0: v.kind === 'cone' ? v.seatY - 0.005 : v.h, t: 0 };
+    const d = { m, a: rand(0, TAU), u: 0, sp: rand(0.12, 0.3), s: rand(0.0055, 0.0095), state: 0, y0: v.kind === 'cone' ? v.seatY - 0.005 : v.h, t: 0 };
     v.group.add(m); this.drips.push(d);
   }
   dripMat(p) {

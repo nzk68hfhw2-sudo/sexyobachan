@@ -1,0 +1,38 @@
+# たのしいアイス屋さん
+
+フル3Dのアイス作りゲーム。`dist/game.js` 1ファイルだけで起動します（three.js同梱・外部ファイルなし・通信なし・AI/APIなし・BGMなし）。
+
+## 納品物（`dist/` の4ファイル）
+
+| ファイル | 役割 |
+| --- | --- |
+| `index.html` | game.js を読むだけのページ（Netlify で直接ひらいて動作確認する用） |
+| `game.js` | ゲーム本体。DOM・CSS・3Dモデル・効果音まですべてこの中で作る |
+| `_headers` | Netlify 用。`Access-Control-Allow-Origin: *` と `Cross-Origin-Resource-Policy: cross-origin` |
+| `loader.txt` | Gravity の AI にそのまま出力させるローダー（URL は1か所だけ書きかえる） |
+
+## 公開の手順
+
+1. Netlify にログイン → **Add new site → Deploy manually** → `dist` フォルダ（4ファイル入り）をドラッグ＆ドロップ。**新しいサイトとして**作る（既存サイトにドロップしない）。
+2. できた URL（例 `https://xxxx.netlify.app/`）をスマホでひらき、ゲームが動くか確認。
+   ログインを求められる場合は Site configuration → Access & security で公開（Public）にする。
+3. `loader.txt` をひらき、`https://ここにNetlifyのURL.netlify.app/` を 2. の URL に書きかえる（最後の `/` は残す）。
+4. `loader.txt` の中身をぜんぶコピーして、Gravity のゲーム作成 AI に貼りつける。
+
+## 開発
+
+```
+npm install
+node tools/build.mjs          # dist/game.js を作る（--dev で非圧縮）
+node tools/gravity_test.mjs   # 別オリジン＋通信全遮断(CSP)で、タイトル→アイスを渡すまで自動プレイ
+node tools/play1.mjs out/     # タッチ操作の通しプレイ（スクリーンショット出力）
+node tools/play2.mjs out/     # トッピング / ソフト / おくのマシン / まぜるプレート
+node tools/play3.mjs out/     # パネル類・お客さんのリアクション
+node tools/stress.mjs         # 全お客さん × 注文 × リアクション × アニメの総当たり
+```
+
+- `src/data.js` … フレーバー・具材・リボン・うつわ・トッピングの表と、組み合わせ総数の計算 `countCombos()`
+- `src/texts.js` … お客さん・セリフ・自動命名・ずかんコメント（すべて内蔵テキスト＋乱数）
+- `src/audio.js` … Web Audio API による効果音の合成（BGM なし）
+- `src/stations.js` … すくう・まぜる・まく・のせる 等の指の操作
+- `src/ice.js` … スクープ / ソフト / とぐろ の形、積み重ねの揺れ・崩れ・とける

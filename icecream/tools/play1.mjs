@@ -18,8 +18,8 @@ const order = await T.ev('window.__ice.S.order');
 let [x, y] = await T.scr(`I.shop.shelfSlots.find(s=>s.userData.id==='${order.vessel}').userData.hit`);
 console.log('vessel at', x, y);
 await T.tap(x, y);
-await T.waitFor(`window.__ice.S.station==='scoop'`, 15000);
-await T.sleep(1800); await T.shot(out + '/p1_scoop.png');
+await T.waitFor(`window.__ice.S.station==='scoop'&&!window.__ice.rig.moving`, 60000);
+await T.sleep(700); await T.shot(out + '/p1_scoop.png');
 const base = order.pieces[0].a || 'vanilla';
 [x, y] = await T.scr(`I.shop.tubs.find(t=>t.visible&&t.userData.base==='${base}').userData.surf`);
 console.log('tub at', x, y, base);
@@ -27,7 +27,7 @@ await T.drag(T.circle(x, y, 16, 6, 24), { until: `window.__ice.S.station==='work
 await T.shot(out + '/p1_scooping.png');
 await T.touch('touchEnd', 0, 0);
 console.log('station', await T.ev('window.__ice.S.station'), 'carry', await T.ev('!!window.__ice.ST.carry'));
-await T.sleep(1500); await T.shot(out + '/p1_work.png');
+await T.waitFor('!window.__ice.rig.moving', 60000); await T.sleep(700); await T.shot(out + '/p1_work.png');
 // carry: drag to above the cone
 const [sx, sy] = await T.scr(`I.ST.stack.root`);
 console.log('stack at', sx, sy);

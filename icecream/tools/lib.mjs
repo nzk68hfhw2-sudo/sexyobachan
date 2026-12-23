@@ -11,6 +11,7 @@ export async function open(opts = {}) {
   const errs = [];
   page.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && !/GPU stall|GL Driver/.test(m.text())) errs.push(m.type() + ': ' + m.text()); });
   page.on('pageerror', (e) => errs.push('pageerror: ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 5).join('\n')));
+  if (process.env.ICE_NOSTORAGE) await page.addInitScript(() => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('storage denied'); } }); });
   const reqs = [];
   page.on('request', (r) => reqs.push(r.method() + ' ' + r.url().slice(0, 90) + ' [' + r.resourceType() + ']'));
   page.on('requestfailed', (r) => errs.push('requestfailed: ' + r.url().slice(0, 90)));
