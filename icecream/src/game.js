@@ -41,7 +41,11 @@ function tabs() {
   ui.setTabs(t, S.station, (id) => { if (S.busy) return; if (ST.carry && id !== 'work') { /* drop what you carry */ } goStation(id); }, { label: S.mode === 'free' ? 'できた！' : 'わたす', fn: serve });
   refreshBell();
 }
-function refreshBell() { const ok = ST.stack && ST.stack.hasContent && !S.busy; ui.setBell(ok, ok && (S.station === 'top' || !ST.stack.canAdd())); }
+function refreshBell() {
+  const st = ST.stack, ok = st && st.hasContent && !S.busy;
+  const enough = ok && S.order && S.order.pieces.length > 0 && st.pieces.length >= S.order.pieces.length; // the order's scoops are all there: nudge toward the bell
+  ui.setBell(ok, ok && (S.station === 'top' || !st.canAdd() || enough));
+}
 function setMoney() { ui.setMoney(S.save.money); const t = shop.regDisplay; if (t) { const ctx = t.image.getContext('2d'), w = t.image.width, h = t.image.height; ctx.fillStyle = '#2d3b36'; ctx.fillRect(6, 6, w - 12, h - 12); ctx.fillStyle = '#9dffb8'; ctx.font = '800 46px monospace'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText('¥' + S.save.money, w - 18, h / 2 + 2); t.needsUpdate = true; } }
 
 // ---------------------------------------------------------------------------

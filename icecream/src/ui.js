@@ -238,7 +238,7 @@ export const ui = {
   setTabs(tabs, active, cb, bell) {
     const box = this.els['ti-tabs']; box.innerHTML = ''; this.tabCb = cb; this.tabEls = {};
     for (const t of tabs) {
-      const b = el('button', 'ti-tab' + (t.odd ? ' odd' : '') + (t.id === active ? ' on' : ''), `${SVG[t.icon] || ''}<span>${esc(t.label)}</span>`);
+      const b = el('button', 'ti-tab' + (t.odd ? ' odd' : '') + (t.id === active ? ' on' : ''), `${SVG[t.icon] || ''}<span${t.label.length >= 5 ? ' style="font-size:9.5px;letter-spacing:-.09em"' : ''}>${esc(t.label)}</span>`);
       press(b, () => cb(t.id), 'tab'); box.appendChild(b); this.tabEls[t.id] = b;
     }
     if (bell) { const b = el('button', 'ti-tab bell', `${SVG.bell}<span>${esc(bell.label)}</span>`); press(b, bell.fn, null); box.appendChild(b); this.els.bell = b; }
