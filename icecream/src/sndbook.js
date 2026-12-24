@@ -13,7 +13,7 @@ const GROUPS = [
   ['きかい', 'きかいを つかうと…', 'softHum:マシンの うなり,lever:レバー,softStart:ソフトが でる,softFlow:にゅるにゅる,softEnd:ソフトが とまる,overflow:あふれた！,slabDrop:プレートに ぺたっ,mixSquish:ヘラで まぜまぜ,mixin:ぐざいを ぱらぱら,popcandy:パチパチ キャンディ,ribbon:リボンを しぼる'],
   ['トッピング', 'かざりつけで…', 'pickup:つまむ,place:のせる,stick:さす,shake:ふりふり,sprinkleHit:ぱらぱら,pour:たらーり'],
   ['おくの きかい', 'おくの アレで…', 'buttCharge:ぎゅるるる…,gauge:メーターの はり,buttStart:でた！,buttFlow:ぶりぶり,buttLand:とぐろが つもる,buttEnd:ぷすぅ〜,steam:ほかほかの ゆげ,buttThin:ぴすぅ…（ゆるい）,buttGloss:つやつや！,buttBurst:どばぁっ！,gold:き、金の…！,buttJiggle:ぷるん,buttGiggle:くすぐったい,buttPuff:ぷぅ,buttHmph:むっ,buttSulk:ぷいっ（すねた）,buttOk:きげんが なおった,buttIdle:おなかが きゅるる'],
-  ['おみせ', 'おみせを ひらくと…', 'doorbell:ドアの ベル,step:あしおと,hop:ぴょん,servebell:よびだしベル,happy:おおよろこび,fail:がっかり,stomp:じだんだ,thud:ばたり,doorSlam:ドアを バタン,star:ほし,register:レジ,coin:コイン,money:おかねを かぞえる,newzukan:ずかんに のった,rare:めずらしい しょうごう,buy:おかいもの,unlock:つかえるように なった,paint:もようがえ'],
+  ['おみせ', 'おみせを ひらくと…', 'doorbell:ドアの ベル,step:あしおと,hop:ぴょん,servebell:よびだしベル,happy:おおよろこび,fail:がっかり,stomp:じだんだ,thud:ばたり,doorSlam:ドアを バタン,star:ほし,register:レジ,coin:コイン,money:おかねを かぞえる,newzukan:ずかんに のった,rare:めずらしい しょうごう,buy:おかいもの,unlock:つかえるように なった,paint:もようがえ,comboUp:れんぞく ★5！,comboBreak:コンボが とぎれた,usual:「いつもの」,peek:おもいだす,memory:きおくボーナス,goal:おだい たっせい,claim:ごほうびを うけとる,printer:レシートが でる,tick:いそぎの カウント,coinDrop:コインを おいていく,ev_critic:ひょうろんかが きた,ev_rush:おおいそぎ！,ev_dark:ていでん,ev_rich:おかねもちが きた,ev_pass:とおりすがり'],
   ['がめん', 'ボタンや パネルで…', 'tap:ポチッ,tab:タブ,toggle:きりかえ,open:ひらく,close:とじる,page:ページを めくる,ticket:ちゅうもんひょう,whoosh:いどう,start:はじまり,locked:かぎが かかってる,error:ブブー'],
   ['おきゃくさんの こえ', 'あった ひとの こえ', ''],
   ['そのた', 'どこかで きこえる', ''],
