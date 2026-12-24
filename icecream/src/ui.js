@@ -168,7 +168,7 @@ const CSS = `
 // and the flavour-case pager with page chips. Top padding of the row = room for the raised selected card and its badge.
 const TRAY_CSS = `
 #ti-tray{display:block;overflow:visible;padding:0;touch-action:none}
-.ti-tbar{display:flex;gap:5px;padding:4px 8px 0;align-items:stretch;max-width:560px;margin:0 auto}
+.ti-tbar{display:flex;gap:8px;padding:4px 8px 0;align-items:stretch;max-width:560px;margin:0 auto}
 .ti-cat{flex:1 1 0;min-width:44px;min-height:46px;border-radius:14px;background:#fff6f9;color:#b07a8a!important;font-size:13.5px!important;border:3px solid #ffd3e0!important;position:relative;white-space:nowrap;box-shadow:0 3px 0 rgba(224,150,175,.45)}
 .ti-cat.on{background:#ff8fb3;color:#fff!important;border-color:#ff8fb3!important;box-shadow:0 3px 0 #e0648d}
 .ti-cat i,.ti-pg i.m{position:absolute;right:-3px;top:-4px;width:13px;height:13px;border-radius:50%;background:#ffb23f;border:2px solid #fff}
@@ -177,16 +177,16 @@ const TRAY_CSS = `
 .ti-pin.sel{background:#7fd9bd;color:#fff!important;border-color:#56b598!important;box-shadow:0 3px 0 #56b598}
 .ti-pin.gray{border-color:#e3dcd6!important;color:#a39a94!important;box-shadow:0 3px 0 #d9d0c9}
 .ti-pin:active,.ti-cat:active,.ti-pg:active{transform:translateY(2px)}
-.ti-trow{position:relative;display:flex;gap:7px;overflow-x:auto;overflow-y:hidden;padding:11px 8px 6px;min-height:93px;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x}
-.ti-trow::-webkit-scrollbar{display:none}
-.ti-trow:empty:after{content:"しいれで かえるよ";margin:auto;font-size:13px;color:#b08a94}
+.ti-tcards{position:relative;display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:11px 8px 6px;min-height:93px;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x}
+.ti-tcards::-webkit-scrollbar{display:none}
+.ti-tcards:empty:after{content:"しいれで かえるよ";margin:auto;font-size:13px;color:#b08a94}
 .ti-pgr{width:100%;justify-content:center;gap:2px;padding:6px 3px 8px}
 .ti-pgr>.ti-ar{flex:none;width:44px}
 .ti-pager .ti-pg{flex:1 1 44px;min-width:36px;max-width:58px;width:auto;height:48px;border-radius:13px;background:#fff6f9;border:3px solid #ffd3e0!important;box-shadow:none;position:relative;display:flex!important;align-items:center;justify-content:center}
 .ti-pager .ti-pg.on{background:#fff;border-color:#ff6f9f!important;box-shadow:0 3px 0 #e0648d;transform:translateY(-2px)}
 .ti-pg u{display:grid;grid-template-columns:12px 12px;gap:2px;opacity:.7}.ti-pg.on u{opacity:1}
 .ti-pg u i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(120,70,95,.22)}
-.ti-trow>:first-child{margin-left:auto}.ti-trow>:last-child{margin-right:auto}
+.ti-tcards>:first-child{margin-left:auto}.ti-tcards>:last-child{margin-right:auto}
 `;
 // card labels wrap to two lines; a name like おほしさま|シュガー breaks in front of its katakana / kanji word
 const lab = (s) => esc(s).replace(/^(.*[ぁ-ん])([ァ-ヶ一-龠].*)$/, '<i>$1</i><i>$2</i>');
@@ -312,7 +312,7 @@ export const ui = {
     if (!items || !items.length) { tr.style.display = 'none'; this.measure(); return; }
     tr.style.display = 'block';
     const mk = (it, cls, html) => { const b = el('button', cls + (it.sel ? ' sel' : ''), html); press(b, () => cb && cb(it.id, it), it.sound === undefined ? 'pickup' : it.sound); this.trayEls[it.id] = b; return b; };
-    const cats = o.cats || [], bar = el('div', 'ti-tbar'), row = el('div', 'ti-trow');
+    const cats = o.cats || [], bar = el('div', 'ti-tbar'), row = el('div', 'ti-tcards');
     const pins = (side) => { for (const it of items) if (it.pin === side) bar.appendChild(mk(it, 'ti-pin' + (it.gray ? ' gray' : ''), `${it.ic === 'hera' ? HERA : SVG[it.ic] || ''}<span>${esc(it.label)}</span>`)); };
     pins('l');
     for (const c of cats) { const b = el('button', 'ti-cat' + (c.id === o.cat ? ' on' : ''), esc(c.label) + (c.dot ? '<i></i>' : '')); press(b, () => { if (c.id !== o.cat) o.onCat(c.id); }, 'toggle'); bar.appendChild(b); }

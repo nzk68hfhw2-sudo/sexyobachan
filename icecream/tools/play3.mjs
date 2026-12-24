@@ -53,7 +53,7 @@ if (only === 'all' || only === 'trays') {
   const check = (ok, what) => console.log((ok ? 'ok: ' : '!! ') + what);
   const pageOf = (base) => I(`return I.shop.tubs.find(t=>t.userData.base==='${base}').userData.page`);
   const chips = () => I(`return Array.from(document.querySelectorAll('.ti-pg')).map(e=>{const r=e.getBoundingClientRect();return {on:e.classList.contains('on'),mark:!!e.querySelector('.m'),w:r.width,h:r.height,dots:e.querySelectorAll('u i').length}})`);
-  const inRow = (id) => I(`const b=I.ui.trayEls['${id}'], row=document.querySelector('.ti-trow'); if(!b||b.parentNode!==row) return false; const r=b.getBoundingClientRect(), q=row.getBoundingClientRect(); return r.left>=q.left-1&&r.right<=q.right+1`);
+  const inRow = (id) => I(`const b=I.ui.trayEls['${id}'], row=document.querySelector('.ti-tcards'); if(!b||b.parentNode!==row) return false; const r=b.getBoundingClientRect(), q=row.getBoundingClientRect(); return r.left>=q.left-1&&r.right<=q.right+1`);
   const cat = () => I(`return document.querySelector('.ti-cat.on').textContent+' dots:'+Array.from(document.querySelectorAll('.ti-cat')).filter(e=>e.querySelector('i')).map(e=>e.firstChild.textContent).join()`);
   await I(`I.S.save.tutMix=0; localStorage.setItem('tanoshii_ice_v1', JSON.stringify(I.S.save));`); await reload();
   await T.tapText('おみせを ひらく');

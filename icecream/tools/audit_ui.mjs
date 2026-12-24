@@ -25,7 +25,7 @@ async function collect(state) {
     const root=document.querySelector('#ti-root'), R=root.getBoundingClientRect();
     const shown=(e)=>{ for(let p=e;p&&p!==root;p=p.parentElement){ const cs=getComputedStyle(p); if(cs.display==='none'||cs.visibility==='hidden') return false; } const r=e.getBoundingClientRect(); return r.width>0&&r.height>0; };
     const modal=root.querySelector('#ti-modal'), title=root.querySelector('#ti-title');
-    const layer=shown(modal)?modal:shown(title)?title:root; // what is on top takes the taps
+    const mt=root.querySelector('#ti-mt'); const layer=mt&&shown(mt)?mt:shown(modal)?modal:shown(title)?title:root; // what is on top takes the taps
     const out=[];
     for(const e of layer.querySelectorAll('button,input,select,a,[role=button],#ti-ticket')){
       if(!shown(e)) continue; const r=e.getBoundingClientRect();
@@ -91,7 +91,7 @@ await I(`for(let i=0;i<7;i++){ delete I.S.save.zukan['audit'+i]; } I.S.save.orde
 await click('#ti-hud button[aria-label="せってい"]'); await T.sleep(300); await collect('settings');
 await click('#ti-modal button', 'データを けす'); await collect('confirm: erase data'); await click('#ti-modal .ti-foot button', 'やめる');
 await I(`I.unlockAll(); I.ST.stack.maxPieces=3; I.autoBuild({vessel:'cone',pieces:[{type:'scoop',a:'vanilla'}],toppings:[]});`);
-for (const s of ['scoop', 'mix', 'soft', 'butt', 'top']) { await I(`I.goStation('${s}')`); await still(); await collect('making: ' + s); if (s === 'soft') { await click('#ti-tray button', 'ひだりの あじ').then(async () => { await collect('soft flavour picker'); await click('#ti-modal .x'); }).catch((e) => console.log('  (soft flavour picker not reachable: ' + e.message.split('\n')[0] + ')')); } }
+for (const s of ['scoop', 'mix', 'soft', 'butt', 'top']) { await I(`I.goStation('${s}')`); await still(); if (s === 'mix' && await T.ev(`!!document.querySelector('#ti-mt')`)) { await collect('mix: first-time demo'); await click('#ti-mt button', 'とばす'); await T.sleep(400); } await collect('making: ' + s); if (s === 'soft') { await click('#ti-tray button', 'ひだりの あじ').then(async () => { await collect('soft flavour picker'); await click('#ti-modal .x'); }).catch((e) => console.log('  (soft flavour picker not reachable: ' + e.message.split('\n')[0] + ')')); } }
 await click('#ti-tabs .bell');
 await T.waitFor(`!!document.querySelector('#ti-modal .ti-stars')`, 90000); await T.sleep(2200); await collect('result card (order)');
 await I(`I.toTitle()`); await T.sleep(600); await click('button', 'じゆうに つくる');
