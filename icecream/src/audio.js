@@ -885,6 +885,50 @@ function iosSession() {
   } catch (e) {}
 }
 
+// ---- "reasons to play" sounds: ★5 combo, regulars, daily goals, the day's receipt, rare events -----------------
+// (register and coin of a combo are the ordinary ones, played with a rising `pitch`)
+Object.assign(SOUNDS, {
+  // sparkle layer of a combo from x3 on; o.i = combo count
+  comboUp(b, o) { const f = 1568 * semi(Math.min((o.i || 3) - 3, 7) * 2); sparkle(b, 0, 5, f, f * 2, 0.06, 0.04); bell(b, { t: 0.2, f: f * 2, d: 0.5, g: 0.12, parts: CHIME }); nz(b, { f: 7500, ftype: 'highpass', a: 0.02, d: 0.3, g: 0.05 }); },
+  // a running combo ends: the air goes out
+  comboBreak(b) { tone(b, { w: 'triangle', f: 700, f2: 150, d: 0.55, g: 0.2, vib: [11, 0.04] }); nz(b, { type: 'p', f: 3000, f2: 400, q: 1.2, a: 0.02, d: 0.5, g: 0.16 }); tone(b, { t: 0.5, f: 110, f2: 70, d: 0.08, g: 0.3 }); },
+  // a regular says 「いつもの」: two cosy notes, like a favourite door chime
+  usual(b) { [659.3, 523.3].forEach((f, i) => { bell(b, { t: i * 0.19, f, d: 0.6, g: 0.2, parts: CHIME }); tone(b, { t: i * 0.19, w: 'triangle', f: f / 2, d: 0.25, g: 0.1 }); }); },
+  // おもいだす: a notebook is flipped open
+  peek(b) { nz(b, { type: 'b', f: 700, f2: 1900, q: 1.5, a: 0.02, d: 0.1, g: 1 }); nz(b, { f: 3600, ftype: 'highpass', t: 0.09, d: 0.03, g: 0.14 }); tone(b, { t: 0.1, f: 520, f2: 780, d: 0.07, g: 0.12 }); },
+  // きおくボーナス: "that's it!"
+  memory(b) { [784, 1046.5, 1568].forEach((f, i) => bell(b, { t: i * 0.07, f, d: 0.35, g: 0.18, parts: CHIME })); sparkle(b, 0.22, 6, 2400, 5000, 0.045, 0.035); tone(b, { t: 0.2, w: 'triangle', f: 392, d: 0.3, g: 0.1 }); },
+  // a daily goal is reached: rubber stamp + a bright fifth
+  goal(b) { tone(b, { f: 170, f2: 70, d: 0.09, g: 0.7 }); nz(b, { type: 'p', f: 900, ftype: 'lowpass', d: 0.05, g: 0.7 }); bell(b, { t: 0.1, f: 1174.7, d: 0.5, g: 0.2, parts: CHIME }); bell(b, { t: 0.19, f: 1760, d: 0.7, g: 0.2, parts: CHIME }); sparkle(b, 0.3, 4, 3000, 4800, 0.035, 0.04); },
+  // its reward is taken: coins poured into a tin
+  claim(b) { for (let i = 0; i < 4; i++) SOUNDS.coin(b, { t: i * 0.07 * jit(0.2), s: 0.7 }); tone(b, { t: 0.05, f: 230, f2: 160, d: 0.05, g: 0.3 }); bell(b, { t: 0.3, f: 2093, d: 0.5, g: 0.14, parts: CHIME }); },
+  // receipt printer: dot-matrix lines, paper feed, tear
+  printer(b) {
+    for (let i = 0; i < 12; i++) { const t = i * 0.1; nz(b, { t, f: i % 2 ? 2500 : 2000, q: 7, a: 0.004, d: 0.06, g: 0.5 }); tone(b, { t, w: 'square', f: i % 2 ? 196 : 174, d: 0.05, g: 0.05, cut: 900 }); nz(b, { type: 'b', t: t + 0.065, f: 500, q: 1, d: 0.03, g: 0.5 }); }
+    nz(b, { type: 'p', t: 1.24, f: 1500, f2: 5600, q: 1.5, a: 0.01, d: 0.13, g: 0.4 }); tone(b, { t: 1.36, f: 240, f2: 150, d: 0.04, g: 0.2 });
+  },
+  // rush order: seconds running out (o.last: time is up)
+  tick(b, o) { if (o.last) { tone(b, { w: 'square', f: 233, f2: 185, d: 0.3, g: 0.14, cut: 1000 }); tone(b, { w: 'square', f: 247, f2: 196, d: 0.3, g: 0.1, cut: 1000 }); } else { tone(b, { f: 1250, f2: 900, d: 0.03, g: 0.3 }); nz(b, { f: 2800, q: 4, d: 0.012, g: 0.3 }); } },
+  // the walk-in's coin: dropped on the counter, spins down
+  coinDrop(b) { let t = 0, g = 1; for (let i = 0; i < 7; i++) { bell(b, { t, f: 3900 * jit(0.03), d: 0.16, g: 0.14 * g, parts: [[1, 1, 1], [1.47, 0.7, 0.8]] }); nz(b, { t, f: 6500, ftype: 'highpass', d: 0.004, g: 0.1 * g }); t += 0.16 * Math.pow(0.66, i); g *= 0.8; } tone(b, { f: 300, f2: 200, d: 0.03, g: 0.2 }); },
+  // ---- entrances of the rare events ----
+  // critic: a throat is cleared, a pencil taps the notebook
+  ev_critic(b) { for (let i = 0; i < 2; i++) { tone(b, { t: i * 0.2, w: 'sawtooth', f: i ? 139 : 165, f2: i ? 123 : 150, d: 0.13, g: 0.22, cut: 700, vib: [28, 0.05] }); nz(b, { type: 'p', t: i * 0.2, f: 600, q: 1, d: 0.1, g: 0.2 }); } for (let i = 0; i < 3; i++) { tone(b, { t: 0.5 + i * 0.09, f: 1900, f2: 1300, d: 0.02, g: 0.2 }); nz(b, { t: 0.5 + i * 0.09, f: 3200, q: 3, d: 0.01, g: 0.25 }); } },
+  // rush: a wind-up alarm clock
+  ev_rush(b) { for (let i = 0; i < 14; i++) bell(b, { t: i * 0.045, f: i % 2 ? 2793 : 2637, d: 0.07, g: 0.11 }); nz(b, { f: 5000, ftype: 'highpass', a: 0.01, d: 0.6, g: 0.04 }); },
+  // power cut: everything winds down (o.up: and comes back)
+  ev_dark(b, o) {
+    if (o.up) { tone(b, { w: 'sawtooth', f: 45, f2: 120, d: 0.5, a: 0.3, g: 0.14, cut: 500 }); for (let i = 0; i < 3; i++) nz(b, { t: 0.2 + i * 0.11, f: 4200, q: 5, d: 0.02, g: 0.3 }); bell(b, { t: 0.55, f: 1568, d: 0.5, g: 0.12, parts: CHIME }); return; }
+    nz(b, { f: 2600, q: 3, d: 0.015, g: 0.6 }); tone(b, { w: 'sawtooth', f: 330, f2: 32, d: 0.9, h: 0.05, g: 0.2, cut: 1400, cut2: 180 }); tone(b, { f: 120, f2: 30, d: 1, g: 0.3 }); tone(b, { t: 0.95, f: 70, f2: 40, d: 0.12, g: 0.5 });
+  },
+  // rich customer: a glissando of small gold bells, coins on top
+  ev_rich(b) { for (let i = 0; i < 9; i++) bell(b, { t: i * 0.05, f: 3136 * semi(-i * 2), d: 0.4, g: 0.09, parts: CHIME }); SOUNDS.coin(b, { t: 0.42 }); SOUNDS.coin(b, { t: 0.52, s: 0.6 }); },
+  // passer-by: a puff of outside air and one puzzled wood block
+  ev_pass(b) { nz(b, { type: 'p', f: 500, f2: 1400, q: 0.8, a: 0.15, d: 0.3, g: 0.22 }); tone(b, { t: 0.42, f: 880, f2: 820, d: 0.06, g: 0.3 }); tone(b, { t: 0.42, w: 'triangle', f: 1790, d: 0.03, g: 0.1 }); tone(b, { t: 0.6, f: 660, f2: 700, d: 0.09, g: 0.22 }); },
+});
+Object.assign(REV, { comboUp: 0.3, usual: 0.3, memory: 0.3, goal: 0.25, ev_rich: 0.35, ev_dark: 0.3, coinDrop: 0.2 });
+Object.assign(NOJIT, { comboUp: 1, usual: 1, memory: 1, goal: 1 });
+
 // ---- public API ----------------------------------------------------------------------
 export const sfx = {
   unlock() {

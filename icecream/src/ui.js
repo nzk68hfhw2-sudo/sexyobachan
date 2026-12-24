@@ -192,6 +192,74 @@ const TRAY_CSS = `
 const lab = (s) => esc(s).replace(/^(.*[ぁ-ん])([ァ-ヶ一-龠].*)$/, '<i>$1</i><i>$2</i>');
 const HERA = '<svg viewBox="0 0 24 24"><path d="M12 3v8M7 11h10v7a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
+// "Reasons to play" (★5 combo, daily goals, rare events, receipt, customer book): CSS kept apart from the main sheet.
+// The DOM helpers that use it are added to `ui` at the end of this file.
+const META_CSS = `
+#ti-side{position:absolute;right:10px;top:calc(env(safe-area-inset-top,0px) + 60px);display:flex;flex-direction:column;align-items:flex-end;gap:5px;pointer-events:none}
+#ti-side>button{pointer-events:auto}
+#ti-shade{position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none;opacity:0;transition:opacity .6s;background:radial-gradient(ellipse 85% 56% at 50% 47%,rgba(16,12,44,0) 28%,rgba(16,12,44,.8) 100%)}
+#ti-shade.on{opacity:1;animation:ti-flick .9s linear}
+@keyframes ti-flick{0%{opacity:0}18%{opacity:.9}26%{opacity:.15}48%{opacity:1}58%{opacity:.4}70%,100%{opacity:1}}
+.ti-gchip{min-height:44px;min-width:78px;padding:3px 10px 5px!important;border-radius:16px;background:#fffdf7;border:3px solid #ffd98a!important;box-shadow:0 3px 0 rgba(224,165,32,.45);display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px!important;color:#a8742a!important;line-height:1.1}
+.ti-gchip:active,.ti-gbar:active{transform:translateY(2px);box-shadow:none}
+.ti-gd{display:flex;gap:4px}
+.ti-gd i{width:13px;height:13px;border-radius:50%;background:#f6ecd4;box-shadow:inset 0 0 0 2px #e8d3a0}
+.ti-gd i.d{background:#ffb23f;box-shadow:inset 0 0 0 2px #e0951a;animation:ti-pulse .8s ease-in-out infinite}
+.ti-gd i.c{background:#7fd9bd;box-shadow:inset 0 0 0 2px #56b598}
+@keyframes ti-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.4)}}
+.ti-tag{background:rgba(255,253,247,.95);border-radius:999px;padding:3px 10px;font-size:11.5px;color:#96707c;box-shadow:0 2px 0 rgba(200,140,160,.3);white-space:nowrap;pointer-events:none!important;animation:ti-pop .3s cubic-bezier(.2,1.5,.4,1) both}
+#ti-ticket:not(.ti-hide)~#ti-side .ti-tag:not(.ev){display:none}
+.ti-tag.cb{background:#ffb23f;color:#fff;box-shadow:0 2px 0 #e0951a}
+.ti-tag.ev{background:#7d68c4;color:#fff;box-shadow:0 2px 0 #5b4a9a}
+.ti-tag.hot{background:#ff5f6f;box-shadow:0 2px 0 #d63a4c;animation:ti-pulse .5s ease-in-out infinite}
+#ti-ticket{max-width:calc(100% - 118px)}
+#ti-ticket .ti-btn{flex:none;margin-left:2px}
+.ti-tbot .ti-gbar{order:1}
+.ti-gbar{width:min(340px,100%);min-height:46px;border-radius:16px;background:rgba(255,253,247,.95);border:3px solid #ffd98a!important;box-shadow:0 3px 0 rgba(224,165,32,.45);display:flex!important;align-items:center;justify-content:center;gap:10px;font-size:14.5px!important;color:#a8742a!important;padding:2px 12px!important}
+.ti-gbar .ti-gd i{width:16px;height:16px}
+.ti-ban{position:absolute;left:50%;top:-70px;width:max-content;max-width:94%;background:#7d68c4;color:#fff;border-radius:18px;padding:6px 18px 8px;text-align:center;font-size:18px;line-height:1.25;letter-spacing:.06em;box-shadow:0 5px 0 #5b4a9a,0 10px 18px rgba(60,40,110,.3);animation:ti-ban 3.2s cubic-bezier(.2,1.4,.4,1) both;pointer-events:none}
+.ti-ban small{display:block;font-size:11.5px;font-weight:700;letter-spacing:0;white-space:nowrap}
+@keyframes ti-ban{0%{transform:translate(-50%,30px) scale(.4);opacity:0}8%,90%{transform:translate(-50%,0) scale(1);opacity:1}100%{transform:translate(-50%,-16px) scale(1);opacity:0}}
+#ti-bubble .ev{display:inline-block;background:#efe9ff;color:#6a55b0;border-radius:10px;padding:2px 9px;font-size:11.5px;margin-bottom:4px;word-break:keep-all}
+#ti-bubble .go{gap:10px}
+#ti-bubble .go .alt{flex:0 0 auto;font-size:15px}
+.ti-badge.cb{background:#ffb23f;color:#fff;animation:ti-pulse .7s ease-in-out 3}
+.ti-badge.mem{background:#7fd9bd;color:#fff}
+.ti-badge.gl{opacity:.35;word-break:keep-all}.ti-badge.gl.on{opacity:1;animation:ti-pop .35s cubic-bezier(.3,1.7,.5,1)}
+.ti-money.ex{color:#d9861a}.ti-money.neg{color:#d63a4c}
+.ti-brk{text-align:center;font-size:12.5px;color:#96707c;margin:2px 0}
+.ti-goal{background:#fff;border-radius:16px;padding:9px 10px;margin-bottom:8px;box-shadow:0 2px 0 #f3dfe6;display:flex;align-items:center;gap:10px;min-height:64px}
+.ti-goal.ok{background:#f1fbf6;box-shadow:0 2px 0 #cfeee1}
+.ti-goal .t{flex:1;min-width:0;font-size:14px;word-break:keep-all}
+.ti-goal small{display:block;font-size:11px;color:#96707c;font-weight:700}
+.ti-goal u{text-decoration:none;font-size:12px;color:#3f9a76;flex:none}
+.ti-bar{height:8px;border-radius:5px;background:#f6e9ee;margin-top:5px;overflow:hidden}
+.ti-bar i{display:block;height:100%;background:#ffb23f;border-radius:5px}
+.ti-rc{position:relative;background:#fff;color:#5a4a44;font-size:13px;padding:12px 14px 10px;margin:0 8px 12px;line-height:1.5;font-weight:700;filter:drop-shadow(0 2px 3px rgba(120,80,90,.22));animation:ti-print 1.25s steps(12) both}
+.ti-rc:after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:9px;background:linear-gradient(135deg,#fff 6px,transparent 0) 0 0/12px 9px,linear-gradient(-135deg,#fff 6px,transparent 0) 0 0/12px 9px}
+@keyframes ti-print{0%{clip-path:inset(0 0 100% 0);transform:translateY(-14px)}100%{clip-path:inset(-8px -8px -16px -8px);transform:none}}
+.ti-rc h4{text-align:center;font-size:15px;letter-spacing:.1em}
+.ti-rc p{text-align:center;font-size:12px;word-break:keep-all}
+.ti-rc hr{border:0;border-top:2px dashed #dcd2ca;margin:6px 0}
+.ti-rc .r{display:flex;justify-content:space-between;gap:8px}
+.ti-rc .w{display:flex;gap:9px;align-items:center;margin:4px 0;font-size:12px;line-height:1.35}
+.ti-rc .w img{width:50px;height:50px;border-radius:10px;flex:none}
+.ti-rc b{color:#d9507f}.ti-rc i{font-style:normal;color:#e0a520}
+.ti-cu{min-height:0}
+.ti-cu small{display:block;font-size:9.5px;color:#96707c;line-height:1.25;min-height:2.5em}
+.ti-cu small b,.ti-cd i{color:#e0a520;font-style:normal}
+.ti-cu.un img{filter:brightness(0);opacity:.17;background:none}
+.ti-cd{display:flex;gap:10px;align-items:center;font-size:12.5px;font-weight:700;line-height:1.6}
+.ti-cd img{width:104px;height:104px;border-radius:18px;background:#fff3f7;flex:none}
+.ti-cd .ti-big{text-align:left;margin:0}
+.ti-cu-u{display:flex;gap:10px;align-items:center;white-space:pre-wrap;font-size:12.5px}
+.ti-cu-u canvas{width:56px;height:70px;flex:none;border-radius:10px;background:#fff3f7}
+.ti-rl h5{font-size:11.5px;color:#ff6f9f;margin:8px 0 2px}
+.ti-rl p{font-size:12.5px;font-weight:700;padding:3px 2px;border-bottom:1px dashed #f3dfe6;white-space:pre-wrap}
+.ti-rl p.q{color:#d9c5cc}
+@media (max-height:700px){.ti-gbar{min-height:44px;font-size:13.5px!important}}
+`;
+
 export const SVG = {
   cone: '<svg viewBox="0 0 48 48"><path d="M14 22l10 23 10-23z" fill="#e8b877" stroke="#c98f4a" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="15" r="11" fill="#ff9fb8" stroke="#e0648d" stroke-width="2"/><circle cx="20" cy="11" r="3" fill="#fff" opacity=".7"/></svg>',
   vessel: '<svg viewBox="0 0 24 24"><path d="M6 6h12l-6 16z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M8 11h8M9.5 15h5" stroke="currentColor" stroke-width="1.6"/></svg>',
@@ -270,7 +338,7 @@ export const ui = {
     menu.appendChild(row);
     const tip = el('div', 'ti-tip', esc(o.tip || '')); this.els.tip = tip;
     const bot = el('div', 'ti-tbot'); this.els.tbot = bot;
-    bot.appendChild(combo); bot.appendChild(menu); bot.appendChild(tip); t.appendChild(bot);
+    bot.appendChild(combo); bot.appendChild(menu); bot.appendChild(tip); if (o.goals) bot.appendChild(o.goals); t.appendChild(bot);
     this.fitTitle = () => { for (const e of combo.children) fitLine(e, combo.clientWidth - 24); };
     this.fitTitle();
   },
@@ -279,15 +347,16 @@ export const ui = {
   setTip(text) { if (this.els.tip) this.els.tip.textContent = text; },
   hideTitle() { this.els['ti-title'].classList.add('ti-hide'); },
   // ---- hud ----
-  showHud(on) { this.els['ti-hud'].classList.toggle('ti-hide', !on); this.els['ti-bottom'].classList.toggle('ti-hide', !on); if (!on) this.els['ti-ticket'].classList.add('ti-hide'); this.measure(); },
+  showHud(on) { this.els['ti-hud'].classList.toggle('ti-hide', !on); this.els['ti-bottom'].classList.toggle('ti-hide', !on); if (!on) { this.els['ti-ticket'].classList.add('ti-hide'); this.showSide(false); } this.measure(); },
   showBottom(on) { this.els['ti-bottom'].classList.toggle('ti-hide', !on); this.measure(); },
   setMoney(v) { this.els.money.textContent = Math.round(v).toLocaleString('en-US'); },
   hudBadge(key, n) { const b = this.els['hb_' + key]; if (!b) return; let e = b.querySelector('em'); if (!n) { if (e) e.remove(); return; } if (!e) { e = el('em'); b.appendChild(e); } e.textContent = n; },
-  setTicket(text, drawFn, title) {
-    const t = this.els['ti-ticket'];
+  setTicket(text, drawFn, title, btn) {
+    const t = this.els['ti-ticket']; if (t.children[2]) t.children[2].remove();
     if (!text) { t.classList.add('ti-hide'); return; }
-    t.classList.remove('ti-hide', 'big'); t.lastChild.innerHTML = `<b>${esc(title || 'ごちゅうもん')}</b>${esc(text)}`;
+    t.classList.remove('ti-hide', 'big'); t.children[1].innerHTML = `<b>${esc(title || 'ごちゅうもん')}</b>${esc(text)}`;
     const cv = t.firstChild; if (drawFn) { cv.style.display = ''; drawFn(cv); } else cv.style.display = 'none';
+    if (btn) t.appendChild(button(btn.label, 'small cream', btn.fn, null));
   },
   // ---- tabs ----
   setTabs(tabs, active, cb, bell) {
@@ -345,15 +414,17 @@ export const ui = {
   },
   setHint(text) { const h = this.els['ti-hint']; h.style.opacity = text ? 1 : 0; if (text) h.textContent = text; },
   // ---- bubble ----
-  // o: { name, text, draw (order picture), button, onButton, onTap (tap anywhere on the sheet), tail (0..1 across the screen) }
+  // o: { name, text, draw (order picture), button, onButton, onTap (tap anywhere on the sheet), tail (0..1 across the screen),
+  //      note (one line above the text: the rule of a rare event), alt: { label, fn } (smaller button next to the main one) }
   showBubble(o) {
     const b = this.els['ti-bubble']; b.classList.remove('ti-hide'); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
     b.innerHTML = '';
     if (o.name) b.appendChild(el('span', 'nm', esc(o.name)));
+    if (o.note) b.appendChild(el('span', 'ev', esc(o.note)));
     const n = String(o.text).length + (String(o.text).split('\n').length - 1) * 8, row = el('div', 'row');
     if (o.draw) { const cv = el('canvas'); cv.width = 256; cv.height = 322; o.draw(cv); row.appendChild(cv); }
     row.appendChild(el('div', 'tx' + (o.draw ? (n > 110 ? ' l3' : n > 60 ? ' l2' : '') : n > 80 ? ' l2' : ''), esc(o.text))); b.appendChild(row);
-    if (o.button) { const g = el('div', 'go'); g.appendChild(button(o.button, 'big', o.onButton, 'tap')); b.appendChild(g); }
+    if (o.button) { const g = el('div', 'go'); if (o.alt) g.appendChild(button(o.alt.label, 'big cream alt', o.alt.fn, null)); g.appendChild(button(o.button, 'big', o.onButton, 'tap')); b.appendChild(g); }
     b.onclick = o.onTap ? () => { sfx.play('tap'); const f = o.onTap; o.onTap = null; if (f) f(); } : null;
     if (o.tail != null) { const r = b.getBoundingClientRect(); b.style.setProperty('--tail', clamp(o.tail * G.w - r.left, 34, r.width - 34) + 'px'); }
   },
@@ -401,3 +472,48 @@ export const ui = {
     return box;
   },
 };
+
+// ---- "reasons to play": side column of the HUD (goal chip + small status tags), event banner, title goal bar ----
+Object.assign(ui, {
+  // right-hand column under the HUD buttons, order mode only: [おだい ●○○] and tags (day, combo, event / countdown)
+  showSide(on) {
+    let s = this.els.side;
+    if (!s) {
+      if (!on) return;
+      const st = el('style'); st.textContent = META_CSS; (document.head || document.documentElement).appendChild(st);
+      s = this.els.side = el('div'); s.id = 'ti-side'; this.root.insertBefore(s, this.els['ti-floats']);
+      const c = this.els.gchip = el('button', 'ti-gchip', 'おだい<span class="ti-gd"></span>'); c.setAttribute('aria-label', 'きょうの おだい');
+      press(c, () => this.goalCb && this.goalCb()); s.appendChild(c); this.tags = {};
+    }
+    s.classList.toggle('ti-hide', !on);
+  },
+  // st: the three goals of the day, 0 = open, 1 = done (reward waiting), 2 = reward taken
+  goalDots(st) {
+    const h = st.map((v) => `<i class="${v > 1 ? 'c' : v ? 'd' : ''}"></i>`).join('');
+    for (const e of [this.els.gchip, this.els.gbar]) if (e) e.querySelector('.ti-gd').innerHTML = h;
+    if (this.els.gbar) this.els.gbar.lastChild.textContent = st.filter((v) => v).length + ' / 3';
+  },
+  goalBar(fn) { // for the title screen
+    if (!this.els.side) { this.showSide(true); this.showSide(false); } // (the CSS comes with the side column)
+    const b = this.els.gbar = el('button', 'ti-gbar', 'きょうの おだい<span class="ti-gd"></span><span></span>'); return press(b, fn, 'open');
+  },
+  // small status pill in the side column; an empty text removes it
+  setTag(key, text, cls) {
+    if (!this.els.side) return; let t = this.tags[key];
+    if (!text) { if (t) { t.remove(); delete this.tags[key]; } return; }
+    if (!t) { t = this.tags[key] = el('div'); this.els.side.appendChild(t); }
+    t.className = 'ti-tag ' + (cls || ''); t.textContent = text;
+  },
+  // rare event: its name and rule pop up just above the speech sheet for three seconds
+  banner(title, sub) {
+    const w = this.els['ti-bwrap'], old = w.querySelector('.ti-ban'); if (old) old.remove();
+    if (!title) return;
+    const b = el('div', 'ti-ban', `${esc(title)}<small>${esc(sub || '')}</small>`); w.appendChild(b); setTimeout(() => b.remove(), 3300);
+  },
+  // power cut: dark corners over the 3D view, under everything else of the UI (CSS only); quick = gone at once
+  shade(on, quick) {
+    let e = this.els.shade;
+    if (!e) { if (!on) return; e = this.els.shade = el('div'); e.id = 'ti-shade'; this.root.insertBefore(e, this.root.firstChild); }
+    e.classList.toggle('on', !!on); e.style.transition = quick ? 'none' : '';
+  },
+});

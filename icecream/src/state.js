@@ -8,7 +8,7 @@ function fresh() {
   for (const cat in ALL) { own[cat] = {}; for (const o of ALL[cat]) if (!o.cost) own[cat][o.id] = 1; }
   const d = { v: 1, money: 0, own, zukan: {}, order: [], served: 0, earned: 0, specials: {}, seen: {}, tut: 0, vol: 0.8, mute: 0, softA: 'vanilla', softB: 'choco', best: 0, poops: 0, quality: -1, tutMix: 0, swirlTip: 0 };
   // fields added later: defaults here so that old saves load unchanged (one line per team to keep merges clean)
-  Object.assign(d, {}); // meta: combo, customer book, daily goals, day summary, events
+  Object.assign(d, { cb: 0, cbB: 0, cu: {}, dg: null, dgS: 0, dgL: '', day: null, dayN: 1, evL: 0, evS: 0 }); // meta.js: ★5 combo (now / best), customer book, daily goals (+ streak, last all-clear date), the running day (+ its number), events (last customer had one / kinds seen)
   Object.assign(d, {}); // toys: sound book, back-machine gags, shop decoration
   return d;
 }

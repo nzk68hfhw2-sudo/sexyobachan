@@ -64,6 +64,7 @@ async function collect(state) {
 // ---- walk ----
 await I(`I.S.save.tut=0; I.S.save.served=8;`);
 await T.sleep(500); await collect('title');
+await I(`I.S.save.dg.g[0][2]=1`); await click('#ti-title .ti-gbar'); await T.sleep(300); await collect('daily goals (from the title, one reward waiting)'); await click('#ti-modal .x');
 await T.ev(`(()=>{const e=document.querySelector('#ti-root .ti-logo'); for(let i=0;i<10;i++) e.click();})()`); // (one go: a slow software renderer would stretch ten separate taps past the time window)
 await T.waitFor(`!document.querySelector('#ti-modal').classList.contains('ti-hide')`, 5000); await collect('secret command confirm (logo x10)');
 await click('#ti-modal .ti-foot button', 'やめる');
@@ -86,6 +87,9 @@ await click('#ti-hud button[aria-label="ずかん"]'); await T.sleep(400); await
 await click('#ti-modal .ti-card'); await collect('zukan: detail'); await click('#ti-modal .ti-foot button', 'もどる');
 await click('#ti-modal .ti-chip', 'しょうごう'); await collect('zukan: titles');
 await click('#ti-modal .ti-chip', 'そざい'); await collect('zukan: materials');
+await I(`I.S.save.cu.kid={n:3,s:4,r:[3,0,0],u:{vessel:'cone',pieces:[{type:'scoop',a:'vanilla'}],toppings:[]},q:1};`);
+await click('#ti-modal .ti-chip', 'おきゃくさん'); await collect('zukan: customers');
+await click('#ti-modal .ti-cu:not(.un)'); await collect('zukan: customer detail'); await click('#ti-modal .ti-pbody button', 'もどる');
 await click('#ti-modal .x');
 await I(`for(let i=0;i<7;i++){ delete I.S.save.zukan['audit'+i]; } I.S.save.order=I.S.save.order.filter(k=>k.indexOf('audit')!==0);`);
 await click('#ti-hud button[aria-label="せってい"]'); await T.sleep(300); await collect('settings');
@@ -94,6 +98,17 @@ await I(`I.unlockAll(); I.ST.stack.maxPieces=3; I.autoBuild({vessel:'cone',piece
 for (const s of ['scoop', 'mix', 'soft', 'butt', 'top']) { await I(`I.goStation('${s}')`); await still(); await collect('making: ' + s); if (s === 'soft') { await click('#ti-tray button', 'ひだりの あじ').then(async () => { await collect('soft flavour picker'); await click('#ti-modal .x'); }).catch((e) => console.log('  (soft flavour picker not reachable: ' + e.message.split('\n')[0] + ')')); } }
 await click('#ti-tabs .bell');
 await T.waitFor(`!!document.querySelector('#ti-modal .ti-stars')`, 90000); await T.sleep(2200); await collect('result card (order)');
+// the day's receipt, then a regular who says 「いつもの」 (two buttons on the sheet, one on the ticket), the goal chip of the HUD
+await T.ev(`(()=>{const b=[...document.querySelectorAll('#ti-root button')].find(e=>e.textContent==='とばす'); if(b) b.click();})()`); // (the mixing lesson, if it is still open)
+await I(`I.S.save.day.c=5; I.forceArch='kid'; I.meta.usual=1; I.S.save.cu.kid={n:3,s:4,r:[3,0,0],u:{vessel:'cone',pieces:[{type:'scoop',a:'vanilla'}],toppings:[]},q:1};`);
+await click('#ti-modal .ti-foot button', 'つぎの おきゃくさん');
+await T.waitFor(`!!document.querySelector('#ti-modal .ti-rc')`, 90000); await T.sleep(1600); await collect('closing-time receipt');
+await click('#ti-modal .ti-foot button', 'つぎの ひを ひらく');
+await T.waitFor(`!!document.querySelector('#ti-bubble .go .alt')`, 90000); await still(); await collect('order: いつもの (speech sheet)');
+await click('#ti-bubble .go .ti-btn:not(.alt)');
+await T.waitFor(`window.__ice.S.station==='vessel'`, 30000); await still(); await collect('making: いつもの (ticket button, goal chip)');
+await click('#ti-side .ti-gchip'); await T.sleep(300); await collect('daily goals (from the HUD chip)'); await click('#ti-modal .x');
+await I(`I.meta.usual=-1; I.forceArch='';`);
 await I(`I.toTitle()`); await T.sleep(600); await click('button', 'じゆうに つくる');
 await T.waitFor(`window.__ice.S.station==='vessel'`, 30000);
 await I(`I.autoBuild({vessel:'cup',pieces:[{type:'scoop',a:'vanilla'}],toppings:[]}); I.goStation('top');`); await still();
