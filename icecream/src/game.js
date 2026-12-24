@@ -179,7 +179,7 @@ function custSlide(x, quick, hide) {
 function custWait(quick) { if (!cust) return; const d = custDims(), w = waitSpot(d.halfW, d.top, hasMachine('plate')); custSlide(w.x, quick, !w.clean); }
 function chooseArch() {
   const n = S.save.served, neta = netaOwned();
-  if (debug.forceArch) { const f = CUSTOMERS.find((c) => c.id === debug.forceArch); if (f) return f; }
+  if (__ICE_DEBUG__ && debug.forceArch) { const f = CUSTOMERS.find((c) => c.id === debug.forceArch); if (f) return f; }
   let pool = CUSTOMERS.filter((c) => c.id !== lastArch && (!c.needs || ((c.needs.neta || 0) <= neta && (!c.needs.poop || n >= 3))));
   if (n < 2) pool = pool.filter((c) => !c.regular && (c.order === 'simple' || c.order === 'normal'));
   else if (n < 5) pool = pool.filter((c) => c.order !== 'mucha');
@@ -583,10 +583,10 @@ export function updateGame(dt) {
   if (S.mode === 'title') { tipTimer -= dt; if (tipTimer <= 0) { tipTimer = 5.5; ui.setTip(pick(TIPS)); } }
 }
 // debug / automated-test handle
-export const debug = { S, ST, serve, nextCustomer, autoBuild, toTitle, startMode, openShop, openZukan, COMBO, unlockAll, get cust() { return cust; }, judge, makeOrder, goStation, shop, toScreen, G, rig, THREE, ui, sfx, byId, CUSTOMERS, orderText, orderBody, pickReaction, resultName, resultComment, createCustomer, priceOf, findSpecial, input };
-debug.forceArch = ''; // tests: id of the customer type that comes next
+// (only exists in the debug build: in the public build this is null and everything it names is tree-shaken)
+export const debug = !__ICE_DEBUG__ ? null : { forceArch: '', S, ST, serve, nextCustomer, autoBuild, toTitle, startMode, openShop, openZukan, COMBO, unlockAll, get cust() { return cust; }, judge, makeOrder, goStation, shop, toScreen, G, rig, THREE, ui, sfx, byId, CUSTOMERS, orderText, orderBody, pickReaction, resultName, resultComment, createCustomer, priceOf, findSpecial, input };
 // tests: where the waiting customer ends up on screen with the current camera (px; head box and whole body above the counter)
-debug.custOnScreen = () => {
+if (__ICE_DEBUG__) debug.custOnScreen = () => {
   if (!cust) return null; const L = cust.c3d.look, sc = (L.scale || 1) * CSCALE, p = cust.c3d.group.position, top = cust.c3d.height * CSCALE + p.y, R = 0.3 * sc, hw = sc * Math.max(0.3, 0.27 * (L.fat || 1) + 0.03);
   const box = (x0, x1, y0, y1) => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const x of [x0, x1]) for (const y of [y0, y1]) { const s2 = toScreen(v1.set(x, y, p.z)); a = Math.min(a, s2.x); b = Math.max(b, s2.x); c = Math.min(c, s2.y); d = Math.max(d, s2.y); } return [a, c, b, d].map(Math.round); };
   return { head: box(p.x - R, p.x + R, top - 2 * R, top), body: box(p.x - hw, p.x + hw, CT, top), full: box(p.x - hw, p.x + hw, 0, top), x: p.x, w: G.w, h: G.h, uiTop: G.uiTop, uiBottom: G.uiBottom };
