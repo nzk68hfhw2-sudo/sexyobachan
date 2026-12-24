@@ -57,13 +57,16 @@ export async function open(opts = {}) {
     // world position -> screen
     scr: (expr) => page.evaluate(`(()=>{const I=window.__ice;const v=(${expr});const p=v.isVector3?v:v.getWorldPosition(new I.THREE.Vector3());const s=I.toScreen(p.clone());return [s.x,s.y];})()`),
     // frame-synchronous circular gesture (CDP touch dispatch is too slow under software GL to spin a finger quickly)
-    spin: (cx, cy, r, radPerFrame, untilJs, maxFrames = 900) => page.evaluate(([cx, cy, r, w, untilJs, maxFrames]) => new Promise((res) => {
+    // every: send a pointermove only every N-th frame (sparse input); the finger still moves radPerFrame each frame
+    spin: (cx, cy, r, radPerFrame, untilJs, maxFrames = 900, every = 1) => page.evaluate(([cx, cy, r, w, untilJs, maxFrames, every]) => new Promise((res) => {
       const cv = document.querySelector('#ti-canvas canvas'); let a = 0, n = 0;
       const ev = (type) => cv.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', clientX: cx + Math.cos(a) * r, clientY: cy + Math.sin(a) * r, bubbles: true, cancelable: true, isPrimary: true }));
       ev('pointerdown');
-      const tick = () => { a += w; n++; ev('pointermove'); if (n >= maxFrames || (0, eval)(untilJs)) { ev('pointerup'); res(n); } else requestAnimationFrame(tick); };
+      const tick = () => { a += w; n++; if (n % every === 0) ev('pointermove'); if (n >= maxFrames || (0, eval)(untilJs)) { ev('pointerup'); res(n); } else requestAnimationFrame(tick); };
       requestAnimationFrame(tick);
-    }), [cx, cy, r, radPerFrame, untilJs, maxFrames]),
+    }), [cx, cy, r, radPerFrame, untilJs, maxFrames, every]),
+    // print a check line; failures start with "!!" like the other warnings of these scenarios
+    chk(name, ok, detail = '') { console.log((ok ? 'ok   ' : '!! FAIL ') + name + (detail !== '' ? '  [' + detail + ']' : '')); return ok; },
     circle(cx, cy, r, turns, n = 40, a0 = 0) { const pts = []; for (let i = 0; i <= n * turns; i++) { const a = a0 + (i / n) * Math.PI * 2; pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); } return pts; },
     done() { if (process.env.ICE_URL) console.log('requests made by the page (' + reqs.filter((r) => !/^GET (data|blob):/.test(r)).length + '):\n  ' + reqs.filter((r) => !/^GET (data|blob):/.test(r)).join('\n  ')); console.log(errs.length ? 'ERRORS:\n' + errs.slice(0, 15).join('\n') : 'no console errors'); return browser.close(); },
   };

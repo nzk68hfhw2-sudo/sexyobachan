@@ -32,6 +32,7 @@ node tools/quality.mjs        # 画質の自動調整（下げる・戻す）と
 node tools/play1.mjs out/     # タッチ操作の通しプレイ（スクリーンショット出力）
 node tools/play2.mjs out/     # トッピング / ソフト / おくのマシン / まぜるプレート
 node tools/play3.mjs out/     # パネル類・お客さんのリアクション
+node tools/play_flow.mjs out/ # 注文モード：のせた直後の表示・次への案内・ぐるぐるガイドの確認
 node tools/stress.mjs         # 全お客さん × 注文 × リアクション × アニメの総当たり
 ```
 

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { G, rig, input, setRay, ray, toScreen, panOf, panOfWorld, std, mesh } from './core.js';
 import { shop, CT, setTubPage } from './shop.js';
 import { Stack, Scoop, Swirl, SR } from './ice.js';
-import { S, hooks, has, hasMachine, owned } from './state.js';
+import { S, hooks, has, hasMachine, owned, saveSoon } from './state.js';
 import { ui } from './ui.js';
 import { sfx } from './audio.js';
 import { byId, mixinById, MAX_MIXINS } from './data.js';
@@ -30,9 +30,12 @@ export function initStations() {
   st.onWobble = (a) => { sfx.play('wobble', { pan: panOfWorld(st.root.position), v: clamp(a * 3, 0.2, 1), vol: 0.6 }); };
   // disher
   const d = (T.disher = new THREE.Group()); const chrome = std(0xe8ecef, 0.16, 1);
-  const bowl = mesh(new THREE.SphereGeometry(SR * 0.98, 28, 16, 0, TAU, Math.PI * 0.5, Math.PI * 0.5), chrome, 0, 0, 0); bowl.material.side = THREE.DoubleSide; d.add(bowl);
-  const neck = mesh(new THREE.CylinderGeometry(0.008, 0.01, 0.1, 8), chrome, 0.1, -0.02, 0); neck.rotation.z = Math.PI / 2 - 0.25; d.add(neck);
-  const grip = mesh(new THREE.CapsuleGeometry(0.02, 0.13, 4, 12), new THREE.MeshPhysicalMaterial({ color: 0xff8fb3, roughness: 0.35, clearcoat: 0.6 }), 0.23, 0.012, 0); grip.rotation.z = Math.PI / 2 - 0.25; d.add(grip);
+  // The bowl is clearly smaller than the ball and sits low under it: its rim stays inside the ice (the craggy
+  // surface dips to ~0.85 SR in places, so a bowl of the ball's own radius poked through as grey "holes").
+  const bowl = mesh(new THREE.SphereGeometry(SR * 0.8, 28, 16, 0, TAU, Math.PI * 0.5, Math.PI * 0.5), chrome, 0, -SR * 0.25, 0); bowl.material.side = THREE.DoubleSide; d.add(bowl);
+  // neck and grip lie on one line that rises away from the bowl's rim (they used to be two parallel, separate pieces)
+  const neck = mesh(new THREE.CylinderGeometry(0.01, 0.008, 0.1, 8), chrome, 0.108, -0.01, 0); neck.rotation.z = 0.25 - Math.PI / 2; d.add(neck);
+  const grip = mesh(new THREE.CapsuleGeometry(0.02, 0.13, 4, 12), new THREE.MeshPhysicalMaterial({ color: 0xff8fb3, roughness: 0.35, clearcoat: 0.6 }), 0.23, 0.021, 0); grip.rotation.z = 0.25 - Math.PI / 2; d.add(grip);
   T.ballHolder = new THREE.Group(); d.add(T.ballHolder);
   d.visible = false; G.scene.add(d);
   // drop guide
@@ -73,12 +76,24 @@ export function goStation(name, opts = {}) {
   if (name !== 'work') T.disher.visible = false;
   input.handler = h;
   stackHome();
-  ui.activeTab(name === 'work' ? ST.lastMake : name);
+  cancelNext(); if (hooks.nudge) hooks.nudge(null);
+  ui.activeTab(name === 'work' ? null : name); // carrying / looking at the result is not one of the tabs
   if (!opts.quiet && prev !== name) sfx.play('whoosh', { vol: 0.5 });
   if (h.enter) h.enter(opts);
   if (hooks.onStation) hooks.onStation(name);
 }
-export function leaveStations() { if (handlers[ST.cur] && handlers[ST.cur].leave) handlers[ST.cur].leave(''); ST.cur = ''; input.handler = null; T.held.visible = false; T.hera.visible = false; T.guide.visible = false; T.disher.visible = false; T.pour.visible = false; T.stream.visible = false; }
+// A piece was just finished (ball landed, swirl closed). Stay where the result can be seen and say what the order
+// still needs; only when something is missing, and only after a moment in which every tap already works, move on.
+let nextTimer = null;
+function cancelNext() { if (nextTimer) { nextTimer.cancel(); nextTimer = null; } }
+function pieceDone(here, ctx) {
+  cancelNext();
+  const g = hooks.guide ? hooks.guide(ctx) : null; if (!g) return null;
+  ui.setHint(g.hint); if (hooks.nudge) hooks.nudge(g.to === here ? null : g.to);
+  if (g.auto && g.to && g.to !== here && handlers[g.to]) nextTimer = after(1.6, () => { nextTimer = null; if (ST.cur === here && !ST.carry && !handlers[here].f && !S.busy) goStation(g.to); });
+  return g;
+}
+export function leaveStations() { if (handlers[ST.cur] && handlers[ST.cur].leave) handlers[ST.cur].leave(''); cancelNext(); if (hooks.nudge) hooks.nudge(null); ST.cur = ''; input.handler = null; T.held.visible = false; T.hera.visible = false; T.guide.visible = false; T.disher.visible = false; T.pour.visible = false; T.stream.visible = false; }
 
 // ---------------------------------------------------------------------------
 // うつわ: tap a vessel on the shelf
@@ -99,7 +114,7 @@ const vesselSt = {
       tween(0.45, (e, k) => { vg.position.y = by + Math.sin(k * Math.PI) * 0.09; vg.rotation.y = e * TAU; }, { ease: ease.outCubic });
       ST.stack.setVessel(id); ST.stack.maxPieces = hasMachine('triple') ? 3 : 2; clearPlate();
       if (hooks.onChange) hooks.onChange();
-      after(0.5, () => { if (ST.cur === 'vessel') goStation(ST.lastMake === 'soft' || ST.lastMake === 'butt' ? ST.lastMake : 'scoop'); });
+      after(0.5, () => { if (ST.cur !== 'vessel') return; const g = hooks.guide ? hooks.guide() : null; goStation(g && g.auto && handlers[g.to] ? g.to : ST.lastMake === 'soft' || ST.lastMake === 'butt' ? ST.lastMake : 'scoop'); });
     };
     if (ST.stack.hasContent) ui.confirm('いまの アイスを すてて\nうつわを とりかえる？', 'とりかえる', pickIt); else pickIt();
   },
@@ -140,8 +155,10 @@ const scoopSt = {
     const w = wantBase(), t = w && shop.tubs.find((x) => x.userData.base === w), key = w + ST.stack.pieces.length;
     if (t && (this.autoFor !== S.order || this.autoKey !== key)) { this.autoFor = S.order; this.autoKey = key; if (t.userData.page !== shop.tubPage) setTubPage(t.userData.page); }
     this.tray();
-    ui.setHint('アイスを ゆびで ごしごし こすって すくおう');
+    const g = hooks.guide ? hooks.guide() : null; // in order mode: name the flavour that is needed next
+    ui.setHint(this.full() ? 'もう これいじょうは のらないよ' : g && g.auto && g.to === 'scoop' && g.flavor ? (g.plate ? g.hint : byId[g.flavor].name + 'を ごしごし こすって すくおう') : 'アイスを ゆびで ごしごし こすって すくおう');
   },
+  full() { const st = ST.stack; return !!st.vessel && !st.canAdd() && !hasMachine('plate'); },
   tray() {
     if (shop.tubPages <= 1) { ui.setTray(null); return; }
     const w = wantBase(), pages = [];
@@ -157,6 +174,7 @@ const scoopSt = {
   down(p) {
     if (this.s || ST.carry) return; if (needVessel()) return;
     const h = this.tubAt(p); if (!h) { this.sw = p; return; } // not on a tub: maybe a page swipe
+    if (this.full()) { ui.toast(hasMachine('triple') ? 'これいじょうは のらない！' : '三段は「三段スタンド」が いるよ'); sfx.play('error'); return; }
     const piece = new Scoop({ a: h.tub.userData.base });
     piece.group.scale.setScalar(0.001); T.ballHolder.add(piece.group); piece.group.position.set(0, 0, 0);
     T.disher.visible = true; T.disher.position.copy(h.point); T.disher.rotation.set(0, 0, 0);
@@ -213,14 +231,15 @@ const workSt = {
   target: new THREE.Vector3(), armed: false, fall: null, vx: 0,
   enter() {
     const st = ST.stack, plateOn = hasMachine('plate');
+    shop.plate.visible = plateOn; this.armed = false; this.fall = null; ui.setTray(null);
+    if (!ST.carry) { this.settle('stack'); return; } // nothing in the disher: just look at the ice cream
     rig.go(plateOn ? 'workPlate' : 'work', 0.6, { t: new THREE.Vector3(plateOn ? (shop.WORK.x + shop.PLATE.x) / 2 + 0.02 : shop.WORK.x, CT + Math.max(0.24, st.topY() * 0.5 + 0.14), shop.WORK.z), h: Math.max(0.36, st.topY() * 0.5 + 0.26) });
-    ui.setTray(null); this.armed = false; this.fall = null; this.enterT = performance.now() / 1000;
+    this.enterT = performance.now() / 1000;
     const y = CT + st.topY() + 0.24;
     this.target.set(shop.WORK.x + rand(-0.07, 0.07), y, shop.WORK.z);
     T.disher.visible = true; T.disher.rotation.set(0, Math.PI, 0.0);
     if (ST.carry) { T.ballHolder.add(ST.carry.piece.group); ST.carry.piece.group.position.set(0, 0, 0); if (rig.name !== 'workPlate' && rig.name !== 'work') T.disher.position.copy(this.target); }
-    ui.setHint(plateOn ? 'うつわか プレートの うえで ゆびを はなす！' : 'うつわの まうえで ゆびを はなす！');
-    shop.plate.visible = plateOn;
+    ui.setHint(!plateOn ? 'うつわの まうえで ゆびを はなす！' : st.canAdd() ? 'うつわか プレートの うえで ゆびを はなす！' : 'プレートの うえで ゆびを はなす！');
     // the finger that just finished scooping is usually still down: keep carrying with it, no second touch needed
     this.moved = false; this.ex = input.x; this.ey = input.y;
     if (input.down && ST.carry) this.armed = true;
@@ -230,7 +249,10 @@ const workSt = {
     if (!ray.ray.intersectPlane(plane, v2)) return;
     this.target.set(clamp(v2.x, shop.WORK.x - 0.3, shop.PLATE.x + 0.24), clamp(v2.y + 0.1, CT + st.topY() + 0.13, CT + 0.85), shop.WORK.z);
   },
-  down(p) { if (!ST.carry || this.fall) return; this.armed = true; this.moved = true; this.aim(p); },
+  down(p) {
+    if (!ST.carry) { if (nextTimer && !this.fall) { const g = hooks.guide ? hooks.guide() : null; if (g && g.auto && handlers[g.to]) goStation(g.to); } return; } // looking at the result: a tap moves on at once
+    if (this.fall) return; this.armed = true; this.moved = true; this.aim(p);
+  },
   move(p) {
     if (!ST.carry || this.fall || !this.armed) return;
     if (!this.moved) { if (Math.hypot(p.x - this.ex, p.y - this.ey) < 34) return; this.moved = true; } // a real drag, not just a resting finger
@@ -275,13 +297,13 @@ const workSt = {
     this.fall = null; ST.carry = null;
     const st = ST.stack, pan = panOfWorld(f.g.position), piece = f.piece;
     T.disher.visible = false;
-    let next = f.from === 'mix' ? 'mix' : 'scoop';
+    let res = 'miss';
     if (f.kind === 'stack') {
+      res = 'stack';
       if (!st.canAdd()) {
         sfx.play('plop', { pan }); ui.toast(hasMachine('triple') ? 'これいじょうは のらない！' : '三段は「三段スタンド」が いるよ');
         addDebris(f.g, v1.set(rand(-0.5, 0.5) > 0 ? 0.45 : -0.45, 0.9, rand(-0.1, 0.1)), CT, { radius: SR, onLand: (o) => sfx.play('splat', { pan: panOfWorld(o.position) }) });
         st.stats.dropped++; after(4.5, () => piece.dispose());
-        next = 'top';
       } else {
         G.scene.remove(f.g);
         const first = st.pieces.length === 0, supR = st.supportR();
@@ -290,19 +312,28 @@ const workSt = {
         if (first) sfx.play('land', { mat: st.vessel.def.mat, pan }); else sfx.play('plop', { pan });
         if (Math.abs(f.dx) < supR * 0.3) { sparkle(f.g.getWorldPosition(v1), 6, 0xfff2a8, 0.06); ui.float('ぴったり！', toScreen(v1).x, toScreen(v1).y - 40, '#4fbf8a'); }
         if (hooks.onChange) hooks.onChange();
-        if (!st.canAdd()) next = 'top';
       }
     } else if (f.kind === 'plate') {
       G.scene.remove(f.g);
       const ok = plateAdd(piece);
-      if (ok) { sfx.play('slabDrop', { pan }); piece.dispose(); next = f.from === 'mix' ? 'mix' : 'scoop'; if (ST.plate.n >= 2 && f.from !== 'mix') ui.toast('「まぜる」で まぜよう！'); }
+      if (ok) { sfx.play('slabDrop', { pan }); piece.dispose(); res = 'plate'; }
       else { G.scene.add(f.g); addDebris(f.g, v1.set(0.3, 0.8, -0.2), CT, { radius: SR, onLand: (o) => sfx.play('splat', { pan: panOfWorld(o.position) }) }); after(4.5, () => piece.dispose()); }
     } else {
       sfx.play('splat', { pan }); ui.toast('べちゃっ…'); st.stats.dropped++;
       f.g.scale.set(1.35, 0.4, 1.35); f.g.position.y = CT + SR * 0.15;
       after(2.2, () => tween(0.4, (e) => f.g.scale.setScalar(Math.max(0.001, 1 - e)), { done: () => { G.scene.remove(f.g); piece.dispose(); } }));
     }
-    after(0.75, () => { if (ST.cur === 'work' && !ST.carry) goStation(next); });
+    if (ST.cur !== 'work') return; // the player already went elsewhere while it fell
+    if (res === 'miss') { ui.setHint('もういちど すくおう'); nextTimer = after(0.9, () => { nextTimer = null; if (ST.cur === 'work' && !ST.carry) goStation(f.from === 'mix' && ST.plate.n ? 'mix' : 'scoop'); }); }
+    else this.settle(res);
+  },
+  // The ball is where it belongs. Stay and show it (camera on the stack); the hint and the glowing tab / bell say what
+  // the order still needs. Every tab works at once; a tap on the picture skips the short wait.
+  settle(res) {
+    const st = ST.stack, W = shop.WORK;
+    if (res === 'stack') { const hgt = st.vessel ? st.topY() + 0.07 : 0.3; rig.go('work', 0.55, { t: new THREE.Vector3(W.x, CT + Math.max(0.17, hgt * 0.55), W.z), h: Math.max(0.24, hgt * 0.66), w: 0.2 }); }
+    T.guide.visible = false;
+    pieceDone('work', res);
   },
   leave() {
     if (ST.carry && !this.fall) { const p = ST.carry.piece; T.ballHolder.remove(p.group); p.dispose(); ST.carry = null; }
@@ -498,6 +529,34 @@ const mixSt = {
 // ---------------------------------------------------------------------------
 // ソフト / おく: hold the cone and circle your finger — the swirl follows your motion
 // ---------------------------------------------------------------------------
+const swirlStep = () => Math.max(6, Math.min(G.w, G.h) * 0.02); // px the finger must travel before its heading counts
+// First use: a ring with a dot running round it, next to the vessel — "circle your finger like this (anywhere is fine)".
+// Pure decoration in the 3D scene: it is never hit-tested, so it cannot swallow a touch. It fades as the player
+// completes about one lap, and that is remembered in the save.
+const SG = { g: null, mat: null, turn: 0, op: 0, ang: 0, on: false };
+function swirlGuideShow(pos) {
+  if (S.save.swirlTip) return;
+  if (!SG.g) { // ring + comet tail + dot, merged into one small mesh (one draw call) that spins as a whole
+    const parts = [[new THREE.RingGeometry(0.05, 0.056, 40), 0xffa9c6, 0], [new THREE.RingGeometry(0.0475, 0.0585, 20, 1, 0, 1.3), 0xff4f8b, 0], [new THREE.CircleGeometry(0.0165, 20), 0xff4f8b, 0.053], [new THREE.CircleGeometry(0.0105, 16), 0xffffff, 0.053]];
+    const pos3 = [], col = [], c = new THREE.Color();
+    for (const [g0, hex, x] of parts) { const ng = g0.toNonIndexed(), at = ng.attributes.position; c.setHex(hex); for (let i = 0; i < at.count; i++) { pos3.push(at.getX(i) + x, at.getY(i), 0); col.push(c.r, c.g, c.b); } g0.dispose(); ng.dispose(); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos3, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    SG.mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthTest: false, depthWrite: false });
+    SG.g = new THREE.Mesh(geo, SG.mat); SG.g.renderOrder = 32; G.scene.add(SG.g);
+  }
+  SG.g.position.copy(pos); SG.g.visible = true; SG.on = true;
+}
+function swirlGuideHide() { SG.on = false; if (SG.g) SG.g.visible = false; SG.op = 0; }
+function swirlGuideTurn(a) { if (SG.on) SG.turn += a; }
+function swirlGuideUpdate(dt, speed) {
+  if (!SG.on || !SG.g) return;
+  const left = 1 - clamp((SG.turn / TAU - 0.5) / 0.5, 0, 1); // fades over the second half of the first lap
+  SG.op = damp(SG.op, left, 8, dt); SG.mat.opacity = 0.92 * SG.op;
+  SG.ang -= speed * dt; SG.g.quaternion.copy(G.camera.quaternion); SG.g.rotateZ(SG.ang); // faces the camera; clockwise on screen, at a good winding pace
+  if (SG.turn >= TAU && SG.op < 0.03) { // learnt: remember it and free the mesh
+    S.save.swirlTip = 1; saveSoon(); SG.on = false; G.scene.remove(SG.g); SG.g.geometry.dispose(); SG.mat.dispose(); SG.g = null; SG.mat = null;
+  }
+}
 function swirlSt(kind) {
   const poop = kind === 'poop';
   const st8 = {
@@ -506,7 +565,8 @@ function swirlSt(kind) {
     place(instant) {
       const st = ST.stack; this.nozzle(v1);
       const gap = poop ? 0.06 : 0.035;
-      this.rest.set(v1.x, v1.y - gap - st.topY(), v1.z);
+      const tp = st.top, horn = tp && tp.height ? Math.max(0, tp.height - tp.top) : 0; // a finished swirl's horn must clear the nozzle
+      this.rest.set(v1.x, v1.y - gap - st.topY() - horn, v1.z);
       const floor = poop ? shop.BUTT.y + 0.07 : shop.SOFT.y + 0.075; st.floorY = floor;
       if (this.rest.y < floor - 0.02) this.rest.y = floor - 0.02;
       if (instant) st.root.position.copy(this.rest);
@@ -516,17 +576,19 @@ function swirlSt(kind) {
       ST.lastMake = poop ? 'butt' : 'soft';
       if (!poop) { shop.soft.hidden[1] = !hasMachine('twist'); if (ST.softSel === 1 && !hasMachine('twist')) ST.softSel = 0; shop.soft.sel = ST.softSel; refreshSoftLabels(); }
       if (poop) rig.go('butt', 0.85); else rig.go('soft', 0.85, this.pose());
-      this.place(true); this.tray();
-      ui.setHint(poop ? 'ながおし して… でたら ゆびを ぐるぐる！' : 'おしたまま ゆびを ぐるぐる まわして まこう');
+      this.place(true); this.tray(); this.guide();
+      const st = ST.stack, tip = !S.save.swirlTip;
+      ui.setHint(st.vessel && !st.canAdd() ? 'もう これいじょうは のらないよ' : poop ? (tip ? 'ながおし… でたら ぐるぐる！ どこで まわしても OK' : 'ながおし して… でたら ゆびを ぐるぐる！') : tip ? 'おしたまま ぐるぐる！ どこで まわしても OK' : 'おしたまま ゆびを ぐるぐる まわして まこう');
       if (!poop) this.hum = sfx.loop('softHum', { v: 0.5, pan: 0 });
     },
+    guide() { const st = ST.stack; if (st.vessel && st.canAdd()) swirlGuideShow(v2.set(this.rest.x, this.rest.y + st.topY() - 0.085, this.rest.z + 0.03)); else swirlGuideHide(); },
     // close-up on the chosen nozzle
     pose() { this.nozzle(v1); return { t: new THREE.Vector3(v1.x, v1.y - 0.1, v1.z + 0.04), w: 0.19, h: 0.29 }; },
     select(i) {
       if (this.f || i === ST.softSel) return;
       ST.softSel = i; shop.soft.sel = i; this.place(false);
       const from = ST.stack.root.position.clone(), to = this.rest.clone(); tween(0.3, (e) => ST.stack.root.position.lerpVectors(from, to, e), { ease: ease.outCubic });
-      rig.go('soft', 0.4, this.pose()); this.tray();
+      rig.go('soft', 0.4, this.pose()); this.tray(); this.guide();
     },
     tray() {
       if (poop) { ui.setTray(null); return; }
@@ -553,8 +615,9 @@ function swirlSt(kind) {
       if (needVessel()) return;
       if (!st.canAdd()) { ui.toast(hasMachine('triple') ? 'これいじょうは のらない！' : '三段は「三段スタンド」が いるよ'); sfx.play('error'); return; }
       this.nozzle(v1); const sc = toScreen(v2.set(v1.x, v1.y - 0.08, v1.z));
-      const ang = Math.atan2(p.y - sc.y, p.x - sc.x);
-      this.f = { phase: poop ? 'charge' : 'flow', charge: 0, cx: sc.x, cy: sc.y, ang, dPhi: 0, sw: null, topY0: st.topY(), t: 0, lastX: p.x, steamT: 0 };
+      // (cx,cy) is only where sounds and pop-up words come from; the winding is read from the finger's own path (see move)
+      this.f = { phase: poop ? 'charge' : 'flow', charge: 0, cx: sc.x, cy: sc.y, sw: null, topY0: st.topY(), t: 0, lastX: p.x, steamT: 0, ax: p.x, ay: p.y, dir: null, prevD: 0, pend: 0, span: 0, evT: G.time };
+      cancelNext(); if (hooks.nudge) hooks.nudge(null); // making another one here: forget the "go there next" offer
       if (poop) { const dur = hasMachine('turbo') ? 0.55 : 0.95; this.f.chargeDur = dur; sfx.play('buttCharge', { dur, pan: panOf(sc.x) }); shop.butt.setLever(1); }
       else this.begin();
     },
@@ -564,7 +627,7 @@ function swirlSt(kind) {
       let sp;
       if (poop) { sp = { gold: Math.random() < 1 / 14 }; }
       else { const a = S.save.softA, b = S.save.softB; sp = ST.softSel === 0 ? { a } : ST.softSel === 2 ? { a: b } : { a, b }; }
-      sp.phi0 = f.ang + Math.PI;
+      sp.phi0 = -Math.PI / 2; f.pend = 0; f.span = 0; f.fresh = true; f.hold = 0; f.back = 0;
       const sw = (f.sw = new Swirl(kind, sp, scale)); st.addPiece(sw, 0, 0); f.phase = 'flow';
       if (poop) {
         sfx.play('buttStart', { pan: panOf(f.cx), v: turbo ? 1 : 0.8 }); shop.butt.setOpen(1); shop.butt.setFlow(1); shop.butt.setCharge(0); shop.butt.jiggle(0.7);
@@ -577,12 +640,25 @@ function swirlSt(kind) {
       }
       T.stream.visible = true;
     },
+    // The winding comes from the finger's path itself: every time the finger has travelled a little, the change of
+    // its heading is added up (signed, so both ways work). No centre is involved, so circles of any size anywhere on
+    // the screen wind the same. A resting or jittering finger never gets far enough to count, a straight stroke has
+    // no change of heading, and the hairpin at the end of a back-and-forth wiggle is thrown away. (A bend of 2..2.6 rad
+    // in one step is taken for a circle only when the step before bent the same way just as hard, i.e. the pointer
+    // events are very sparse; anything nearer to a full reversal cannot be told from a wiggle and never counts.)
     move(p) {
-      const f = this.f; if (!f) return;
-      const ang = Math.atan2(p.y - f.cy, p.x - f.cx); let d = ang - f.ang;
-      while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU;
-      if (Math.hypot(p.x - f.cx, p.y - f.cy) > 14) f.dPhi += d; // ignore jitter right at the centre
-      f.ang = ang; f.lastX = p.x;
+      const f = this.f; if (!f) return; f.lastX = p.x;
+      const dx = p.x - f.ax, dy = p.y - f.ay;
+      if (dx * dx + dy * dy < swirlStep() ** 2) return;
+      const th = Math.atan2(dy, dx);
+      if (f.dir !== null) {
+        let d = th - f.dir; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU;
+        const a = Math.abs(d), ok = a < 2 || (a < 2.6 && f.prevD * d > 0 && Math.abs(f.prevD) > 1.2); f.prevD = d;
+        if (ok && f.phase === 'flow') {
+          f.pend += d; f.fresh = false; f.span = clamp(G.time - f.evT, 0, 0.25); swirlGuideTurn(a);
+        }
+      }
+      f.dir = th; f.ax = p.x; f.ay = p.y; f.evT = G.time;
     },
     up() { const f = this.f; if (!f) return; if (f.phase === 'charge') { this.f = null; shop.butt.setCharge(0); shop.butt.setLever(0); sfx.play('buttEnd', { pitch: 1.5, vol: 0.4 }); ui.setHint('…ひっこんだ。もっと ながく おさえて！'); return; } this.finish(false); },
     finish(over) {
@@ -607,10 +683,14 @@ function swirlSt(kind) {
         if (hooks.onChange) hooks.onChange();
       }
       this.place(false); const from = st.root.position.clone(), to = this.rest.clone();
-      tween(0.4, (e) => st.root.position.lerpVectors(from, to, e), { ease: ease.outBack, done: () => { if (ST.cur === (poop ? 'butt' : 'soft') && !st.canAdd() && sw.t >= 0.07) after(0.5, () => { if (!this.f && ST.cur === (poop ? 'butt' : 'soft')) goStation('top'); }); } });
+      tween(0.4, (e) => st.root.position.lerpVectors(from, to, e), { ease: ease.outBack });
+      // stay at the machine with the result in view; say what the order still needs (and go there only if something is missing)
+      const here = poop ? 'butt' : 'soft';
+      if (sw.t >= 0.07 && ST.cur === here) { pieceDone(here, 'swirl'); this.guide(); }
     },
     update(dt) {
       const f = this.f, st = ST.stack;
+      if (ST.cur === (poop ? 'butt' : 'soft')) swirlGuideUpdate(dt, poop ? 5.2 : 7.4);
       if (poop) for (const p of st.pieces) if (p.steamT > 0) { p.steamT -= dt; p.steamAcc = (p.steamAcc || 0) + dt; if (p.steamAcc > 0.28) { p.steamAcc = 0; p.group.getWorldPosition(v1); v1.y += (p.height || 0.1) * 0.9; steam(v1, 1, { alpha: 0.35 * Math.min(1, p.steamT / 5) }); } }
       if (!f) return;
       f.t += dt;
@@ -620,14 +700,25 @@ function swirlSt(kind) {
         return;
       }
       const sw = f.sw, K = sw.K, turbo = poop && hasMachine('turbo');
-      const r = sw.feed((dt / K.sec) * (turbo ? 1.5 : 1), f.dPhi, dt); f.dPhi = 0;
+      // hand the turning over evenly across the time between two pointer events (they can be sparse), not in one lump
+      let dPhi = 0; if (f.pend) { dPhi = f.span > dt ? f.pend * (dt / f.span) : f.pend; f.pend -= dPhi; f.span = Math.max(0, f.span - dt); }
+      // The very first moment: which way and how fast the hand turns is only known once the finger has travelled two
+      // short stretches. Squeezing out a straight stub meanwhile and then bending it sharply made a ragged start, so
+      // the ice hangs back for that moment (0.2 s for a resting finger, at most 0.5 s for one on its way) and then
+      // catches up at double speed, wound the way the hand turns by then.
+      let dT = (dt / K.sec) * (turbo ? 1.5 : 1), r = 0;
+      if (f.fresh && (f.hold < 0.2 || (f.hold < 0.5 && f.dir !== null && G.time - f.evT < 0.3))) { f.hold += dt; f.back += dT; }
+      else {
+        if (f.back > 0) { const ex = Math.min(f.back, dT); f.back -= ex; dPhi *= (dT + ex) / dT; dT += ex; }
+        r = sw.feed(dT, dPhi);
+      }
       if (r === 2) { if (poop) { sfx.play('buttLand', { pan: panOf(f.cx) }); shop.butt.jiggle(0.35); } }
       // keep the growing head right under the nozzle: the cone circles and sinks
       this.nozzle(v1); const gap = poop ? 0.045 : 0.03;
       v2.set(v1.x - sw.head.x, v1.y - gap - (f.topY0 + sw.head.y + sw.tubeR(sw.t) * 0.6), v1.z - sw.head.z);
       st.root.position.lerp(v2, 1 - Math.exp(-30 * dt));
       // stream from the nozzle to the head
-      sw.group.getWorldPosition(v3); v3.add(v2.copy(sw.head)); const len = Math.max(0.004, v1.y - v3.y), tr = sw.tubeR(sw.t) * 0.82;
+      sw.group.getWorldPosition(v3); v3.add(v2.copy(sw.head)); const len = Math.max(0.004, v1.y - v3.y), tr = Math.max(sw.tubeR(sw.t), sw.tubeR(0.03) * Math.min(1, f.hold / 0.15)) * 0.82;
       T.stream.position.set(v1.x, v1.y - len / 2, v1.z); T.stream.scale.set(tr * (1 + Math.sin(G.time * 40) * 0.05), len, tr);
       if (this.flowL) this.flowL.set({ v: 0.55 + Math.min(0.45, Math.abs(sw.phiAbs) * 0.002 + Math.sin(G.time * 9) * 0.1), pan: panOf(f.lastX), pitch: 1 + sw.t * 0.15 });
       if (poop) rig.shake = Math.max(rig.shake, turbo ? 0.006 : 0.003);
@@ -636,7 +727,7 @@ function swirlSt(kind) {
     leave() {
       if (this.f) { if (this.f.phase === 'charge') { this.f = null; shop.butt.setCharge(0); shop.butt.setLever(0); } else this.finish(false); }
       if (this.hum) { this.hum.stop(0.2); this.hum = null; }
-      T.stream.visible = false;
+      T.stream.visible = false; swirlGuideHide();
     },
   };
   return st8;

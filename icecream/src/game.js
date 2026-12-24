@@ -24,6 +24,7 @@ const v1 = new THREE.Vector3(), v2 = new THREE.Vector3();
 export function initGame() {
   hooks.onChange = refreshBell;
   hooks.onStation = () => refreshBell();
+  hooks.guide = guide; hooks.nudge = nudgeTab;
   hooks.pickSoftFlavor = pickSoftFlavor;
   ui.hudCb = (k) => { if (k === 'shop') openShop(); else if (k === 'zukan') openZukan(); else if (k === 'settings') openSettings(); else if (k === 'home') ui.confirm('タイトルに もどる？\n（つくりかけは きえます）', 'もどる', toTitle); };
   layoutTubs(owned('base').map((b) => b.id));
@@ -45,6 +46,43 @@ function refreshBell() {
   const st = ST.stack, ok = st && st.hasContent && !S.busy;
   const enough = ok && S.order && S.order.pieces.length > 0 && st.pieces.length >= S.order.pieces.length; // the order's scoops are all there: nudge toward the bell
   ui.setBell(ok, ok && (S.station === 'top' || !st.canAdd() || enough));
+}
+// What does the ice cream on the stand still need?  -> { to, auto, hint }
+//   to: the tab to point at ('bell' = the serve button, null = nothing in particular); auto: it is really missing from
+//   the order, so the game may walk there by itself; hint: one line for the player; flavor: the base to scoop next.
+// ctx: 'plate' when a ball was just put on the cold plate.
+function guide(ctx) {
+  const st = ST.stack, o = S.order, P = ST.plate, n = st.pieces.length, done = S.mode === 'free' ? 'できた！' : 'わたす';
+  if (!st.vessel) return { to: 'vessel', auto: false, hint: 'たなの うつわを タップ！' };
+  const plate = hasMachine('plate'), onPlate = plate && P && P.n > 0;
+  if (S.mode !== 'order' || !o || o.any) { // free play / "おまかせ": nothing is missing — stay and let the player choose
+    if (ctx === 'plate') return { to: 'mix', auto: false, hint: P.n >= 2 ? '「まぜる」で まぜよう！' : 'もう ひとつ のせる？ 「まぜる」で まぜても いいよ' };
+    if (!n) return { to: null, auto: false, hint: 'すきな アイスを のせよう' };
+    return { to: st.canAdd() ? null : 'bell', auto: false, hint: st.canAdd() ? `いいね！ もっと のせる？ よければ「${done}」` : `トッピングは どう？ よければ「${done}」` };
+  }
+  if (n < o.pieces.length && st.canAdd()) {
+    const p = o.pieces[n];
+    if (p.type === 'soft') return { to: 'soft', auto: true, hint: 'つぎは ソフトを まこう' };
+    if (p.type === 'poop') return { to: 'butt', auto: true, hint: 'つぎは 「おく」の きかいで…' };
+    if (plate && (p.b || (p.mixins && p.mixins.length) || p.ribbon)) { // a hand-mixed scoop: tub -> plate -> mix -> stand
+      const c = canonRecipe(p), need = { [c.a]: c.b && p.ratio != null && c.ratio === 0 ? 2 : 1 }, cnt = {}; // "more of one" = two balls of it
+      if (c.b) need[c.b] = p.ratio != null && c.ratio === 2 ? 2 : 1;
+      for (const id of P.bases) cnt[id] = (cnt[id] || 0) + 1;
+      const lack = Object.keys(need).find((id) => (cnt[id] || 0) < need[id]);
+      if (lack && !P.locked) return { to: 'scoop', auto: true, flavor: lack, plate: true, hint: `${byId[lack].name}を ${cnt[lack] ? 'もう ひとつ' : 'すくって'} プレートに のせよう` };
+      return { to: 'mix', auto: true, hint: P.locked ? 'プレートの アイスを すくって のせよう' : '「まぜる」で しあげて すくおう' };
+    }
+    if (onPlate && ctx === 'plate') return { to: 'mix', auto: true, hint: 'プレートの アイスを すくって のせよう' };
+    return { to: 'scoop', auto: true, flavor: p.a, hint: `つぎは ${byId[p.a].name}を すくおう` };
+  }
+  const have = st.toppings(), lackT = o.toppings.filter((id) => !have[id]);
+  if (lackT.length) return { to: 'top', auto: true, hint: `あとは トッピング！ ${byId[lackT[0]].name}を のせよう` };
+  return { to: 'bell', auto: false, hint: 'ちゅうもん どおり！ 「わたす」で わたそう' };
+}
+// make one tab wiggle with a pink frame ("this way next"); null clears it. 'bell' is handled by refreshBell.
+function nudgeTab(id) {
+  for (const k in ui.tabEls || {}) { const e = ui.tabEls[k], on = k === id; e.style.animation = on ? 'ti-ring 1s ease-in-out infinite' : ''; if (on) e.style.setProperty('border-color', '#ff8fb3', 'important'); else e.style.removeProperty('border-color'); }
+  if (id === 'bell') { const st = ST.stack; ui.setBell(st.hasContent && !S.busy, true); }
 }
 function setMoney() { ui.setMoney(S.save.money); const t = shop.regDisplay; if (t) { const ctx = t.image.getContext('2d'), w = t.image.width, h = t.image.height; ctx.fillStyle = '#2d3b36'; ctx.fillRect(6, 6, w - 12, h - 12); ctx.fillStyle = '#9dffb8'; ctx.font = '800 46px monospace'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText('¥' + S.save.money, w - 18, h / 2 + 2); t.needsUpdate = true; } }
 

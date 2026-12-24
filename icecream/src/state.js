@@ -6,7 +6,7 @@ export const ALL = { base: BASES, mixin: MIXINS, ribbon: RIBBONS, vessel: VESSEL
 function fresh() {
   const own = {};
   for (const cat in ALL) { own[cat] = {}; for (const o of ALL[cat]) if (!o.cost) own[cat][o.id] = 1; }
-  return { v: 1, money: 0, own, zukan: {}, order: [], served: 0, earned: 0, specials: {}, seen: {}, tut: 0, vol: 0.8, mute: 0, softA: 'vanilla', softB: 'choco', best: 0, poops: 0, quality: -1, tutMix: 0 };
+  return { v: 1, money: 0, own, zukan: {}, order: [], served: 0, earned: 0, specials: {}, seen: {}, tut: 0, vol: 0.8, mute: 0, softA: 'vanilla', softB: 'choco', best: 0, poops: 0, quality: -1, tutMix: 0, swirlTip: 0 };
 }
 export const S = {
   save: fresh(), storageOk: true,
