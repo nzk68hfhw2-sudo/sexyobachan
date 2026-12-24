@@ -637,16 +637,56 @@ const DEF = {
   poopOrdered: ['これです、これ', 'まきが いいですね', '注文どおりです。問題は そこじゃない気もしますが', 'ほかほかだ…'],
 };
 const POOP_LINES = {
-  scream: ['ぎゃああああああ！！', 'うんこだーーーー！！！', 'なんで！？ なんで うんこ！？', 'ほ、ほんものだ！！ ほんものだ これ！！'],
-  faint: ['……（ばたり）', 'あ、これは…むり……（ばたり）', '目の前が…茶色に……', 'きゅう……'],
-  angry: ['ふざけるな！！ 帰る！！', '店長を呼べ！！ …あなたが店長？', '保健所に 電話します', '二度と来るか！ …（でも ちょっと気になる）'],
-  rave: ['こ、これは……うまい！！！', 'このコク…この湯気…本物だ！', 'シェフを呼んでくれ。あくしゅがしたい', 'まきが…まきが 完ぺきだ……'],
-  calm: ['…うんこですね', 'ああ、はい。うんこ', 'そういう日も ありますよね', 'いちおう聞きますけど、これは うんこですか'],
-  cry: ['うっ…うっ…なんで……', 'アイスって 言ったのに……', 'おかあさーーん！', 'たのしみに してたのに……'],
-  philosophy: ['…アイスとは、何か。', 'これをアイスと呼ぶ 勇気。それが 問われている', '器に盛れば、すべては料理である。…か？', '私はいま、ためされている'],
+  scream: ['ぎゃああああああ！！', 'うんこだーーーー！！！', 'なんで！？ なんで うんこ！？', 'ほ、ほんものだ！！ ほんものだ これ！！', 'ゆ、湯気が でてる！！ ほかほかだ！！'],
+  faint: ['……（ばたり）', 'あ、これは…むり……（ばたり）', '目の前が…茶色に……', 'きゅう……', 'とぐろが… まわって 見える……'],
+  angry: ['ふざけるな！！ 帰る！！', '店長を呼べ！！ …あなたが店長？', '保健所に 電話します', '二度と来るか！ …（でも ちょっと気になる）', 'これが この店の こたえか！！'],
+  rave: ['こ、これは……うまい！！！', 'このコク…この湯気…本物だ！', 'シェフを呼んでくれ。あくしゅがしたい', 'まきが…まきが 完ぺきだ……', 'まきの 角度が いい。しょくにんの しごとだ', 'とぐろに まよいが ない。みごとだ'],
+  calm: ['…うんこですね', 'ああ、はい。うんこ', 'そういう日も ありますよね', 'いちおう聞きますけど、これは うんこですか', 'けっこうな お手前で。…もちかえりは しません', 'お気もちは うれしいです。お気もちは'],
+  cry: ['うっ…うっ…なんで……', 'アイスって 言ったのに……', 'おかあさーーん！', 'たのしみに してたのに……', 'アイスの かお して なかった……'],
+  philosophy: ['…アイスとは、何か。', 'これをアイスと呼ぶ 勇気。それが 問われている', '器に盛れば、すべては料理である。…か？', '私はいま、ためされている', 'うんこが アイスの上に あるのではない。アイスが うんこの下に あるのだ', '出すものと 出されるもの。その ちがいは どこに あるのか'],
 };
 const POOP_PREFIX = { scream: 'ぎゃあああ！\n', faint: 'うーん…（ばたり）\n', angry: 'ふざけるな！\n', rave: 'こ、これは…！\n', calm: 'ふむ。\n', cry: 'うっ…うっ…\n', philosophy: '…なるほど。\n' };
 const POOP_ANIM = { scream: ['scream', 'scream'], faint: ['faint', 'faint'], angry: ['leave', 'angry'], rave: ['rave', 'rave'], calm: ['meh', 'hmm'], cry: ['cry', 'sad'], philosophy: ['meh', 'hmm'] };
+// What the pressure gauge of the back machine did to it (1 thin and runny, 2 glossy, 3 oversized), answered by temperament.
+// (When it was ordered, the connoisseur lines under `rave` are used whoever ordered it.)
+const POOP_ZONE = [null, {
+  rave: ['む… ゆるい。圧が たりて いない', 'きょうの あれは 元気が ないな。メーターを 見たまえ', '細い。だが 細さにも 味は… いや、ないな'],
+  calm: ['…ゆるい ですね', 'ほそい うんこ ですね。おだいじに', 'げんきの ない うんこ ですね'],
+  philosophy: ['形を たもてぬ ものを、うんこと 呼べるか', 'ゆるさ とは、あきらめの 形である'],
+  scream: ['ぎゃあ！ しかも ゆるいーー！！', 'ほそっ！！ なんか ほそい！！'],
+  angry: ['しかも ゆるい！！ せめて ちゃんと 出せ！', '手ぬきの うんこを 出すな！！'],
+  faint: ['ゆ、ゆるい……（ばたり）'],
+  cry: ['ゆるい…… かなしい……', 'げんきの ない うんこ…… ぼくみたい……'],
+}, {
+  rave: ['この つや… この 湯気… 圧が 完ぺきだ', 'メーターの みどりで 出しましたね？ わかります', 'ひかっている… うんこが ひかっている……！'],
+  calm: ['つやつや ですね。…うんこ ですけど', 'できたて なのは わかりました。お気もちだけ いただきます', 'ていねいな しごと ですね。ほうこうは まちがってますが'],
+  philosophy: ['美しい。だが 美しければ ゆるされるのか', 'つやは 心を うつす。では この つやは、だれの 心か'],
+  scream: ['ぎゃああ！ しかも つやつや してるーー！！', 'ひかってる！ うんこが ひかってる！！'],
+  angry: ['ていねいに 作るな！！ こんな ものを！', 'なぜ そこに 全力を 出した！！'],
+  faint: ['湯気が… 湯気が 見える……（ばたり）'],
+  cry: ['ほかほか なのが よけいに かなしい……', 'つやつや してる…… なんで……'],
+}, {
+  rave: ['でかい！ ごうかいだ！ …だが 品が ない', '大は 小を かねる。うんこでも、だ', 'ためすぎ ましたね。いきおいは 買います'],
+  calm: ['大きい ですね。…たのんで ませんけど', 'はくりょくは ありますね。はくりょく だけは', 'うつわから はみ出て ますよ'],
+  philosophy: ['大きければ よい というものでは ない。うんこも、人生も', 'あふれるもの。それを 人は 業と 呼ぶ'],
+  scream: ['でっかーーー！！！', 'ぎゃああ！ おおきい！ おおきすぎる！！'],
+  angry: ['なんだ この 量は！！ いやがらせか！！', '大もりを たのんだ おぼえは ない！！'],
+  faint: ['お、おおきい……（ばたり）'],
+  cry: ['おおきいよぉ……', 'こんなに いらない……'],
+}];
+// gold, by temperament
+const GOLD_KIND = {
+  rave: ['金の まき……！ 生きていて よかった', 'これを 待って 30年。なみだで 前が 見えない'],
+  calm: ['金 ですね。…金の うんこ ですね', 'きれい ですね。うんこ ですけど'],
+  philosophy: ['金は うんこか。うんこは 金か。答えは 器の 中に ある', 'かがやきは 本質を かえない。…かえるのか？'],
+  scream: ['ぎゃあ！ きんぴか！！ でも うんこーー！！', 'ひかってる！ すごい！ でも うんこ！！'],
+  angry: ['ふざけ… き、金？ ……話を 聞こう', '金なら ゆるされると 思うな！ …ちょっと 見せて'],
+  faint: ['まぶし……（ばたり）', '金の…… うん……（ばたり）'],
+  cry: ['きれい…… でも うんこ……', 'ぴかぴか…… なのに かなしい……'],
+};
+// gauge zone of the latest thing made at the back machine: set by its station (stations.js) when a piece is finished.
+// pickReaction reads it unless the caller passes ctx.pz itself.
+export const poopNote = { z: 0 };
 const GOLD_LINES = ['き、金だ……！！', 'まぶしい！ おがんで いいですか？', 'これは食べものじゃない。ご神体だ', '金運が 上がる音がする！', '家宝にします'];
 const FREE_LINES = {
   5: ['味見係です。これは 売れます', 'すごい、ちゃんと おいしそう！', '店に出しましょう、これ'],
@@ -1107,15 +1147,17 @@ export function pickReaction(cust, ctx, rnd) {
 
   // --- おしりマシン産 ---
   if (ctx.hasPoop) {
-    if (ctx.gold && rnd() < 0.7) return { text: line(sp && sp.lines, GOLD_LINES), anim: 'wow', voice: 'wow' };
+    const k = poopKind(cust), am = POOP_ANIM[k], z = ctx.pz != null ? ctx.pz : poopNote.z, Z = POOP_ZONE[z];
+    if (ctx.gold && rnd() < 0.7) return { text: sp ? line(sp.lines, GOLD_LINES) : line(rnd() < 0.55 ? GOLD_KIND[k] : GOLD_LINES), anim: 'wow', voice: 'wow' };
     if (ctx.poopOrdered) {
       const good = stars >= 4;
+      if (Z && !sp && rnd() < 0.5) return { text: line(Z.rave), anim: good ? (z === 2 ? 'rave' : 'happy') : starAnim, voice: good ? (z === 2 ? 'rave' : 'hmm') : starVoice };
       const text = sp && rnd() < 0.5 ? line(sp.lines, DEF.poopOrdered) : good ? line(L.poopOrdered, DEF.poopOrdered) : line(L['r' + stars], DEF['r' + stars]);
       return { text, anim: good ? (rnd() < 0.6 ? 'rave' : 'happy') : starAnim, voice: good ? 'rave' : starVoice };
     }
-    const k = poopKind(cust), am = POOP_ANIM[k];
     let text;
     if (sp && rnd() < 0.45) text = POOP_PREFIX[k] + line(sp.lines, POOP_LINES[k]);
+    else if (Z && rnd() < 0.45) text = line(Z[k]);
     else text = rnd() < 0.75 ? line(L.poop, POOP_LINES[k]) : line(POOP_LINES[k], POOP_LINES.calm);
     return { text, anim: am[0], voice: am[1] };
   }

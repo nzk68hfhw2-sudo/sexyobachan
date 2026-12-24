@@ -284,7 +284,7 @@ function beginMake() {
 function pieceScore(o, r) {
   if (!r) return 0;
   if (o.type !== r.type) return o.type === 'poop' || r.type === 'poop' ? 0 : 0.2;
-  if (o.type === 'poop') return 1;
+  if (o.type === 'poop') return r.z === 1 ? 0.7 : r.z === 3 ? 0.8 : 1; // gauge of the back machine: a runny or an oversized one is worth less
   if (o.type === 'soft') {
     if (!o.a) return 1; const os = [o.a, o.b].filter(Boolean), rs = [r.a, r.b].filter(Boolean), inter = os.filter((x) => rs.includes(x)).length;
     return inter === os.length && os.length === rs.length ? 1 : inter ? 0.55 : 0.25;

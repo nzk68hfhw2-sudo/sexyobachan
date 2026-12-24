@@ -9,9 +9,12 @@ import { sfx } from './audio.js';
 import { byId, mixinById, MAX_MIXINS } from './data.js';
 import { buildTopping, buildTool, buildMixinJar, buildRibbonBottle, buildMixin, buildSprinkle } from './toppings3d.js';
 import { FS, mkCanvas, canvasTex, paintBase, paintMixins, paintRibbonStroke, smudge, blendLevel, iceNormal } from './tex.js';
-import { tween, after, ease, clamp, lerp, rand, TAU, mixHex, rgbCss, RNG, damp } from './util.js';
-import { addDebris, steam, sparkle } from './fx.js';
+import { tween, after, ease, clamp, lerp, rand, TAU, mixHex, rgbCss, RNG, damp, pick } from './util.js';
+import { addDebris, steam, sparkle, spawnSprite } from './fx.js';
 import { getIcon, colorOf } from './pics.js';
+import { ZN, zoneOf } from './butt.js';
+import { poopNote } from './texts.js';
+import './sndbook.js'; // the sound book registers itself (zukan tab + "heard" hook)
 
 export const ST = { stack: null, cur: '', carry: null, plate: null, topSel: null, topCat: 'sprinkle', mixCat: 'm', softSel: 0, tool: 'hera', ribbonSel: null, lastMake: 'scoop', flames: [], chatter: [] };
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion();
@@ -557,6 +560,43 @@ function swirlGuideUpdate(dt, speed) {
     S.save.swirlTip = 1; saveSoon(); SG.on = false; G.scene.remove(SG.g); SG.g.geometry.dispose(); SG.mat.dispose(); SG.g = null; SG.mat = null;
   }
 }
+// ---- the machine in the back: small gags ------------------------------------------------------------------------
+// Stroke the cheeks: it giggles and sways, the gauge creeps up, and too much of it ends in a pastel puff.
+// Tap it quickly again and again: it blushes, puffs up, and after the 6th tap turns away with the lever locked.
+// Left alone it twitches now and then. (The gauge zones themselves are handled in the station below.)
+const BG = { g: null, taps: 0, lastTap: -9, idle: 5, cool: 0, sulking: false };
+const BUTT_HINT = 'ながおし… メーターが みどりで ぐるぐる！';
+const PUFF_COL = [0xffc4dc, 0xc9f2e3, 0xe2d9ff, 0xfff3b0, 0xc8e9ff];
+function buttPuff(x) {
+  const b = shop.butt; b.state.tick = 0; BG.cool = 1.4; b.jiggle(1.5); b.setOpen(1); after(0.35, () => { if (!b.state.flow) b.setOpen(0); });
+  b.nozzleWorld(v1);
+  for (let i = 0; i < 9; i++) spawnSprite('puff', v2.set(v1.x + rand(-0.02, 0.02), v1.y - 0.01, v1.z + 0.03), { size: rand(0.05, 0.085), life: rand(1.1, 1.9), vel: v3.set(rand(-0.12, 0.12), rand(-0.08, 0.12), rand(0.1, 0.28)), grow: 2.6, alpha: 0.85, color: PUFF_COL[i % 5], wob: 0.03 });
+  sfx.play('buttPuff', { pan: panOf(x) }); rig.shake = 0.012;
+  ui.toast(pick(['ぷぅ。……しつれい しました', 'ぷぅ。（きかいの おと です）', 'ぷぅ。……なにも でて ません']));
+}
+function buttStroke(p) {
+  const g = BG.g, b = shop.butt, s = b.state, dx = p.x - g.lx, d = Math.hypot(dx, p.y - g.ly);
+  if (d < 3) return; g.lx = p.x; g.ly = p.y; g.dist += d;
+  if (g.dist < 16 || s.sulkT > 0) return; // (a short touch is a tap; a sulking machine does not react)
+  setRay(p.x, p.y); if (!ray.intersectObject(b.butt, false).length) return; // only on the cheeks
+  b.stroke(dx / G.w, (d / G.w) * 2.2);
+  if (BG.cool > 0) return;
+  s.tick = Math.min(1, s.tick + d / (G.w * 2.4)); g.gig += d;
+  if (g.gig > G.w * 0.2) {
+    g.gig = 0; g.n++; b.giggle(0.7 + s.tick * 0.6); sfx.play('buttGiggle', { v: s.tick, pan: panOf(p.x) });
+    if (g.n % 2) ui.float(s.tick > 0.7 ? 'うひゃひゃ！' : s.tick > 0.35 ? 'うひひ' : 'くすっ', p.x, p.y - 70, '#e0648d');
+  }
+  if (s.tick >= 1) buttPuff(p.x);
+}
+function buttTap(g) {
+  const b = shop.butt, s = b.state; if (s.sulkT > 0) return;
+  BG.taps = G.time - BG.lastTap < 0.55 ? BG.taps + 1 : 1; BG.lastTap = G.time;
+  const n = BG.taps; if (n < 3) return;
+  s.mad = Math.min(1, (n - 1) / 5);
+  if (n < 6) { sfx.play('buttHmph', { v: (n - 3) / 3, pan: panOf(g.x) }); ui.float(['むっ', 'むむっ', 'むむむ…！'][n - 3], g.x, g.y - 70, '#d9507f'); return; }
+  BG.taps = 0; BG.sulking = true; s.sulkT = 2.6; s.mad = 1; s.tick = 0; b.jiggle(1.2); rig.shake = 0.012;
+  sfx.play('buttSulk', { pan: panOf(g.x) }); ui.toast('ぷいっ。……すねた'); ui.setHint('…しばらく そっと して おこう');
+}
 function swirlSt(kind) {
   const poop = kind === 'poop';
   const st8 = {
@@ -578,8 +618,12 @@ function swirlSt(kind) {
       if (poop) rig.go('butt', 0.85); else rig.go('soft', 0.85, this.pose());
       this.place(true); this.tray(); this.guide();
       const st = ST.stack, tip = !S.save.swirlTip;
-      ui.setHint(st.vessel && !st.canAdd() ? 'もう これいじょうは のらないよ' : poop ? (tip ? 'ながおし… でたら ぐるぐる！ どこで まわしても OK' : 'ながおし して… でたら ゆびを ぐるぐる！') : tip ? 'おしたまま ぐるぐる！ どこで まわしても OK' : 'おしたまま ゆびを ぐるぐる まわして まこう');
+      ui.setHint(st.vessel && !st.canAdd() ? 'もう これいじょうは のらないよ' : poop ? (BG.sulking ? '…しばらく そっと して おこう' : BUTT_HINT) : tip ? 'おしたまま ぐるぐる！ どこで まわしても OK' : 'おしたまま ゆびを ぐるぐる まわして まこう');
       if (!poop) this.hum = sfx.loop('softHum', { v: 0.5, pan: 0 });
+      else {
+        BG.idle = rand(3.5, 5); // it moves by itself soon after you arrive: an invitation to poke it
+        if (!S.save.buttTip) { S.save.buttTip = 1; saveSoon(); after(1.1, () => { if (ST.cur === 'butt') ui.toast('なでたり つついたり… メーターも みてね'); }); }
+      }
     },
     guide() { const st = ST.stack; if (st.vessel && st.canAdd()) swirlGuideShow(v2.set(this.rest.x, this.rest.y + st.topY() - 0.085, this.rest.z + 0.03)); else swirlGuideHide(); },
     // close-up on the chosen nozzle
@@ -606,8 +650,10 @@ function swirlSt(kind) {
       if (this.f) return; const st = ST.stack;
       setRay(p.x, p.y);
       if (poop) {
+        BG.idle = rand(8, 13);
         const h = ray.intersectObject(shop.butt.butt, false);
-        if (h.length) { shop.butt.jiggle(1); sfx.play('buttJiggle', { pan: panOf(p.x), v: 0.9 }); return; }
+        if (h.length) { shop.butt.jiggle(1); sfx.play('buttJiggle', { pan: panOf(p.x), v: 0.9 }); BG.g = { x: p.x, y: p.y, lx: p.x, ly: p.y, dist: 0, gig: 0, n: 0, t: G.time }; return; }
+        if (BG.sulking) { shop.butt.rattle(); sfx.play('locked', { pan: panOf(p.x) }); ui.toast('すねてて うごかない…'); return; }
       } else {
         const hs = ray.intersectObjects(shop.soft.levers.filter((l) => l.visible).map((l) => l.userData.knob), false);
         if (hs.length) { const i = hs[0].object.parent.userData.idx; if (i !== ST.softSel) { sfx.play('lever', { pan: panOf(p.x) }); this.select(i); } return; }
@@ -618,20 +664,31 @@ function swirlSt(kind) {
       // (cx,cy) is only where sounds and pop-up words come from; the winding is read from the finger's own path (see move)
       this.f = { phase: poop ? 'charge' : 'flow', charge: 0, cx: sc.x, cy: sc.y, sw: null, topY0: st.topY(), t: 0, lastX: p.x, steamT: 0, ax: p.x, ay: p.y, dir: null, prevD: 0, pend: 0, span: 0, evT: G.time };
       cancelNext(); if (hooks.nudge) hooks.nudge(null); // making another one here: forget the "go there next" offer
-      if (poop) { const dur = hasMachine('turbo') ? 0.55 : 0.95; this.f.chargeDur = dur; sfx.play('buttCharge', { dur, pan: panOf(sc.x) }); shop.butt.setLever(1); }
+      // the gauge climbs while the lever is held; it comes out when the finger sets off (or when the gauge is full)
+      if (poop) { const dur = hasMachine('turbo') ? 1.6 : 2.3, f = this.f; f.chargeDur = dur; f.ox = p.x; f.oy = p.y; f.zone = 0; this.chg = sfx.play('buttCharge', { dur, pan: panOf(sc.x) }); shop.butt.setLever(1); shop.butt.setZone(0); }
       else this.begin();
     },
     begin() {
       const f = this.f, st = ST.stack, turbo = poop && hasMachine('turbo');
-      const onTop = st.pieces.length > 0, scale = (onTop ? 0.9 : Math.min(1.08, st.vessel.mouthR / 0.066)) * (turbo ? 1.12 : 1);
+      // gauge zone -> what comes out: 1 thin and runny, 2 just right (glossy), 3 far too much (oversized)
+      const z = poop ? zoneOf(f.charge) || 1 : 0, big = z === 3;
+      const onTop = st.pieces.length > 0, scale = (onTop ? 0.9 : Math.min(1.08, st.vessel.mouthR / 0.066)) * (turbo ? 1.12 : 1) * (big ? 1.28 : 1);
       let sp;
-      if (poop) { sp = { gold: Math.random() < 1 / 14 }; }
+      if (poop) { sp = { gold: Math.random() < 1 / 14, z }; if (z === 1) sp.k = { tr: 0.0235, squash: 0.7, H: 0.1, R0: 0.055 }; else if (big) sp.k = { tr: 0.041, H: 0.128 }; }
       else { const a = S.save.softA, b = S.save.softB; sp = ST.softSel === 0 ? { a } : ST.softSel === 2 ? { a: b } : { a, b }; }
       sp.phi0 = -Math.PI / 2; f.pend = 0; f.span = 0; f.fresh = true; f.hold = 0; f.back = 0;
       const sw = (f.sw = new Swirl(kind, sp, scale)); st.addPiece(sw, 0, 0); f.phase = 'flow';
       if (poop) {
-        sfx.play('buttStart', { pan: panOf(f.cx), v: turbo ? 1 : 0.8 }); shop.butt.setOpen(1); shop.butt.setFlow(1); shop.butt.setCharge(0); shop.butt.jiggle(0.7);
-        this.flowL = sfx.loop('buttFlow', { v: 0.8, pan: panOf(f.cx), turbo }); rig.shake = turbo ? 0.02 : 0.01;
+        sfx.stop(this.chg, 0.12); this.chg = null; shop.butt.state.held = f.charge;
+        if (!sp.gold) { // colours and material numbers only (same shader as every other one)
+          const m = sw.body.material;
+          if (z === 2) { m.roughness = 0.3; m.clearcoat = 0.3; m.clearcoatRoughness = 0.12; m.envMapIntensity = 0.4; sw.cB.lerp(sw.cA, 0.35); } // (a thinner coat: the brown under it comes out brighter, the highlights sharper)
+          else if (z === 1) { m.roughness = 0.3; sw.cA.lerp(sw.cB, 0.6); sw.cB.offsetHSL(0.012, 0, 0.07); }
+        }
+        f.fv = z === 1 ? 0.55 : big ? 1.25 : 1; f.fp = z === 1 ? 1.5 : big ? 0.8 : 1; f.zs = z === 1 ? 1.2 : big ? 1.3 : 1;
+        sfx.play(z === 1 ? 'buttThin' : 'buttStart', { pan: panOf(f.cx), v: turbo || big ? 1 : 0.8 }); if (big) sfx.play('buttBurst', { pan: panOf(f.cx) });
+        shop.butt.setOpen(1); shop.butt.setFlow(1); shop.butt.setCharge(0); shop.butt.jiggle(big ? 1.4 : 0.7);
+        this.flowL = sfx.loop('buttFlow', { v: 0.8 * f.fv, pan: panOf(f.cx), turbo: turbo || big }); rig.shake = big ? 0.03 : turbo ? 0.02 : 0.01;
         T.stream.material.color.setHex(sp.gold ? 0xf2c230 : 0x6e431f); T.stream.material.roughness = 0.4;
       } else {
         sfx.play('lever', { pan: panOf(f.cx) }); sfx.play('softStart', { pan: panOf(f.cx) }); shop.soft.flow = 1;
@@ -647,7 +704,9 @@ function swirlSt(kind) {
     // in one step is taken for a circle only when the step before bent the same way just as hard, i.e. the pointer
     // events are very sparse; anything nearer to a full reversal cannot be told from a wiggle and never counts.)
     move(p) {
+      if (poop && BG.g) { buttStroke(p); return; }
       const f = this.f; if (!f) return; f.lastX = p.x;
+      if (f.phase === 'charge' && !f.go && Math.hypot(p.x - f.ox, p.y - f.oy) > swirlStep() * 2.5) f.go = true; // the finger sets off
       const dx = p.x - f.ax, dy = p.y - f.ay;
       if (dx * dx + dy * dy < swirlStep() ** 2) return;
       const th = Math.atan2(dy, dx);
@@ -660,43 +719,73 @@ function swirlSt(kind) {
       }
       f.dir = th; f.ax = p.x; f.ay = p.y; f.evT = G.time;
     },
-    up() { const f = this.f; if (!f) return; if (f.phase === 'charge') { this.f = null; shop.butt.setCharge(0); shop.butt.setLever(0); sfx.play('buttEnd', { pitch: 1.5, vol: 0.4 }); ui.setHint('…ひっこんだ。もっと ながく おさえて！'); return; } this.finish(false); },
+    up() {
+      if (poop && BG.g) { const g = BG.g; BG.g = null; if (g.dist < 16 && G.time - g.t < 0.4) buttTap(g); return; }
+      const f = this.f; if (!f) return;
+      if (f.phase === 'charge') { this.uncharge(); sfx.play('buttEnd', { pitch: 1.5, vol: 0.4 }); ui.setHint(f.charge < ZN[0] ? '…ひっこんだ。もっと ながく おさえて！' : '…ひっこんだ。おしたまま ゆびを ぐるぐる！'); return; }
+      this.finish(false);
+    },
+    uncharge() { this.f = null; sfx.stop(this.chg, 0.1); this.chg = null; shop.butt.setCharge(0); shop.butt.setLever(0); shop.butt.setZone(0); },
     finish(over) {
       const f = this.f; if (!f || !f.sw) return; this.f = null;
       const st = ST.stack, sw = f.sw, pan = panOf(f.cx);
       if (this.flowL) { this.flowL.stop(0.1); this.flowL = null; }
       T.stream.visible = false;
-      if (poop) { shop.butt.setOpen(0); shop.butt.setFlow(0); shop.butt.setLever(0); shop.butt.jiggle(1); } else shop.soft.flow = 0;
+      if (poop) { shop.butt.setOpen(0); shop.butt.setFlow(0); shop.butt.setLever(0); shop.butt.setZone(0); shop.butt.state.held = 0; shop.butt.jiggle(1); } else shop.soft.flow = 0;
       if (sw.t < 0.07) { // just a dab: take it back
         st.pieces.pop(); sw.group.parent && sw.group.parent.remove(sw.group); sw.dispose(); st.hasContent = st.pieces.length > 0;
         sfx.play(poop ? 'buttEnd' : 'softEnd', { pan, vol: 0.5, pitch: 1.3 });
       } else {
-        sw.finish(); st.stats.swirlQ.push(sw.quality()); st.bounce(sw, 1.2);
+        // the winding score counts for the judging; the gauge zone moves it: runny -45 %, just right closes 60 % of the gap to perfect, oversized -20 %
+        const z = poop ? sw.sp.z : 0, q0 = sw.quality(), q = z === 1 ? q0 * 0.55 : z === 2 ? q0 + (1 - q0) * 0.6 : z === 3 ? q0 * 0.8 : q0;
+        sw.finish(); sw.zq = q; st.stats.swirlQ.push(q); st.bounce(sw, z === 3 ? 2 : 1.2);
         sfx.play(poop ? 'buttEnd' : 'softEnd', { pan });
         if (poop) {
-          sw.steamT = 14; S.save.poops = (S.save.poops || 0) + 1;
+          sw.steamT = z === 2 ? 30 : z === 1 ? 5 : 14; S.save.poops = (S.save.poops || 0) + 1; poopNote.z = z;
           sfx.play('steam', { pan, delay: 0.35 });
-          if (sw.sp.gold) { sfx.play('gold', { pan, delay: 0.2 }); sparkle(sw.group.getWorldPosition(v1).add(v2.set(0, 0.1, 0)), 16, 0xffe680, 0.12); ui.toast('き、金の……！！'); }
+          sw.group.getWorldPosition(v1);
+          if (z === 2) { sfx.play('buttGloss', { pan, delay: 0.25 }); steam(v2.set(v1.x, v1.y + sw.height * 0.8, v1.z), 4, { alpha: 0.5 }); if (!sw.sp.gold) sparkle(v2.set(v1.x, v1.y + 0.1, v1.z), 9, 0xfff6c8, 0.1); }
+          else if (z === 3) { // lands with a splat
+            sfx.play('splat', { pan, delay: 0.06 }); rig.shake = 0.03; shop.butt.jiggle(1.6);
+            for (let i = 0; i < 7; i++) { const a = rand(0, TAU), sp = rand(0.25, 0.6); spawnSprite('puff', v2.set(v1.x, v1.y + 0.03, v1.z), { size: rand(0.018, 0.034), life: rand(0.45, 0.8), vel: v3.set(Math.cos(a) * sp, rand(0.5, 1.1), Math.sin(a) * sp * 0.5), grow: 0.7, alpha: 0.95, color: sw.sp.gold ? 0xf2c230 : 0x7a4a22, grav: 3.2 }); }
+          }
+          if (sw.sp.gold) { sfx.play('gold', { pan, delay: 0.2 }); sparkle(v2.set(v1.x, v1.y + 0.1, v1.z), 16, 0xffe680, 0.12); ui.toast('き、金の……！！'); }
         }
         if (over) { sfx.play('overflow', { pan }); ui.toast(poop ? 'だしすぎ！！' : 'あふれた！'); }
-        else if (sw.quality() > 0.8 && sw.t > 0.7) { ui.float(poop ? 'みごとな とぐろ！' : 'きれいに まけた！', f.cx, f.cy - 120, '#4fbf8a'); }
+        else if (z === 1) ui.float('ゆるい…', f.cx, f.cy - 120, '#b08a4e');
+        else if (z === 3) { if (!sw.sp.gold) ui.toast('どばぁっ… でっかい！！'); }
+        else if (z === 2) ui.float(q0 > 0.8 && sw.t > 0.7 ? 'つやつや！ みごとな とぐろ！' : 'つやつや！', f.cx, f.cy - 120, '#2fae6c');
+        else if (q0 > 0.8 && sw.t > 0.7) { ui.float('きれいに まけた！', f.cx, f.cy - 120, '#4fbf8a'); }
         if (hooks.onChange) hooks.onChange();
       }
       this.place(false); const from = st.root.position.clone(), to = this.rest.clone();
       tween(0.4, (e) => st.root.position.lerpVectors(from, to, e), { ease: ease.outBack });
       // stay at the machine with the result in view; say what the order still needs (and go there only if something is missing)
       const here = poop ? 'butt' : 'soft';
+      if (poop && ST.cur === here) ui.setHint(BUTT_HINT);
       if (sw.t >= 0.07 && ST.cur === here) { pieceDone(here, 'swirl'); this.guide(); }
     },
     update(dt) {
       const f = this.f, st = ST.stack;
       if (ST.cur === (poop ? 'butt' : 'soft')) swirlGuideUpdate(dt, poop ? 5.2 : 7.4);
       if (poop) for (const p of st.pieces) if (p.steamT > 0) { p.steamT -= dt; p.steamAcc = (p.steamAcc || 0) + dt; if (p.steamAcc > 0.28) { p.steamAcc = 0; p.group.getWorldPosition(v1); v1.y += (p.height || 0.1) * 0.9; steam(v1, 1, { alpha: 0.35 * Math.min(1, p.steamT / 5) }); } }
+      if (poop) {
+        const b = shop.butt; if (BG.cool > 0) BG.cool -= dt;
+        if (BG.sulking && b.state.sulkT <= 0) { // in a good mood again
+          BG.sulking = false; b.jiggle(0.8); G.wake(0.9);
+          if (ST.cur === 'butt') { sfx.play('buttOk', { vol: 0.8 }); ui.setHint(BUTT_HINT); }
+        }
+        if (ST.cur === 'butt' && !f && !BG.g && !BG.sulking && !ui.modalOpen && !S.busy && (BG.idle -= dt) <= 0) { // an idle twitch, now and then
+          BG.idle = rand(9, 16); b.twitch(); sfx.play('buttIdle', { vol: 0.55 }); G.wake(0.9);
+        }
+      }
       if (!f) return;
       f.t += dt;
       if (f.phase === 'charge') {
-        f.charge = Math.min(1, f.charge + dt / f.chargeDur); shop.butt.setCharge(f.charge); rig.shake = 0.004 * f.charge;
-        if (f.charge >= 1) this.begin();
+        f.charge = Math.min(1, f.charge + dt / f.chargeDur); shop.butt.setCharge(f.charge); rig.shake = 0.003 + 0.007 * f.charge * f.charge;
+        const z = zoneOf(f.charge);
+        if (z !== f.zone) { f.zone = z; shop.butt.setZone(z); sfx.play('gauge', { z, pan: panOf(f.cx) }); ui.setHint(z === 1 ? 'まだ ゆるい… もうすこし ためる？' : z === 2 ? 'いまだ！ ぐるぐる！' : 'ためすぎ！！'); }
+        if (f.charge >= 1 || (f.go && z > 0)) this.begin();
         return;
       }
       const sw = f.sw, K = sw.K, turbo = poop && hasMachine('turbo');
@@ -706,7 +795,7 @@ function swirlSt(kind) {
       // short stretches. Squeezing out a straight stub meanwhile and then bending it sharply made a ragged start, so
       // the ice hangs back for that moment (0.2 s for a resting finger, at most 0.5 s for one on its way) and then
       // catches up at double speed, wound the way the hand turns by then.
-      let dT = (dt / K.sec) * (turbo ? 1.5 : 1), r = 0;
+      let dT = (dt / K.sec) * (turbo ? 1.5 : 1) * (f.zs || 1), r = 0;
       if (f.fresh && (f.hold < 0.2 || (f.hold < 0.5 && f.dir !== null && G.time - f.evT < 0.3))) { f.hold += dt; f.back += dT; }
       else {
         if (f.back > 0) { const ex = Math.min(f.back, dT); f.back -= ex; dPhi *= (dT + ex) / dT; dT += ex; }
@@ -720,12 +809,13 @@ function swirlSt(kind) {
       // stream from the nozzle to the head
       sw.group.getWorldPosition(v3); v3.add(v2.copy(sw.head)); const len = Math.max(0.004, v1.y - v3.y), tr = Math.max(sw.tubeR(sw.t), sw.tubeR(0.03) * Math.min(1, f.hold / 0.15)) * 0.82;
       T.stream.position.set(v1.x, v1.y - len / 2, v1.z); T.stream.scale.set(tr * (1 + Math.sin(G.time * 40) * 0.05), len, tr);
-      if (this.flowL) this.flowL.set({ v: 0.55 + Math.min(0.45, Math.abs(sw.phiAbs) * 0.002 + Math.sin(G.time * 9) * 0.1), pan: panOf(f.lastX), pitch: 1 + sw.t * 0.15 });
-      if (poop) rig.shake = Math.max(rig.shake, turbo ? 0.006 : 0.003);
+      if (this.flowL) this.flowL.set({ v: (0.55 + Math.min(0.45, Math.abs(sw.phiAbs) * 0.002 + Math.sin(G.time * 9) * 0.1)) * (f.fv || 1), pan: panOf(f.lastX), pitch: (1 + sw.t * 0.15) * (f.fp || 1) });
+      if (poop) rig.shake = Math.max(rig.shake, f.zs > 1.25 ? 0.009 : turbo ? 0.006 : 0.003);
       if (sw.full) { f.over = (f.over || 0) + dt; if (f.over > 0.45) this.finish(true); }
     },
     leave() {
-      if (this.f) { if (this.f.phase === 'charge') { this.f = null; shop.butt.setCharge(0); shop.butt.setLever(0); } else this.finish(false); }
+      if (this.f) { if (this.f.phase === 'charge') this.uncharge(); else this.finish(false); }
+      if (poop) BG.g = null;
       if (this.hum) { this.hum.stop(0.2); this.hum = null; }
       T.stream.visible = false; swirlGuideHide();
     },

@@ -9,7 +9,7 @@ function fresh() {
   const d = { v: 1, money: 0, own, zukan: {}, order: [], served: 0, earned: 0, specials: {}, seen: {}, tut: 0, vol: 0.8, mute: 0, softA: 'vanilla', softB: 'choco', best: 0, poops: 0, quality: -1, tutMix: 0, swirlTip: 0 };
   // fields added later: defaults here so that old saves load unchanged (one line per team to keep merges clean)
   Object.assign(d, {}); // meta: combo, customer book, daily goals, day summary, events
-  Object.assign(d, {}); // toys: sound book, back-machine gags, shop decoration
+  Object.assign(d, { snd: {}, sndR: 0, buttTip: 0, deco: {}, decoOwn: {} }); // toys: sound book (heard names, reward paid), back-machine hint shown, shop decoration (chosen option per kind, bought options)
   return d;
 }
 export const S = {

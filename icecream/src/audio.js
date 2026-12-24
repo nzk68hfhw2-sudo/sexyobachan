@@ -182,6 +182,14 @@ function nz(b, p) {
   return s;
 }
 const BELL = [[1, 1, 1], [2.76, 0.5, 0.62], [5.4, 0.26, 0.36], [8.93, 0.12, 0.2]];
+// shop decoration: timbre of the door bell and the service bell. 0 = the original brass bell (all factors 1, BELL partials)
+const BELLS = [
+  { f: 1, d: 1, g: 1 },
+  { f: 1.5, d: 1.7, g: 0.9, parts: [[1, 1, 1], [2.41, 0.3, 0.55], [4.13, 0.16, 0.3], [6.2, 0.06, 0.18]] },   // glass wind chime
+  { f: 0.31, d: 0.13, g: 1.9, w: 'triangle', parts: [[1, 1, 1], [2.13, 0.45, 0.6], [3.3, 0.18, 0.35]] },       // wood block: ぽく
+  { f: 0.42, d: 2.6, g: 1.25, parts: [[1, 1, 1], [1.004, 0.6, 0.95], [2.71, 0.4, 0.7], [5.15, 0.14, 0.4]] },   // singing bowl: ごーん
+];
+let BT = BELLS[0];
 const CHIME = [[1, 1, 1], [2.0, 0.35, 0.7], [3.01, 0.22, 0.45], [4.2, 0.1, 0.3]];
 function bell(b, p) {
   for (const pr of p.parts || BELL) tone(b, { w: p.w || 'sine', f: p.f * pr[0] * (pr[0] === 1 ? 1 : jit(0.004)), t: p.t, a: p.a || 0.002, d: p.d * pr[2], g: p.g * pr[1] });
@@ -293,7 +301,7 @@ const sparkle = (b, t, n, f0, f1, g, gap) => { for (let i = 0; i < n; i++) tone(
 
 // ---- one-shot sound table ----------------------------------------------------
 const NOJIT = { star: 1, unlock: 1, start: 1, gold: 1, rare: 1 };
-const RATE = { sprinkleHit: 0.028, popcandy: 0.018, money: 0.02, drip: 0.04, tap: 0.02, buttLand: 0.05, wobble: 0.12 };
+const RATE = { sprinkleHit: 0.028, popcandy: 0.018, money: 0.02, drip: 0.04, tap: 0.02, buttLand: 0.05, wobble: 0.12, buttGiggle: 0.16 };
 const REV = { step: 0.22, hop: 0.2, doorbell: 0.3, servebell: 0.3, gold: 0.6, rare: 0.45, unlock: 0.3, start: 0.28, newzukan: 0.3, happy: 0.28, star: 0.25, doorSlam: 0.3, thud: 0.2, register: 0.18, coin: 0.2, steam: 0.3, sprinkleHit: 0, money: 0.04, tap: 0.05, topple: 0.25 };
 
 const SOUNDS = {
@@ -324,18 +332,19 @@ const SOUNDS = {
   money(b) { const f = R(1900, 2400); tone(b, { f, d: 0.03, g: 0.13 }); tone(b, { w: 'triangle', f: f * 1.5, d: 0.02, g: 0.05 }); },
 
   // ---------- shop ----------
+  // (BT: the bell chosen in the shop decoration - pitch, ring time, partials, wave; the default leaves every value as it was)
   doorbell(b) {
-    const f = 2080 * jit(0.02), strikes = [[0, 1], [0.15, 0.85], [0.33, 0.55], [0.46, 0.3]];
+    const f = 2080 * jit(0.02) * BT.f, strikes = [[0, 1], [0.15, 0.85], [0.33, 0.55], [0.46, 0.3]];
     for (const st of strikes) {
       const t = st[0] * jit(0.08), ff = f * (Math.random() < 0.5 ? 1 : 1.26);
-      bell(b, { t, f: ff, d: 0.7, g: 0.17 * st[1] }); tone(b, { t, f: ff * 1.005, d: 0.6, g: 0.05 * st[1] });
+      bell(b, { t, f: ff, d: 0.7 * BT.d, g: 0.17 * st[1] * BT.g, parts: BT.parts, w: BT.w }); tone(b, { t, f: ff * 1.005, d: 0.6 * BT.d, g: 0.05 * st[1] });
       nz(b, { t, f: 5000, ftype: 'highpass', d: 0.006, g: 0.1 * st[1] });
     }
   },
   servebell(b) {
-    const f = 2350 * jit(0.012);
+    const f = 2350 * jit(0.012) * BT.f;
     nz(b, { f: 1200, q: 2, d: 0.012, g: 0.3 }); tone(b, { f: 320, f2: 220, d: 0.03, g: 0.25 });
-    bell(b, { t: 0.012, f, d: 1.5, g: 0.3 }); tone(b, { t: 0.012, f: f * 1.0045, d: 1.4, g: 0.16 }); tone(b, { t: 0.012, f: f * 2.005, d: 0.8, g: 0.05 });
+    bell(b, { t: 0.012, f, d: 1.5 * BT.d, g: 0.3 * BT.g, parts: BT.parts, w: BT.w }); tone(b, { t: 0.012, f: f * 1.0045, d: 1.4 * BT.d, g: 0.16 }); tone(b, { t: 0.012, f: f * 2.005, d: 0.8 * BT.d, g: 0.05 });
     nz(b, { t: 0.012, f: 7000, ftype: 'highpass', d: 0.01, g: 0.12 });
   },
   register(b) {
@@ -524,6 +533,70 @@ const SOUNDS = {
     nz(b, { f: 7500, ftype: 'highpass', a: 0.1, d: 1.2, g: 0.05 }); tone(b, { f: 130.8, a: 0.05, d: 0.8, g: 0.12 });
   },
 
+  // ---------- the machine in the back: small gags (tickle / annoy / gauge zones) ----------
+  buttGiggle(b, o) {            // うひひっ: a few bouncing chirps, higher the more it is tickled
+    const v = (o && o.v) || 0, n = 3 + Math.floor(Math.random() * 3), f0 = R(500, 620) * (1 + v * 0.45); let t = 0;
+    for (let i = 0; i < n; i++) {
+      const f = f0 * (1 + 0.13 * Math.sin(i * 2.1 + v * 3)) * (1 - i * 0.035), d = R(0.05, 0.075);
+      tone(b, { t, w: 'triangle', f, f2: f * 1.45, d, g: 0.3 * (1 - i * 0.1), vib: [R(28, 36), 0.05] });
+      tone(b, { t, w: 'square', f: f * 0.5, f2: f * 0.72, d: d * 0.8, g: 0.05, cut: 1400 });
+      nz(b, { type: 'p', t, f: 1800, q: 2, d: 0.02, g: 0.07 }); t += d + R(0.02, 0.04);
+    }
+    tone(b, { t, f: f0 * 0.7, f2: f0 * 0.45, d: 0.09, g: 0.12 });
+  },
+  buttPuff(b) {                 // ぷぅ〜
+    fart(b, { f0: 210, f1: 390, dur: 0.42, g: 1.1, cut0: 900, cut1: 1500, q: 6, ftype: 'bandpass', jit: 0.025, sub: 0.1 });
+    nz(b, { type: 'p', t: 0.05, f: 1400, f2: 500, q: 0.8, a: 0.08, d: 0.5, g: 0.22 });
+    tone(b, { t: 0.44, f: 660, f2: 300, d: 0.06, g: 0.16 }); sparkle(b, 0.3, 4, 1800, 3200, 0.03, 0.06);
+  },
+  buttHmph(b, o) {              // むっ: grumpier with every tap
+    const v = (o && o.v) || 0;
+    fart(b, { f0: 92 + v * 40, f1: 70 + v * 30, dur: 0.12, g: 0.5, cut0: 500, cut1: 320, q: 3, jit: 0.1 });
+    tone(b, { w: 'sawtooth', f: 240 + v * 160, f2: 420 + v * 260, d: 0.09, g: 0.12, cut: 900, cut2: 1600, q: 6, ftype: 'bandpass' });
+    nz(b, { type: 'p', f: 700, ftype: 'lowpass', d: 0.05, g: 0.3 });
+  },
+  buttSulk(b) {                 // ぷいっ … and the lever locks
+    fart(b, { f0: 300, f1: 430, dur: 0.07, g: 0.9, cut0: 1200, cut1: 1600, q: 5, ftype: 'bandpass', jit: 0.03, sub: 0 });
+    fart(b, { t: 0.1, f0: 260, f1: 120, dur: 0.2, g: 0.8, cut0: 1100, cut1: 500, q: 5, ftype: 'bandpass', jit: 0.04, sub: 0.2 });
+    nz(b, { type: 'p', t: 0.34, f: 2200, f2: 600, q: 1.2, a: 0.02, d: 0.4, g: 0.2 });
+    tone(b, { t: 0.36, f: 170, f2: 90, d: 0.07, g: 0.5 }); nz(b, { t: 0.36, f: 2400, q: 4, d: 0.015, g: 0.3 });
+  },
+  buttOk(b) {                   // in a good mood again: ぷ・ぷっ♪
+    fart(b, { f0: 190, f1: 230, dur: 0.06, g: 0.8, cut0: 900, cut1: 1100, q: 4, ftype: 'bandpass', jit: 0.03, sub: 0.1 });
+    fart(b, { t: 0.1, f0: 270, f1: 350, dur: 0.1, g: 0.8, cut0: 1100, cut1: 1500, q: 4, ftype: 'bandpass', jit: 0.03, sub: 0.1 });
+    bell(b, { t: 0.2, f: 1568, d: 0.3, g: 0.1, parts: CHIME });
+  },
+  buttIdle(b) {                 // きゅるる: its tummy, when left alone
+    const n = 4 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < n; i++) { const t = i * R(0.05, 0.08), f = R(140, 230) * (1 + i * 0.08); tone(b, { t, f, f2: f * R(1.5, 2.1), d: R(0.04, 0.07), g: 0.16 }); }
+    nz(b, { type: 'b', f: 300, f2: 600, q: 1.4, a: 0.05, d: 0.3, g: 0.6 });
+  },
+  buttThin(b) {                 // ぴすぅ…: not enough pressure
+    fart(b, { f0: 420, f1: 610, dur: 0.3, g: 0.5, cut0: 1500, cut1: 2300, q: 8, ftype: 'bandpass', jit: 0.05, sub: 0, sput: 26 });
+    nz(b, { type: 'p', f: 3000, f2: 1200, q: 1.4, a: 0.02, d: 0.35, g: 0.25 }); tone(b, { t: 0.3, f: 500, f2: 260, d: 0.08, g: 0.12 });
+  },
+  buttGloss(b) {                // つやーん: a proud, shiny one
+    bell(b, { f: 1568, d: 0.5, g: 0.14, parts: CHIME }); bell(b, { t: 0.09, f: 2349, d: 0.7, g: 0.14, parts: CHIME });
+    sparkle(b, 0.05, 7, 2600, 6200, 0.04, 0.035); nz(b, { f: 7000, ftype: 'highpass', a: 0.05, d: 0.5, g: 0.04 });
+    fart(b, { t: 0.02, f0: 150, f1: 190, dur: 0.07, g: 0.5, cut0: 800, cut1: 1000, q: 3, jit: 0.03 });
+  },
+  buttBurst(b) {                // どばぁっ: far too much pressure
+    fart(b, { f0: 70, f1: 44, dur: 0.42, g: 1.3, cut0: 420, cutm: 1300, cut1: 300, q: 4, jit: 0.14, sput: 40 });
+    tone(b, { f: 88, f2: 40, d: 0.3, g: 0.8 }); nz(b, { type: 'p', f: 600, ftype: 'lowpass', a: 0.01, d: 0.3, g: 1 });
+    squelch(b, 0.12, 0.4, 1700, 450, 0.2); crackle(b, { t: 0.15, n: 6, span: 0.3, f0: 700, f1: 2400, g: 0.25, d: 0.014, q: 3 });
+  },
+  gauge(b, o) {                 // the needle crosses into a zone: 1 tick, 2 ding (now!), 3 rattle (too much)
+    const z = (o && o.z) || 1;
+    if (z === 2) { bell(b, { f: 1760, d: 0.35, g: 0.2, parts: CHIME }); tone(b, { w: 'triangle', f: 3520, d: 0.06, g: 0.05 }); }
+    else if (z === 3) for (let i = 0; i < 3; i++) { tone(b, { t: i * 0.07, w: 'square', f: 330, d: 0.04, g: 0.14, cut: 1400 }); nz(b, { t: i * 0.07, f: 2600, q: 4, d: 0.012, g: 0.2 }); }
+    else { tone(b, { f: 880, d: 0.03, g: 0.12 }); nz(b, { f: 3000, q: 3, d: 0.008, g: 0.12 }); }
+  },
+  // ---------- shop decoration ----------
+  paint(b) {                    // しゃっ・しゃっ・ぽん
+    nz(b, { type: 'p', f: 900, f2: 3200, q: 1.1, a: 0.05, d: 0.14, g: 0.3 }); nz(b, { type: 'p', t: 0.16, f: 2800, f2: 1100, q: 1.1, a: 0.03, d: 0.12, g: 0.2 });
+    tone(b, { t: 0.3, f: 780, f2: 1240, d: 0.07, g: 0.2 }); sparkle(b, 0.34, 3, 2200, 3600, 0.035, 0.04);
+  },
+
   // ---------- toppings ----------
   pickup(b) { tone(b, { f: 500, f2: 930, d: 0.06, g: 0.2 }); nz(b, { f: 2600, q: 1.5, d: 0.012, g: 0.14 }); nz(b, { type: 'p', f: 900, f2: 2200, q: 1, a: 0.015, d: 0.04, g: 0.08 }); },
   place(b, o) { topHit(b, (o && o.mat) || 'soft', 0, 1); },
@@ -698,7 +771,7 @@ const TRIM = { whoosh: 2.4, 'vessel/cone': 1.9, 'vessel/waffle': 2, 'vessel/unde
   pickup: 1.3, ticket: 1.4, toggle: 1.2, close: 1.2, softStart: 1.2 };
 const LTRIM = { ribbon: 2.3, softFlow: 2.1, 'pour/sauce': 2.1, 'pour/thin': 1.3, 'pour/mayo': 1.5, 'shake/powder': 1.3, 'shake/flake': 1.3, softHum: 0.9 };
 const NOOP = { set() {}, stop() {} };
-let onErr = null;
+let onErr = null, hear = null;
 const E = (e) => { if (onErr) { try { onErr(e); } catch (x) {} } };
 
 function startLoop(name, o) {
@@ -915,11 +988,20 @@ export const sfx = {
       const tr = TRIM[name + '/' + (opts ? opts.mat : undefined)] || TRIM[name]; if (tr) b.out.gain.value *= tr;
       fn(b, opts || {});
       finish(b);
+      if (hear) hear(name);
+      return b; // (only for sfx.stop)
     } catch (e) { E(e); }
   },
+  // cut a one-shot short (b: what play() returned)
+  stop(b, fade) { try { if (b && ok()) { const i = voices.indexOf(b); if (i >= 0) { voices.splice(i, 1); killBus(b, fade || 0.06); } } } catch (e) { E(e); } },
   loop(name, opts) {
-    try { if (!ok()) return NOOP; return startLoop(name, opts); } catch (e) { E(e); return NOOP; }
+    try { if (!ok()) return NOOP; const h = startLoop(name, opts); if (hear && h !== NOOP) hear(name); return h; } catch (e) { E(e); return NOOP; }
   },
+  // sound book: fn(name | voice profile) is called for every sound that was really started; all names of the tables
+  onHear(fn) { hear = fn; },
+  names: () => ({ play: Object.keys(SOUNDS), loop: Object.keys(LOOPS) }),
+  // shop decoration: which bell hangs at the door and stands on the counter (0 = the original)
+  setBell(i) { BT = BELLS[i] || BELLS[0]; },
   voice(profile, kind, opts) {
     try {
       profile = profile || {}; opts = opts || {};
@@ -933,6 +1015,7 @@ export const sfx = {
       const dur = speak(b, profile, S, 0, {});
       if (kind === 'scream') rev(b, Math.max(T.rev, 0.35));
       finish(b);
+      if (hear) hear(profile);
       return { duration: dur + Math.max(0, opts.delay || 0) };
     } catch (e) { E(e); return { duration: 0.4 }; }
   },

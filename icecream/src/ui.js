@@ -210,6 +210,41 @@ export const SVG = {
   trash: '<svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 
+// Toys CSS (sound book + shop decoration tab), a sheet of its own that is added the first time one of them is drawn.
+const TOYS_CSS = `
+.ti-sg{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:#d9507f;margin:12px 4px 6px}
+.ti-sg i{font-style:normal;font-size:11.5px;color:#96707c}
+.ti-sgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ti-sr{display:flex;align-items:center;gap:7px;min-height:46px;padding:5px 8px 5px 6px;background:#fff;border-radius:14px;box-shadow:0 2px 0 #f3dfe6;font-size:13px;text-align:left;line-height:1.2;width:100%}
+.ti-sr i{flex:none;width:28px;height:28px;border-radius:50%;background:#ffe8f0;color:#ff6f9f;font-style:normal;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center}
+.ti-sr span{flex:1;min-width:0}
+.ti-sr small{display:block;font-size:9.5px;color:#a895a0;font-weight:700}
+.ti-sr.un{background:#f4eff3;color:#b3a3ad;box-shadow:none}.ti-sr.un i{background:#e8e0e6;color:#b3a3ad}
+.ti-sr:active{transform:translateY(2px)}
+.ti-sr.on{animation:ti-snd .35s ease-out}.ti-sr.on i{background:#ff8fb3;color:#fff}
+.ti-sr.no{animation:ti-sno .25s}
+@keyframes ti-snd{0%{background:#ffc4d8;transform:scale(.94)}30%{background:#ffd9e5;transform:scale(1.05)}100%{background:#fff;transform:scale(1)}}
+@keyframes ti-sno{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.ti-dv{position:relative;height:96px;border-radius:16px;overflow:hidden;margin:8px 0 2px;box-shadow:0 2px 0 #f3dfe6}
+.ti-dv u{position:absolute;left:0;right:0;bottom:20px;height:20px;border-top:3px solid #fff}
+.ti-dv s{position:absolute;left:-20%;right:-20%;bottom:0;height:20px}
+.ti-dv b{position:absolute;left:50%;top:9px;transform:translateX(-50%);background:#fffdf7;border:4px solid;border-radius:14px;padding:1px 12px;font-size:15px;white-space:nowrap}
+.ti-dv i{position:absolute;left:13%;top:16px;width:14px;height:14px;border-radius:50%}
+.ti-dv em{position:absolute;right:13%;bottom:24px;width:20px;height:14px;border-radius:12px 12px 3px 3px;box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.ti-dv span{position:absolute;left:0;top:0;right:0;bottom:0;mix-blend-mode:multiply;pointer-events:none}
+.ti-drow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ti-do{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:80px;padding:6px 2px;background:#fff;border-radius:14px;box-shadow:0 2px 0 #f3dfe6;font-size:11.5px;line-height:1.15;text-align:center;border:3px solid transparent}
+.ti-do i{width:36px;height:24px;border-radius:8px;box-shadow:0 0 0 2px #fff,0 0 0 3.5px #ecd9e0;flex:none}
+.ti-do span{min-height:2.3em;display:flex;align-items:center}
+.ti-do em{font-style:normal;font-size:11px;color:#c58a1e}
+.ti-do.sel{border-color:#7fd9bd;background:#f1fbf7}.ti-do.sel em{color:#3f9a76}
+.ti-do.pv{border-color:#ffb23f;background:#fff8e8}
+.ti-do:active{transform:translateY(2px)}
+.ti-dbuy{margin:8px 0 2px;display:flex}.ti-dbuy .ti-btn{flex:1}
+`;
+let toysSheet = null;
+export function toysCss() { if (!toysSheet) { toysSheet = el('style'); toysSheet.textContent = TOYS_CSS; (document.head || document.documentElement).appendChild(toysSheet); } }
+
 export function el(tag, cls, html) { const e = document.createElement(tag); if (tag === 'button') cls = 'ti-b ' + (cls || ''); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 export function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function press(btn, fn, sound = 'tap') {
