@@ -1,7 +1,8 @@
 // Icons (rendered from the real 3D models) and 2D order pictures
 import * as THREE from 'three';
-import { snapshot, disposeObj } from './core.js';
-import { byId, mixinById } from './data.js';
+import { G, snapshotBatch, snapshotWarm, parallelCompile, disposeObj } from './core.js';
+import { byId, mixinById, BASES, TOPPINGS, MIXINS, RIBBONS, VESSELS } from './data.js';
+import { has } from './state.js';
 import { buildTopping, buildTool, buildMixinJar, buildRibbonBottle, iconColor } from './toppings3d.js';
 import { buildVessel } from './vessels.js';
 import { Scoop, Swirl } from './ice.js';
@@ -24,16 +25,36 @@ function build(cat, id) {
   if (cat === 'poop') { const p = new Swirl('poop', { gold: id === 'gold' }, 1).auto(1); return { obj: p.group, piece: p, opts: { yaw: 0.5, pitch: 0.35, margin: 1.1 } }; }
   return null;
 }
+const ICON = 96;
+const drop = (b) => { if (b.piece) b.piece.dispose(); else disposeObj(b.obj); };
+// Draws built models { k, b } with ONE GPU read-back, stores the data URLs and disposes the models.
+// false = no GL context right now (nothing stored: those icons stay "not made yet").
+function shoot(items) {
+  let batch = null, cvs = null;
+  try { batch = snapshotBatch(ICON, items.length > 1 ? 8 : 1); } catch (e) { batch = null; }
+  if (batch) {
+    for (const it of items) { try { batch.add(it.b.obj, it.b.opts); it.ok = true; } catch (e) { it.ok = false; } }
+    cvs = batch.end(); // null = context lost meanwhile
+  }
+  let j = 0;
+  for (const it of items) {
+    if (cvs) { let url = null; if (it.ok) { try { url = cvs[j].toDataURL('image/png'); } catch (e) { url = null; } j++; } icons[it.k] = url; }
+    drop(it.b);
+  }
+  return !!cvs;
+}
+function model(cat, id) { // { k, b } or null (then the icon is settled as "none")
+  const k = cat + ':' + id; let b = null;
+  try { b = build(cat, id); } catch (e) { b = null; }
+  if (!b) { icons[k] = null; return null; }
+  return { k, b, cat, id };
+}
 // data URL of an item icon (rendered once, cached). Returns null for things without a model.
+// Icons are normally ready long before they are asked for (see queueIcons / pumpIcons); this is the fallback.
 export function getIcon(cat, id) {
   const k = cat + ':' + id;
-  if (icons[k] !== undefined) return icons[k];
-  let url = null;
-  try {
-    const b = build(cat, id);
-    if (b) { url = snapshot(b.obj, Object.assign({ size: 96 }, b.opts)); if (b.piece) b.piece.dispose(); else disposeObj(b.obj); }
-  } catch (e) { url = null; }
-  return (icons[k] = url);
+  if (icons[k] === undefined) { const m = model(cat, id); if (m) shoot([m]); }
+  return icons[k] === undefined ? null : icons[k];
 }
 export function iconImg(cat, id) { // HTMLImageElement for canvas drawing (may not be decoded yet)
   const k = cat + ':' + id; if (imgs[k]) return imgs[k];
@@ -41,9 +62,48 @@ export function iconImg(cat, id) { // HTMLImageElement for canvas drawing (may n
   const im = new Image(); im.src = url; return (imgs[k] = im);
 }
 export function colorOf(cat, id) { const o = cat === 'mixin' ? mixinById[id] : byId[id]; return o && o.c != null ? o.c : iconColor(id); }
-// warm the cache a little every frame so trays open instantly
-export function queueIcons(list) { for (const it of list) if (icons[it[0] + ':' + it[1]] === undefined) queue.push(it); }
-export function pumpIcons(n = 1) { while (n-- > 0 && queue.length) { const it = queue.shift(); getIcon(it[0], it[1]); } return queue.length; }
+// Icons are made ahead of time, in two steps so that (where the browser can compile shaders in the background)
+// nothing waits for a shader to compile:
+//   1. the models of the next few are built and their shader programs start compiling
+//   2. once those are ready, the batch is drawn and read back in one go
+// pumpIcons() moves this along one step per call. main.js calls it during the loading screen and later only on
+// frames where no finger is down and nothing is animating. A batch is sized to take about budgetMs, from the measured
+// cost per icon (a browser without background compiling starts with a single icon, in case its compiler is slow).
+let stage = null; // { items, ready } models built, programs compiling
+let msPerIcon = 0;
+export function queueIcons(list, front) {
+  const add = list.filter((it) => icons[it[0] + ':' + it[1]] === undefined && !queue.some((q) => q[0] === it[0] && q[1] === it[1]));
+  if (front) queue.unshift(...add); else queue.push(...add);
+}
+// everything that can ever show up in a tray, the shop or the picture book: what the player owns first
+export function queueAllIcons() {
+  const all = [];
+  for (const [cat, arr] of [['vessel', VESSELS], ['topping', TOPPINGS], ['base', BASES], ['ribbon', RIBBONS], ['mixin', MIXINS]]) for (const o of arr) all.push([cat, o.id]);
+  queueIcons(all.filter((it) => has(it[0], it[1])));
+  queueIcons(all);
+}
+export function pumpIcons(max = 8, budgetMs = 10) {
+  if (G.lost) return iconsPending();
+  if (stage && stage.ready) {
+    const st = stage, t = performance.now(); stage = null;
+    const todo = st.items.filter((it) => { if (icons[it.k] === undefined) return true; drop(it.b); return false; }); // (made on demand meanwhile)
+    if (todo.length) {
+      if (!shoot(todo)) queue.unshift(...todo.map((it) => [it.cat, it.id]));
+      else { const ms = (performance.now() - t + st.ms) / todo.length; msPerIcon = Math.max(ms, msPerIcon * 0.7 + ms * 0.3); } // rises at once, falls slowly
+    }
+  }
+  if (!stage && queue.length) {
+    const want = msPerIcon ? Math.max(1, Math.min(max, Math.floor(budgetMs / msPerIcon))) : parallelCompile() ? max : 1, items = [], t = performance.now();
+    while (items.length < want && queue.length) { const it = queue.shift(); if (icons[it[0] + ':' + it[1]] === undefined) { const m = model(it[0], it[1]); if (m) items.push(m); } }
+    if (items.length) {
+      const st = stage = { items, ready: false, ms: 0 }, done = () => { st.ready = true; };
+      snapshotWarm(items.map((it) => it.b.obj), ICON).then(done, done);
+      st.ms = performance.now() - t;
+    }
+  }
+  return iconsPending();
+}
+export function iconsPending() { return queue.length + (stage ? stage.items.length : 0); }
 
 // ---- order / result picture -------------------------------------------------
 function drawSwirl(ctx, x, y, w, h, c1, c2, poop) {

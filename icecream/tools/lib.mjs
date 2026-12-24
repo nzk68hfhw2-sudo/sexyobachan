@@ -1,4 +1,7 @@
 // Test helpers: headless Chromium emulating an iPhone-sized touch screen.
+// The scenarios drive the DEBUG build (devbuild/, made by `node tools/build.mjs --dev`): only that one carries the
+// window.__ice handle. ICE_URL=<url> opens something else instead (the public dist/ build has no handle).
+import fs from 'fs';
 import { createRequire } from 'module';
 import path from 'path';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -15,11 +18,15 @@ export async function open(opts = {}) {
   const reqs = [];
   page.on('request', (r) => reqs.push(r.method() + ' ' + r.url().slice(0, 90) + ' [' + r.resourceType() + ']'));
   page.on('requestfailed', (r) => errs.push('requestfailed: ' + r.url().slice(0, 90)));
-  await page.goto(opts.url || process.env.ICE_URL || 'file://' + path.resolve('dist/index.html'));
+  const url = opts.url || process.env.ICE_URL || 'file://' + path.resolve('devbuild/index.html');
+  if (url.startsWith('file://') && !fs.existsSync(url.slice(7))) throw new Error('missing ' + url.slice(7) + ' - run: node tools/build.mjs --dev');
+  const t0 = Date.now();
+  await page.goto(url);
   await page.waitForFunction('window.__iceReady === true', null, { timeout: 60000 });
+  const bootMs = Date.now() - t0; // navigation start -> window.__iceReady
   const cdp = await ctx.newCDPSession(page);
   const T = {
-    browser, page, errs, cdp,
+    browser, page, errs, cdp, bootMs,
     ev: (js) => page.evaluate(js),
     sleep: (ms) => page.waitForTimeout(ms),
     waitFor: (js, timeout = 40000) => page.waitForFunction(js, null, { timeout, polling: 100 }),

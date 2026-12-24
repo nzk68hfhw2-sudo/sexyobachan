@@ -67,6 +67,8 @@ export function updateTweens(dt) {
     if (k >= 1) { tweens.splice(i, 1); if (t.done) t.done(); }
   }
 }
+// is any tween in progress right now? (timers that only wait, like after(), do not count)
+export function tweensRunning() { for (const t of tweens) if (!t.dead && t.t >= 0 && t.dur > 0.001) return true; return false; }
 export function hexToRgb(hex) { return [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255]; }
 export function rgbCss(hex, a) { const c = hexToRgb(hex); return a === undefined ? `rgb(${c[0]},${c[1]},${c[2]})` : `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
 export function mixHex(a, b, t) { const x = hexToRgb(a), y = hexToRgb(b); return (Math.round(lerp(x[0], y[0], t)) << 16) | (Math.round(lerp(x[1], y[1], t)) << 8) | Math.round(lerp(x[2], y[2], t)); }
