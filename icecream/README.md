@@ -25,7 +25,7 @@
 npm install
 node tools/build.mjs          # 公開用 dist/game.js を作る（window.__ice なし。--report でサイズ内訳）
 node tools/build.mjs --dev    # テスト用 devbuild/game.js を作る（非圧縮・window.__ice つき。下の play*/stress/perf などはこちらを開く）
-node tools/gravity_test.mjs   # 別オリジン＋通信全遮断(CSP)で、タイトル→アイスを渡すまで自動プレイ
+node tools/gravity_test.mjs   # 別オリジン＋通信全遮断(CSP)で、公開ビルドを タイトル→アイスを渡すまで自動プレイ（中で play_public.mjs を使う）
 node tools/perf.mjs out/      # 画面ごとの draw call / 三角形数と、実際に描いたフレーム数（アイドル時・パネル表示中・操作中）
 node tools/drawlist.mjs a.json  # 画面ごとの draw call の一覧（どのメッシュが何回か）。--diff a.json b.json で 2つのビルドを くらべる
 node tools/glloss.mjs out/    # WebGL コンテキスト消失 → 復帰（自動 / 「タップで さいかい」/ レンダラー作り直し）
@@ -35,6 +35,10 @@ node tools/play2.mjs out/     # トッピング / ソフト / おくのマシン
 node tools/play3.mjs out/     # パネル類・お客さんのリアクション
 node tools/play_flow.mjs out/ # 注文モード：のせた直後の表示・次への案内・ぐるぐるガイドの確認
 node tools/stress.mjs         # 全お客さん × 注文 × リアクション × アニメの総当たり
+node tools/play_toys.mjs out/ # おとずかん・おくのマシンの小ネタ・かざりつけ
+node tools/play_meta.mjs out/ # コンボ・おきゃくさんずかん・いつもの・きょうのおだい・レシート・できごと（末尾に 414x896 2 soak で 20人連続接客＋GPUリソース数の確認）
+node tools/oldsave.mjs out/   # 前の公開版で作ったセーブ（tools/fixtures）が そのまま読めるか（デバッグ版・公開版の両方）
+node tools/play_mouse.mjs     # マウス操作の通しプレイ
 node tools/audit_ui.mjs       # 全画面・全パネルのボタンを列挙し、44px未満／間隔8px未満／主要ボタンが下3分の1にない ものがあれば失敗（--size 375x667 --insets 48,34 --shots dir）
 ```
 

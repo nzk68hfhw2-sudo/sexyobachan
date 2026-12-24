@@ -124,8 +124,8 @@ function revive(fresh) {
 // ---- main loop ---------------------------------------------------------------------------------------------------
 // Game logic runs every animation frame, drawing only as often as needed:
 //   every frame   finger down or any input in the last 2 s, camera move / shake, tween, particles, customer greeting or
-//                 reaction, stack wobbling / melting / dripping, or G.wake() / G.animating set by a module
-//   30 per second nothing but the ambient sway (title, waiting for the order, empty counter); 15 after 20 s without input
+//                 reaction, stack wobbling / dripping, or G.wake() / G.animating set by a module
+//   30 per second nothing but the ambient sway or slow melting (title, waiting for the order, a stack standing by); 15 after 20 s without input
 //   4 per second  a panel (modal) covers the scene (15 while something is still moving behind it)
 //   none          tab hidden or context lost
 // A touch sets input.last / input.down before the next animation frame, so the frame right after it is always drawn.
@@ -135,7 +135,8 @@ function stackBusy() {
   const st = ST.stack; if (!st || !st.vessel) return false;
   if (st.leanV && Math.abs(st.leanV.x) + Math.abs(st.leanV.y) > 0.01) return true;
   if (st.drips) for (const d of st.drips) if (d.state < 2) return true;
-  if (st.pieces) for (const p of st.pieces) { if (Math.abs(p.squashV) > 0.01) return true; if (st.melting && p.meltRate > 0 && p.melt < 1) return true; }
+  if (st.pieces) for (const p of st.pieces) if (Math.abs(p.squashV) > 0.01) return true;
+  // (slow melting alone is not "busy": it takes minutes, the ambient 30 / 15 drawn frames a second show it just as well)
   return false;
 }
 function drawInterval(now) { // wanted milliseconds between drawn frames (0 = every animation frame)
