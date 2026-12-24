@@ -18,7 +18,11 @@ await page.mouse.move(sx, sy - 200, { steps: 10 }); await T.sleep(1200); await T
 console.log('after up', JSON.stringify(await I(`return {st:I.S.station,carry:!!I.ST.carry,down:I.input.down,id:I.input.id,pieces:I.ST.stack.pieces.length}`)));
 await T.sleep(2500); console.log('later', JSON.stringify(await I(`return {st:I.S.station,carry:!!I.ST.carry,pieces:I.ST.stack.pieces.length,dropped:I.ST.stack.stats.dropped,toast:document.querySelector('#ti-toast').textContent, hint:document.querySelector('#ti-hint').textContent}`))); await T.shot(out + '/pm_after.png');
 await T.waitFor(`window.__ice.ST.stack.pieces.length>=1`, 8000).catch(() => console.log('!! did not land'));
-await T.waitFor(`!document.querySelector('.ti-tab.bell').disabled`, 60000); await page.click('text=できた！');
+// free mode: after landing the game stays put (no jump back to the tubs) and offers the choices
+await T.sleep(2500);
+{ const u = await I(`return {st:I.S.station,on:document.querySelectorAll('.ti-tab.on').length,hint:document.querySelector('#ti-hint').textContent}`);
+  T.chk('free mode: stays on the result after landing', u.st === 'work' && u.on === 0 && /できた/.test(u.hint), JSON.stringify(u)); }
+await T.waitFor(`!document.querySelector('.ti-tab.bell').disabled`, 60000); await page.click('.ti-tab.bell'); // (the hint line may quote the button's label, so do not look it up by text)
 await T.waitFor(`!!document.querySelector('#ti-modal .ti-stars')`, 60000); await T.sleep(1500); await T.shot(out + '/pm_result.png');
 console.log('mouse flow ok, zukan', await I(`return Object.keys(I.S.save.zukan).length`));
 await T.done();

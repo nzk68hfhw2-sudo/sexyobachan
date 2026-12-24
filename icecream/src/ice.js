@@ -188,7 +188,7 @@ export class Swirl extends PieceBase {
     const K = (this.K = SW[kind]); this.kind = kind; this.sp = sp; this.scale = scale;
     this.seed = Math.random() * 100;
     this.maxRings = K.rings + 16; this.nr = 0; this.t = 0; this.phi = sp.phi0 || 0; this.phiAbs = 0;
-    this.accT = 0; this.accPhi = 0; this.done = false; this.good = 0; this.total = 0; this.laps = 0;
+    this.accT = 0; this.accPhi = 0; this.rate = null; this.done = false; this.good = 0; this.total = 0; this.laps = 0;
     const nv = this.maxRings * K.ring;
     this.pos = new Float32Array(nv * 3); this.nor = new Float32Array(nv * 3); this.colr = new Float32Array(nv * 3); this.uvs = new Float32Array(nv * 2);
     const idx = new Uint16Array((this.maxRings - 1) * K.ring * 6);
@@ -220,7 +220,7 @@ export class Swirl extends PieceBase {
     this.body = body; this.group.add(body);
     this.head = new THREE.Vector3(K.R0 * scale * Math.cos(this.phi), 0, K.R0 * scale * Math.sin(this.phi));
     this.prevC = null; this.bottom = 0; this.top = 0.02; this.supportR = 0.03; this.radius = (K.R0 + K.tr) * scale;
-    this._c = new THREE.Vector3(); this._T = new THREE.Vector3(); this._N = new THREE.Vector3(); this._B = new THREE.Vector3();
+    this._c = new THREE.Vector3(); this._T = new THREE.Vector3(); this._Tp = new THREE.Vector3(); this._N = new THREE.Vector3(); this._B = new THREE.Vector3(); this._c0 = null;
   }
   spec() { return this.kind === 'poop' ? { type: 'poop', gold: !!this.sp.gold } : (this.twoTone ? { type: 'soft', a: this.sp.a, b: this.sp.b } : { type: 'soft', a: this.sp.a }); }
   get full() { return this.t >= 1; }
@@ -228,45 +228,65 @@ export class Swirl extends PieceBase {
     const K = this.K, s = this.scale, rc = (K.R0 * Math.pow(1 - t, 0.8) + 0.003) * s;
     return out.set(Math.cos(phi) * rc, (K.tr * 0.62 + K.H * Math.pow(t, 0.88)) * s, Math.sin(phi) * rc);
   }
-  tubeR(t) { const K = this.K; return K.tr * this.scale * (1 - 0.5 * t) * (0.55 + 0.45 * smooth(0, 0.03, t)); }
+  tubeR(t) { const K = this.K; return K.tr * this.scale * (1 - 0.5 * t) * Math.sqrt(smooth(0, 0.035, t)); } // starts as a rounded, closed tip
   profile(a, t) {
     if (this.kind === 'soft') return 1 - 0.24 * (1 - Math.abs(Math.cos(3 * (a + t * 9))));
     return 1 + (fbm3(a * 0.9 + this.seed, t * 26, this.seed, 2) - 0.5) * 0.2;
   }
-  // dT: fraction of the whole swirl to extrude, dPhi: how far the player turned
-  feed(dT, dPhi, dtSec) {
+  // dT: fraction of the whole swirl to extrude, dPhi: how far the player's finger turned meanwhile (any sign).
+  // Rings are laid one by one (several per frame when a frame is long), each with its own small share of the
+  // turning, and the turning speed eases from ring to ring: the cream is viscous. So neither a 50 ms frame nor
+  // a burst of turning from a sparse pointer event can kink or tear the tube.
+  feed(dT, dPhi) {
     if (this.done) return 0;
-    const K = this.K, step = 1 / K.rings;
-    if (dtSec > 0 && dT > 0) { // rhythm score: is the turning speed near ideal?
-      const ideal = (K.turns * TAU * dT), ratio = Math.abs(dPhi) / Math.max(1e-6, ideal);
-      this.total += dT; if (ratio > 0.3 && ratio < 2.4) this.good += dT;
-    }
+    const K = this.K, step = 1 / K.rings, w0 = K.turns * TAU; // w0: ideal turning per unit of t
     this.accT += dT; this.accPhi += dPhi;
     let added = 0;
     while (this.accT >= step && this.t < 1) {
-      const f = step / this.accT, dp = this.accPhi * f;
-      this.accT -= step; this.accPhi -= dp;
+      const raw = this.accPhi * (step / this.accT); this.accT -= step; this.accPhi -= raw;
+      this.rate = this.rate === null ? raw / step : this.rate + (raw / step - this.rate) * 0.14;
+      const x = Math.abs(this.rate) / w0;
+      this.total += step; if (x > 0.45 && x < 4.5) this.good += step; // rhythm score: is the hand turning at a sensible speed?
+      // It flows out at a fixed speed, so a faster hand cannot wind it (much) tighter: the angle per ring stays bounded.
+      // A slower hand (big circles are slow) is helped along a little; no turning still gives a straight rod.
+      const dp = (this.rate < 0 ? -1 : 1) * (x > 1 ? 1 + 0.25 * (1 - Math.exp(-(x - 1) / 1.2)) : x * (1.6 - 0.6 * x)) * w0 * step;
       this.t = Math.min(1, this.t + step); this.phi += dp; this.phiAbs += Math.abs(dp);
-      this.addRing(this.centerAt(this.t, this.phi, this._c), this.tubeR(this.t), this.phi, this.t);
+      this.addRing(this.centerAt(this.t, this.phi, this._c), this.tubeR(this.t), this.t);
       added++;
     }
     const laps = Math.floor(this.phiAbs / TAU); let lap = false; if (laps > this.laps) { this.laps = laps; lap = true; }
     if (added) this.flush();
     return lap ? 2 : added ? 1 : 0;
   }
-  addRing(c, tr, phi, t, flat) {
+  // next cross-section at centre c. Its orientation is carried along the path (rotation-minimising frame), so the
+  // ring never flips or twists against the previous one, whatever way the path bends (reversals, the horn, a straight rod).
+  addRing(c, tr, t, flat) {
+    if (!this.prevC) { this.prevC = c.clone(); this._c0 = { t, flat }; this.head.copy(c); return; } // the first ring waits until the direction is known
+    const T = this._T.subVectors(c, this.prevC), N = this._N;
+    if (T.lengthSq() < 1e-14) return;
+    T.normalize();
+    if (this._c0) {
+      N.set(this.prevC.x, 0, this.prevC.z); if (N.lengthSq() < 1e-10) N.set(Math.cos(this.phi), 0, Math.sin(this.phi));
+      N.addScaledVector(T, -N.dot(T)); if (N.lengthSq() < 1e-8) N.set(-T.y, T.x, 0);
+      N.normalize();
+      const f0 = this._c0; this._c0 = null; this.putRing(this.prevC, 0.0002, f0.t, f0.flat); // closed starting tip
+    } else {
+      N.applyQuaternion(tmpQ.setFromUnitVectors(this._Tp, T)); N.addScaledVector(T, -N.dot(T)).normalize();
+    }
+    this._Tp.copy(T);
+    this.putRing(c, tr, t, flat);
+    this.prevC.copy(c); this.head.copy(c);
+  }
+  putRing(c, tr, t, flat) {
     if (this.nr >= this.maxRings) return;
-    const K = this.K, i = this.nr, T = this._T, N = this._N, B = this._B;
-    if (this.prevC) T.subVectors(c, this.prevC); else T.set(-Math.sin(phi), 0.12, Math.cos(phi));
-    if (T.lengthSq() < 1e-10) T.set(0, 1, 0); T.normalize();
-    N.set(Math.cos(phi), 0, Math.sin(phi));
-    B.crossVectors(T, N); if (B.lengthSq() < 1e-6) B.set(0, 1, 0); B.normalize(); N.crossVectors(B, T).normalize();
-    const sq = flat == null ? K.squash : flat;
+    const K = this.K, i = this.nr, N = this._N, B = this._B.crossVectors(this._T, N);
+    const sq = flat == null ? K.squash : flat; // soft things sag a little: squashed vertically (world up), not along the ring
     for (let j = 0; j < K.ring; j++) {
-      const a = (j / K.ring) * TAU, pr = this.profile(a, t) * tr, ca = Math.cos(a) * pr, sa = Math.sin(a) * pr * sq, k = (i * K.ring + j) * 3;
-      this.pos[k] = c.x + N.x * ca + B.x * sa; this.pos[k + 1] = c.y + N.y * ca + B.y * sa; this.pos[k + 2] = c.z + N.z * ca + B.z * sa;
+      const a = (j / K.ring) * TAU, pr = this.profile(a, t) * tr, ca = Math.cos(a), sa = Math.sin(a), k = (i * K.ring + j) * 3;
+      const ox = N.x * ca + B.x * sa, oy = N.y * ca + B.y * sa, oz = N.z * ca + B.z * sa;
+      this.pos[k] = c.x + ox * pr; this.pos[k + 1] = c.y + oy * pr * sq; this.pos[k + 2] = c.z + oz * pr;
       // provisional normal (refined when the next ring arrives)
-      this.nor[k] = N.x * Math.cos(a) + B.x * Math.sin(a); this.nor[k + 1] = N.y * Math.cos(a) + B.y * Math.sin(a); this.nor[k + 2] = N.z * Math.cos(a) + B.z * Math.sin(a);
+      this.nor[k] = ox; this.nor[k + 1] = oy; this.nor[k + 2] = oz;
       let cr, cg, cb;
       if (this.kind === 'poop') {
         const n = fbm3(t * 30 + this.seed, a * 1.3, this.seed * 2, 3), m = clamp(n * 1.5 - 0.25, 0, 1);
@@ -278,12 +298,11 @@ export class Swirl extends PieceBase {
       this.colr[k] = cr; this.colr[k + 1] = cg; this.colr[k + 2] = cb;
       const u = (i * K.ring + j) * 2; this.uvs[u] = (j / K.ring) * 2; this.uvs[u + 1] = i * 0.07;
     }
+    this.nr++;
     if (i >= 2) this.ringNormals(i - 1);
-    if (!this.prevC) this.prevC = new THREE.Vector3();
-    this.prevC.copy(c); this.head.copy(c); this.nr++;
   }
   ringNormals(i) { // smooth normals for ring i from its neighbours
-    const R = this.K.ring, P = this.pos, i0 = Math.max(0, i - 1), i1 = Math.min(this.nr, i + 1);
+    const R = this.K.ring, P = this.pos, i0 = Math.max(0, i - 1), i1 = Math.min(this.nr - 1, i + 1);
     for (let j = 0; j < R; j++) {
       const jl = (j + R - 1) % R, jr = (j + 1) % R;
       const a = (i * R + jl) * 3, b = (i * R + jr) * 3, c = (i0 * R + j) * 3, d = (i1 * R + j) * 3, k = (i * R + j) * 3;
@@ -298,17 +317,18 @@ export class Swirl extends PieceBase {
     const g = this.geo; g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true; g.attributes.color.needsUpdate = true; g.attributes.uv.needsUpdate = true;
     g.setDrawRange(0, Math.max(0, this.nr - 1) * this.K.ring * 6);
   }
-  // close the swirl with a little horn
+  // close the swirl with a little horn that curls on in the direction it was being wound
   finish() {
     if (this.done) return; this.done = true;
-    const K = this.K, s = this.scale, n = 12, c0 = this.head.clone(), t = Math.max(this.t, 0.02), tr0 = this.tubeR(t);
-    if (this.nr < 2) { this.addRing(this.centerAt(0.01, this.phi, this._c), this.tubeR(0.01), this.phi, 0.01); }
-    const hornH = (this.kind === 'soft' ? 0.05 : 0.04) * s * (0.6 + 0.4 * t), hook = (this.kind === 'soft' ? 0.016 : 0.01) * s;
-    const ax = -c0.x, az = -c0.z; // pull toward the axis
+    const K = this.K, s = this.scale, n = 12, t = Math.max(this.t, 0.02);
+    if (this.nr < 2) { this.addRing(this.centerAt(this.t, this.phi, this._c), this.tubeR(0.01), 0.01); this.addRing(this.centerAt(this.t + 0.01, this.phi + 0.1, this._c), this.tubeR(0.01), 0.01); }
+    const c0 = this.head.clone(), tr0 = this.tubeR(t), x = clamp(Math.abs(this.rate || 0) / (K.turns * TAU), 0, 1);
+    const hornH = (this.kind === 'soft' ? 0.05 : 0.04) * s * (0.6 + 0.4 * t), hook = (this.kind === 'soft' ? 0.016 : 0.01) * s * (0.25 + 0.75 * x);
+    const ax = -c0.x, az = -c0.z, ha = this.phi + (this.rate < 0 ? -1.6 : 1.6); // pull toward the axis
     for (let k = 1; k <= n; k++) {
       const f = k / n, e = f * f * (3 - 2 * f);
-      const c = this._c.set(c0.x + ax * e * 0.9 + Math.cos(this.phi + 1.6) * hook * Math.sin(f * Math.PI) * 1.2, c0.y + hornH * (0.25 * f + 0.75 * f * f), c0.z + az * e * 0.9 + Math.sin(this.phi + 1.6) * hook * Math.sin(f * Math.PI) * 1.2);
-      this.addRing(c, Math.max(0.0004, tr0 * Math.pow(1 - f, 1.15)), this.phi, Math.min(1, t + f * 0.02), 1);
+      const c = this._c.set(c0.x + ax * e * 0.9 + Math.cos(ha) * hook * Math.sin(f * Math.PI) * 1.2, c0.y + hornH * (0.25 * f + 0.75 * f * f), c0.z + az * e * 0.9 + Math.sin(ha) * hook * Math.sin(f * Math.PI) * 1.2);
+      this.addRing(c, Math.max(0.0004, tr0 * Math.pow(1 - f, 1.15)), Math.min(1, t + f * 0.02), lerp(K.squash, 1, e));
     }
     this.ringNormals(this.nr - 1); this.flush();
     this.geo.computeBoundingSphere(); this.geo.computeBoundingBox(); this.body.frustumCulled = true;
@@ -318,12 +338,12 @@ export class Swirl extends PieceBase {
   }
   // 0..1 how nicely it was wound
   quality() {
-    const K = this.K, turns = this.phiAbs / TAU, ideal = K.turns * Math.max(0.05, this.t);
-    const q1 = 1 - Math.min(1, Math.abs(turns / ideal - 1) / 0.7), q2 = this.total > 0 ? this.good / this.total : 0;
+    const K = this.K, x = this.phiAbs / TAU / (K.turns * Math.max(0.05, this.t)); // wound turns vs the ideal for this height
+    const q1 = 1 - Math.min(1, x < 1 ? (1 - x) / 0.7 : x - 1), q2 = this.total > 0 ? this.good / this.total : 0;
     return clamp(0.55 * q1 + 0.45 * q2, 0, 1);
   }
   // build automatically with ideal motion (previews / tests)
-  auto(amount = 1) { const n = 90; for (let i = 0; i < n; i++) this.feed(amount / n, (this.K.turns * TAU * amount) / n, 0.03); this.finish(); return this; }
+  auto(amount = 1) { const n = 90; for (let i = 0; i < n; i++) this.feed(amount / n, (this.K.turns * TAU * amount) / n); this.finish(); return this; }
 }
 
 // ---------------------------------------------------------------------------
