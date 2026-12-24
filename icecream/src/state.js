@@ -13,6 +13,9 @@ export const S = {
   mode: 'title', phase: 'title', station: '', customer: null, order: null, busy: false,
 };
 export const hooks = {}; // filled by game.js (avoids import cycles)
+// extension points other modules fill at import time: extra tabs for the zukan and shop panels
+// zukanTabs / shopTabs: { id, label, render(body, rerender) }
+export const ext = { zukanTabs: [], shopTabs: [] };
 
 export function loadSave() {
   try {

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { G, rig, toScreen, snapshot, panOfWorld, applyQuality, holdQualityMonitor, input } from './core.js';
 import { shop, layoutTubs, CT, titlePose, waitSpot } from './shop.js';
-import { S, hooks, saveSoon, saveNow, has, hasMachine, owned, buy, unlockAll, resetSave, netaOwned, addMoney, ALL } from './state.js';
+import { S, hooks, ext, saveSoon, saveNow, has, hasMachine, owned, buy, unlockAll, resetSave, netaOwned, addMoney, ALL } from './state.js';
 import { ui, el, esc, button, iconHtml, SVG } from './ui.js';
 import { sfx } from './audio.js';
 import { ST, goStation, leaveStations, stackHome, clearPlate, autoBuild, refreshSoftLabels } from './stations.js';
@@ -464,6 +464,8 @@ function openShop(onClose) {
   const render = (keep) => {
     const sc = body.parentNode, y = keep && sc ? sc.scrollTop : 0; // after buying, stay where the list was
     body.innerHTML = '';
+    const xt = ext.shopTabs.find((t) => t.id === cat);
+    if (xt) { xt.render(body, () => { setMoney(); render(true); }); if (sc) sc.scrollTop = y; return; }
     body.appendChild(el('div', 'ti-note', `しょじきん <b>¥${S.save.money}</b>　<span style="font-size:11px;color:#96707c">むらさきの わくは「あやしい しいれ」</span>`));
     const list = ALL[cat].slice().sort((a, b) => (has(cat, a.id) ? 1 : 0) - (has(cat, b.id) ? 1 : 0) || a.cost - b.cost);
     for (const o of list) {
@@ -483,7 +485,7 @@ function openShop(onClose) {
     }
     if (sc) sc.scrollTop = y;
   };
-  const chips = ui.chips(CATS.map((c) => ({ id: c[0], label: c[1] })), cat, (id) => { cat = id; render(); });
+  const chips = ui.chips(CATS.map((c) => ({ id: c[0], label: c[1] })).concat(ext.shopTabs.map((t) => ({ id: t.id, label: t.label }))), cat, (id) => { cat = id; render(); });
   ui.modal('しいれ', body, { chips, onClose, color: '#7fd9bd' }); sfx.play('open'); render();
 }
 function onBought(cat, o) {
@@ -492,14 +494,16 @@ function onBought(cat, o) {
   ui.toast('「' + o.name + '」が つかえるように なった！');
   queueIcons([[cat, o.id]]);
 }
-function openZukan() {
-  let tab = 'works';
+function openZukan(start) {
+  let tab = typeof start === 'string' ? start : 'works';
   const body = el('div');
   const keys = S.save.order.filter((k) => S.save.zukan[k]), found = keys.length;
   let rank = ZUKAN_RANKS[0]; for (const r of ZUKAN_RANKS) if (found >= r.n) rank = r;
   const render = () => {
     body.innerHTML = '';
-    if (tab === 'works') {
+    const xt = ext.zukanTabs.find((t) => t.id === tab);
+    if (xt) xt.render(body, render);
+    else if (tab === 'works') {
       body.appendChild(el('div', 'ti-note', `みつけた かず <b>${found}</b> / 全 ${esc(jpBig(COMBO.text, 2))} 通り<br><span style="font-size:11.5px;color:#96707c">しょうごう：${esc(rank.title)}${S.storageOk ? '' : '　※この かんきょうでは ほぞん されません'}</span>`));
       if (!found) { body.appendChild(el('div', 'ti-big', 'まだ なにも ないよ。<br>つくると ここに のこる！')); return; }
       const grid = el('div', 'ti-grid');
@@ -528,7 +532,7 @@ function openZukan() {
     b.innerHTML = (z.img ? `<img src="${z.img}" style="width:190px;height:190px;border-radius:22px;box-shadow:0 4px 0 #f3dfe6" alt="">` : '') + `<div style="font-size:11px;color:#96707c;margin-top:6px">${esc(z.f || '')}</div><div class="ti-big">${esc(z.name)}</div><div class="ti-stars">${[0, 1, 2, 3, 4].map((i) => `<div class="ti-star${i < z.s ? ' on' : ''}" style="width:26px;height:26px">${SVG.star}</div>`).join('')}</div><div class="ti-note" style="text-align:left">${esc(z.c || '')}</div><div style="font-size:12px;color:#96707c">つくった かいすう：${z.n}</div>`;
     ui.modal('ずかん', b, { foot: [button('もどる', 'cream', () => openZukan(), 'close')], color: '#ffb23f' });
   };
-  const chips = ui.chips([{ id: 'works', label: 'さくひん' }, { id: 'sp', label: 'しょうごう' }, { id: 'mat', label: 'そざい' }], tab, (id) => { tab = id; render(); });
+  const chips = ui.chips([{ id: 'works', label: 'さくひん' }, { id: 'sp', label: 'しょうごう' }, { id: 'mat', label: 'そざい' }].concat(ext.zukanTabs.map((t) => ({ id: t.id, label: t.label }))), tab, (id) => { tab = id; render(); });
   ui.modal('アイスずかん', body, { chips, color: '#ffb23f' }); sfx.play('open'); render();
 }
 function openSettings() {
