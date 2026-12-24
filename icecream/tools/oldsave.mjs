@@ -25,7 +25,8 @@ const KEYS = Object.keys(old);
   await T.tapText('つくる！'); await T.sleep(800);
   await I(`I.autoBuild(I.S.order); I.goStation('top');`); await T.sleep(1200);
   await T.ev(`document.querySelector('.ti-tab.bell').click()`);
-  await T.waitFor(`!!document.querySelector('#ti-modal .ti-stars')`, 120000); await T.sleep(2600);
+  await T.waitFor(`!!document.querySelector('#ti-modal .ti-stars')`, 120000);
+  await T.waitFor('window.__ice.S.save.money !== 1234', 60000).catch(() => {}); await T.sleep(600); // (the payment follows the stars in game time: a busy machine needs longer than a fixed wait)
   const after = await I(`return {money:I.S.save.money,served:I.S.save.served,z:Object.keys(I.S.save.zukan).length}`);
   T.chk('a customer can be served on top of it (served 3 -> 4, money grows)', after.served === 4 && after.money > 1234, JSON.stringify(after));
   await I(`I.S.save && 0`); await T.sleep(900);

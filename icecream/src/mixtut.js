@@ -48,5 +48,7 @@ export function mixTut(done) {
     f.appendChild(button(i < 3 ? 'つぎへ' : 'やってみる！', i < 3 ? '' : 'mint', () => { if (++i < 4) draw(); else close(); }));
   };
   draw();
+  // it can open by itself right where a thumb is heading for the まぜる tab: the first moment, taps do nothing
+  card.style.pointerEvents = 'none'; setTimeout(() => { card.style.pointerEvents = ''; }, 700);
 }
 hooks.mixTut = mixTut; // for game.js

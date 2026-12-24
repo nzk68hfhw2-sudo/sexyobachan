@@ -239,7 +239,7 @@ export function qualityInfo() { return { level: G.level, manual: !!G.lockQuality
 const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 export const rig = {
   cur: { t: new THREE.Vector3(0, 1, 0), d: new THREE.Vector3(0, 0.3, -1).normalize(), w: 1, h: 1, fov: 38, s: 3 },
-  from: null, to: null, k: 1, dur: 1, dirty: true, shake: 0, sway: 1, orbit: 0, name: '',
+  from: null, to: null, k: 1, dur: 1, dirty: true, shake: 0, sway: 1, orbit: 0, name: '', ox: 0, // ox: the picture slides this many px to the left (a panel stands at the right)
   poses: {},
   go(name, dur = 0.8, override) {
     const p = typeof name === 'string' ? this.poses[name] : name; if (!p) return;
@@ -271,7 +271,7 @@ export const rig = {
     if (this.shake > 0.0005) { cam.position.x += (Math.random() - 0.5) * this.shake; cam.position.y += (Math.random() - 0.5) * this.shake; this.shake = damp(this.shake, 0, 9, dt); }
     cam.lookAt(c.t);
     const shift = (G.uiTop - G.uiBottom) / 2;
-    cam.setViewOffset(G.w, G.h, 0, -shift, G.w, G.h);
+    cam.setViewOffset(G.w, G.h, this.ox, -shift, G.w, G.h);
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld(); // picking must not depend on whether this frame gets drawn
     // shadow frustum follows the look target
@@ -454,6 +454,30 @@ export function mesh(geo, mat, x = 0, y = 0, z = 0, shadow = 3) {
   const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z);
   m.castShadow = !!(shadow & 1); m.receiveShadow = !!(shadow & 2);
   return m;
+}
+// Several static meshes that share one material -> one mesh, one draw call. Each mesh's own position / rotation / scale is
+// baked into the vertices; shadow flags are the first mesh's. The originals are taken out of the scene.
+export function fuse(meshes) {
+  let nv = 0, ni = 0;
+  for (const m of meshes) { const n = m.geometry.attributes.position.count; nv += n; ni += m.geometry.index ? m.geometry.index.count : n; }
+  const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), U = new Float32Array(nv * 2), I = new Uint16Array(ni), nm = new THREE.Matrix3();
+  let v = 0, k = 0;
+  for (const m of meshes) {
+    const g = m.geometry, p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, ix = g.index && g.index.array;
+    m.updateMatrix(); nm.getNormalMatrix(m.matrix);
+    for (let i = 0; i < p.count; i++) {
+      tmpV.fromBufferAttribute(p, i).applyMatrix4(m.matrix).toArray(P, (v + i) * 3);
+      tmpV.fromBufferAttribute(n, i).applyMatrix3(nm).normalize().toArray(N, (v + i) * 3);
+      U[(v + i) * 2] = u.getX(i); U[(v + i) * 2 + 1] = u.getY(i);
+    }
+    for (let i = 0, c = ix ? ix.length : p.count; i < c; i++) I[k++] = (ix ? ix[i] : i) + v;
+    v += p.count;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(U, 2)); geo.setIndex(new THREE.BufferAttribute(I, 1));
+  const a = meshes[0], out = new THREE.Mesh(geo, a.material); out.castShadow = a.castShadow; out.receiveShadow = a.receiveShadow;
+  a.parent.add(out); for (const m of meshes) m.removeFromParent();
+  return out;
 }
 export function shadowAll(obj, cast = true, receive = true) { obj.traverse((o) => { if (o.isMesh) { o.castShadow = cast; o.receiveShadow = receive; } }); return obj; }
 export function disposeObj(obj, keepShared = true) {

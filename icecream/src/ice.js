@@ -177,7 +177,7 @@ export class Scoop extends PieceBase {
 // ---------------------------------------------------------------------------
 // Swirl: a tube extruded along a spiral the player draws by circling a finger
 // ---------------------------------------------------------------------------
-const SW = {
+export const SW = {
   soft: { R0: 0.047, tr: 0.0305, H: 0.165, turns: 4.3, ring: 18, rings: 230, sec: 3.3, squash: 0.9 },
   poop: { R0: 0.05, tr: 0.035, H: 0.135, turns: 3.2, ring: 14, rings: 190, sec: 3.6, squash: 0.94 },
 };
@@ -260,7 +260,7 @@ export class Swirl extends PieceBase {
   }
   // next cross-section at centre c. Its orientation is carried along the path (rotation-minimising frame), so the
   // ring never flips or twists against the previous one, whatever way the path bends (reversals, the horn, a straight rod).
-  addRing(c, tr, t, flat) {
+  addRing(c, tr, t, flat, free) {
     if (!this.prevC) { this.prevC = c.clone(); this._c0 = { t, flat }; this.head.copy(c); return; } // the first ring waits until the direction is known
     const T = this._T.subVectors(c, this.prevC), N = this._N;
     if (T.lengthSq() < 1e-14) return;
@@ -274,19 +274,25 @@ export class Swirl extends PieceBase {
       N.applyQuaternion(tmpQ.setFromUnitVectors(this._Tp, T)); N.addScaledVector(T, -N.dot(T)).normalize();
     }
     this._Tp.copy(T);
-    this.putRing(c, tr, t, flat);
+    this.putRing(c, tr, t, flat, free);
     this.prevC.copy(c); this.head.copy(c);
   }
-  putRing(c, tr, t, flat) {
+  putRing(c, tr, t, flat, free) {
     if (this.nr >= this.maxRings) return;
     const K = this.K, i = this.nr, N = this._N, B = this._B.crossVectors(this._T, N);
     const sq = flat == null ? K.squash : flat; // soft things sag a little: squashed vertically (world up), not along the ring
+    // Near the top the coil winds tighter than the tube is thick: its inner side would cross the axis and come out as a
+    // fold on the far side. It is stopped at the axis instead (the laps close up into a solid core). The horn stands on
+    // the axis and is let go again over its first rings (free 0..1).
+    const rc = Math.hypot(c.x, c.z), lim = rc > 1e-5 && !(free >= 1) ? -(free || 0) * tr : -1;
     for (let j = 0; j < K.ring; j++) {
       const a = (j / K.ring) * TAU, pr = this.profile(a, t) * tr, ca = Math.cos(a), sa = Math.sin(a), k = (i * K.ring + j) * 3;
       const ox = N.x * ca + B.x * sa, oy = N.y * ca + B.y * sa, oz = N.z * ca + B.z * sa;
-      this.pos[k] = c.x + ox * pr; this.pos[k + 1] = c.y + oy * pr * sq; this.pos[k + 2] = c.z + oz * pr;
-      // provisional normal (refined when the next ring arrives)
-      this.nor[k] = ox; this.nor[k + 1] = oy; this.nor[k + 2] = oz;
+      let px = c.x + ox * pr, pz = c.z + oz * pr; const d = (px * c.x + pz * c.z) / (rc || 1);
+      const cut = d < lim; if (cut) { const e = (lim - d) / rc; px += c.x * e; pz += c.z * e; }
+      this.pos[k] = px; this.pos[k + 1] = c.y + oy * pr * sq; this.pos[k + 2] = pz;
+      // provisional normal (refined when the next ring arrives); at the core the surface faces up or down
+      this.nor[k] = cut ? 0 : ox; this.nor[k + 1] = cut ? (oy < 0 ? -1 : 1) : oy; this.nor[k + 2] = cut ? 0 : oz;
       let cr, cg, cb;
       if (this.kind === 'poop') {
         const n = fbm3(t * 30 + this.seed, a * 1.3, this.seed * 2, 3), m = clamp(n * 1.5 - 0.25, 0, 1);
@@ -308,7 +314,7 @@ export class Swirl extends PieceBase {
       const a = (i * R + jl) * 3, b = (i * R + jr) * 3, c = (i0 * R + j) * 3, d = (i1 * R + j) * 3, k = (i * R + j) * 3;
       const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[d] - P[c], vy = P[d + 1] - P[c + 1], vz = P[d + 2] - P[c + 2];
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-      const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+      const l = Math.hypot(nx, ny, nz); if (l < 1e-12) continue; nx /= l; ny /= l; nz /= l; // (squeezed to nothing at the core: the provisional one stays)
       if (nx * this.nor[k] + ny * this.nor[k + 1] + nz * this.nor[k + 2] < 0) { nx = -nx; ny = -ny; nz = -nz; }
       this.nor[k] = nx; this.nor[k + 1] = ny; this.nor[k + 2] = nz;
     }
@@ -328,7 +334,7 @@ export class Swirl extends PieceBase {
     for (let k = 1; k <= n; k++) {
       const f = k / n, e = f * f * (3 - 2 * f);
       const c = this._c.set(c0.x + ax * e * 0.9 + Math.cos(ha) * hook * Math.sin(f * Math.PI) * 1.2, c0.y + hornH * (0.25 * f + 0.75 * f * f), c0.z + az * e * 0.9 + Math.sin(ha) * hook * Math.sin(f * Math.PI) * 1.2);
-      this.addRing(c, Math.max(0.0004, tr0 * Math.pow(1 - f, 1.15)), Math.min(1, t + f * 0.02), lerp(K.squash, 1, e));
+      this.addRing(c, Math.max(0.0004, tr0 * Math.pow(1 - f, 1.15)), Math.min(1, t + f * 0.02), lerp(K.squash, 1, e), f * 3);
     }
     this.ringNormals(this.nr - 1); this.flush();
     this.geo.computeBoundingSphere(); this.geo.computeBoundingBox(); this.body.frustumCulled = true;

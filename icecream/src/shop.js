@@ -1,7 +1,7 @@
 // The shop: room, counters, dipping case, cold plate, soft-serve machine, shelves, decoration
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { G, std, mesh, rig } from './core.js';
+import { G, std, mesh, rig, fuse } from './core.js';
 import { checkerTex, stripeTex, terrazzoTex, labelTex, radialSprite, mkCanvas, canvasTex, FONT, roundRect, paintBase, FS, iceNormal } from './tex.js';
 import { BASES, VESSELS, byId } from './data.js';
 import { buildVessel, buildStand } from './vessels.js';
@@ -26,6 +26,7 @@ export const shop = {
 };
 const RB = (w, h, d, r = 0.02, seg = 3) => new RoundedBoxGeometry(w, h, d, seg, r);
 function box(parent, w, h, d, mat, x, y, z, r = 0, shadow = 3) { const m = mesh(r ? RB(w, h, d, r) : new THREE.BoxGeometry(w, h, d), mat, x, y, z, shadow); parent.add(m); return m; }
+function far(parent, w, h, d, mat, x, y, z, r) { const m = mesh(RB(w, h, d, r, 1), mat, x, y, z); parent.add(m); return m; }
 function cyl(parent, r1, r2, h, mat, x, y, z, seg = 24, shadow = 3) { const m = mesh(new THREE.CylinderGeometry(r1, r2, h, seg), mat, x, y, z, shadow); parent.add(m); return m; }
 function plane(parent, w, h, mat, x, y, z, ry = 0, shadow = 2) { const m = mesh(new THREE.PlaneGeometry(w, h), mat, x, y, z, shadow); m.rotation.y = ry; parent.add(m); return m; }
 const glassMat = () => new THREE.MeshPhysicalMaterial({ color: 0xf2fdff, roughness: 0.02, transparent: true, opacity: 0.16, envMapIntensity: 3.0, clearcoat: 1, clearcoatRoughness: 0.02, side: THREE.DoubleSide, depthWrite: false });
@@ -45,17 +46,19 @@ function buildRoom(g) {
   const st = stripeTex(0xfff3e4, 0xffdbe6, 2); st.wrapS = st.wrapT = THREE.RepeatWrapping;
   const wallMat = (rx) => { const t = st.clone(); t.needsUpdate = true; t.repeat.set(rx, 1); shop.deco.wall.push(t); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }); };
   const wains = (shop.deco.wains = std(MINT, 0.75)), trim = std(WHITE, 0.6); shop.deco.floor = ft;
+  const was = [], trs = [];
   const wall = (w, x, z, ry) => {
     plane(g, w, 3.2, wallMat(w * 1.6), x, 1.6, z, ry);
-    const wa = plane(g, w, 0.95, wains, x, 0.475, z, ry); wa.position.x += Math.sin(ry) * 0.004; wa.position.z += Math.cos(ry) * 0.004;
-    const tr = box(g, ry % Math.PI ? 0.03 : w, 0.05, ry % Math.PI ? w : 0.03, trim, x + Math.sin(ry) * 0.012, 0.97, z + Math.cos(ry) * 0.012, 0, 0); void tr;
+    const wa = plane(g, w, 0.95, wains, x, 0.475, z, ry); wa.position.x += Math.sin(ry) * 0.004; wa.position.z += Math.cos(ry) * 0.004; was.push(wa);
+    trs.push(box(g, ry % Math.PI ? 0.03 : w, 0.05, ry % Math.PI ? w : 0.03, trim, x + Math.sin(ry) * 0.012, 0.97, z + Math.cos(ry) * 0.012, 0, 0));
   };
   wall(6.8, 0, -3.2, 0); wall(8.6, -3.4, 0.9, Math.PI / 2); wall(8.6, 3.4, 0.9, -Math.PI / 2);
+  fuse(was); fuse(trs); // one wainscot, one rail: the three walls share their materials
   // front wall with door + windows (seen behind the customer)
   const fw = new THREE.Group(); fw.position.set(0, 0, 5.2); g.add(fw);
   const fwm = wallMat(1.2);
-  const seg = (w, h, x, y) => { const m = mesh(new THREE.PlaneGeometry(w, h), fwm, x, y, 0, 2); m.rotation.y = Math.PI; fw.add(m); };
-  seg(6.8, 0.75, 0, 2.83); seg(6.8, 0.5, 0, 0.25); seg(0.5, 2.0, -3.15, 1.5); seg(0.5, 2.0, 3.15, 1.5); seg(0.45, 2.0, 0.55, 1.5); seg(0.4, 2.0, 2.55, 1.5);
+  const seg = (w, h, x, y) => { const m = mesh(new THREE.PlaneGeometry(w, h), fwm, x, y, 0, 2); m.rotation.y = Math.PI; fw.add(m); return m; };
+  fuse([seg(6.8, 0.75, 0, 2.83), seg(6.8, 0.5, 0, 0.25), seg(0.5, 2.0, -3.15, 1.5), seg(0.5, 2.0, 3.15, 1.5), seg(0.45, 2.0, 0.55, 1.5), seg(0.4, 2.0, 2.55, 1.5)]);
   // outside: bright sky card
   const sky = mkCanvas(64, 128), sx = sky.getContext('2d'), sg = sx.createLinearGradient(0, 0, 0, 128);
   sg.addColorStop(0, '#bfe8ff'); sg.addColorStop(0.6, '#eaf8ff'); sg.addColorStop(1, '#fff3d9'); sx.fillStyle = sg; sx.fillRect(0, 0, 64, 128);
@@ -64,10 +67,10 @@ function buildRoom(g) {
   const outside = mesh(new THREE.PlaneGeometry(7, 3.4), skyM, 0, 1.6, 0.35, 0); outside.rotation.y = Math.PI; fw.add(outside);
   // window frames
   const frame = (x, w) => {
-    const fm = std(WHITE, 0.5);
-    box(fw, w + 0.08, 0.06, 0.08, fm, x, 2.48, 0, 0.01); box(fw, w + 0.08, 0.08, 0.14, fm, x, 0.5, -0.02, 0.01);
-    box(fw, 0.06, 2.0, 0.08, fm, x - w / 2, 1.5, 0, 0.01); box(fw, 0.06, 2.0, 0.08, fm, x + w / 2, 1.5, 0, 0.01);
-    box(fw, 0.035, 2.0, 0.05, fm, x, 1.5, 0); box(fw, w, 0.035, 0.05, fm, x, 1.7, 0);
+    const fm = std(WHITE, 0.5); // five metres from every camera: one mesh, corners rounded with a single step
+    fuse([far(fw, w + 0.08, 0.06, 0.08, fm, x, 2.48, 0, 0.01), far(fw, w + 0.08, 0.08, 0.14, fm, x, 0.5, -0.02, 0.01),
+      far(fw, 0.06, 2.0, 0.08, fm, x - w / 2, 1.5, 0, 0.01), far(fw, 0.06, 2.0, 0.08, fm, x + w / 2, 1.5, 0, 0.01),
+      box(fw, 0.035, 2.0, 0.05, fm, x, 1.5, 0), box(fw, w, 0.035, 0.05, fm, x, 1.7, 0)]);
     const gl = mesh(new THREE.PlaneGeometry(w, 2.0), glassMat(), x, 1.5, 0.01, 0); gl.rotation.y = Math.PI; gl.renderOrder = 3; fw.add(gl);
   };
   frame(-1.3, 3.15);
@@ -75,7 +78,7 @@ function buildRoom(g) {
   const door = new THREE.Group(); door.position.set(2.2, 0, 0); fw.add(door); shop.door = door;
   const leaf = new THREE.Group(); leaf.position.set(-0.6, 0, 0); door.add(leaf); shop.doorLeaf = leaf;
   const dm = std(ROSE, 0.5);
-  box(leaf, 1.2, 0.5, 0.06, dm, 0.6, 0.25, 0, 0.015); box(leaf, 1.2, 0.14, 0.06, dm, 0.6, 2.43, 0, 0.015); box(leaf, 0.14, 2.5, 0.06, dm, 0.07, 1.25, 0, 0.015); box(leaf, 0.14, 2.5, 0.06, dm, 1.13, 1.25, 0, 0.015);
+  fuse([far(leaf, 1.2, 0.5, 0.06, dm, 0.6, 0.25, 0, 0.015), far(leaf, 1.2, 0.14, 0.06, dm, 0.6, 2.43, 0, 0.015), far(leaf, 0.14, 2.5, 0.06, dm, 0.07, 1.25, 0, 0.015), far(leaf, 0.14, 2.5, 0.06, dm, 1.13, 1.25, 0, 0.015)]);
   const dg = mesh(new THREE.PlaneGeometry(0.95, 1.85), glassMat(), 0.6, 1.43, 0, 0); dg.rotation.y = Math.PI; dg.renderOrder = 3; leaf.add(dg);
   cyl(leaf, 0.03, 0.03, 0.3, std(0xffe28a, 0.3, 0.9), 0.22, 1.15, -0.06, 12);
   const bellG = new THREE.Group(); bellG.position.set(1.6, 2.62, -0.12); fw.add(bellG); shop.doorBell = bellG;
@@ -88,7 +91,7 @@ function buildRoom(g) {
 }
 
 function scallops(parent, x0, x1, y, z, r = 0.07, cols = [ROSE, WHITE]) {
-  const n = Math.round((x1 - x0) / (r * 2)), geo = new THREE.CylinderGeometry(r, r, 0.02, 20, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI);
+  const n = Math.round((x1 - x0) / (r * 2)), geo = new THREE.CylinderGeometry(r, r, 0.02, 12, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI);
   const mats = [];
   for (let i = 0; i < n; i++) { const m = mesh(geo, std(cols[i % cols.length], 0.6), x0 + r + i * r * 2, y, z, 1); parent.add(m); if (i % cols.length === 0) mats.push(m.material); }
   return mats; // materials of the first colour (the trim the decoration recolours)
@@ -114,15 +117,16 @@ function buildFrontCounter(g) {
   const well = std(0xdff3f7, 0.35, 0.3);
   box(g, ww, 0.02, wd, well, cx, CT - 0.19, 0, 0, 2);
   const frost = new THREE.MeshStandardMaterial({ color: 0xeefaff, roughness: 0.3, metalness: 0.4 });
-  box(g, 0.012, 0.18, wd, frost, cx - ww / 2, CT - 0.1, 0, 0, 2); box(g, 0.012, 0.18, wd, frost, cx + ww / 2, CT - 0.1, 0, 0, 2);
-  box(g, ww, 0.18, 0.012, frost, cx, CT - 0.1, 0.466, 0, 2); box(g, ww, 0.18, 0.012, frost, cx, CT - 0.1, -0.466, 0, 2);
+  fuse([box(g, 0.012, 0.18, wd, frost, cx - ww / 2, CT - 0.1, 0, 0, 2), box(g, 0.012, 0.18, wd, frost, cx + ww / 2, CT - 0.1, 0, 0, 2),
+    box(g, ww, 0.18, 0.012, frost, cx, CT - 0.1, 0.466, 0, 2), box(g, ww, 0.18, 0.012, frost, cx, CT - 0.1, -0.466, 0, 2)]);
   const strip = (shop.tubStrip = new THREE.Group()); strip.position.set(cx, CT - 0.175, 0); g.add(strip);
   // sneeze guard: slanted glass on the customer side with chrome posts
   const gm = glassMat(), chrome = std(0xe6eaee, 0.15, 1);
   const guard = mesh(new THREE.PlaneGeometry(1.5, 0.5), gm, cx - 0.1, CT + 0.24, 0.36, 0); guard.rotation.x = -0.5; guard.renderOrder = 4; g.add(guard);
   const guardTop = mesh(new THREE.PlaneGeometry(1.5, 0.22), gm, cx - 0.1, CT + 0.455, 0.13, 0); guardTop.rotation.x = -Math.PI / 2; guardTop.renderOrder = 4; g.add(guardTop);
-  for (const sx of [-0.75, 0.75]) { const p = cyl(g, 0.012, 0.012, 0.47, chrome, cx - 0.1 + sx, CT + 0.225, 0.26, 8); p.rotation.x = -0.25; cyl(g, 0.02, 0.026, 0.02, chrome, cx - 0.1 + sx, CT + 0.01, 0.31, 12); }
-  box(g, 1.52, 0.014, 0.014, chrome, cx - 0.1, CT + 0.457, 0.24); box(g, 1.52, 0.014, 0.014, chrome, cx - 0.1, CT + 0.457, 0.02);
+  const posts = [box(g, 1.52, 0.014, 0.014, chrome, cx - 0.1, CT + 0.457, 0.24), box(g, 1.52, 0.014, 0.014, chrome, cx - 0.1, CT + 0.457, 0.02)];
+  for (const sx of [-0.75, 0.75]) { const p = cyl(g, 0.012, 0.012, 0.47, chrome, cx - 0.1 + sx, CT + 0.225, 0.26, 8); p.rotation.x = -0.25; posts.push(p, cyl(g, 0.02, 0.026, 0.02, chrome, cx - 0.1 + sx, CT + 0.01, 0.31, 12)); }
+  shop.guard = [guard, guardTop, fuse(posts)];
 
   // ---- cone stand (travels with the stack: kept as its own object) ----
   shop.stand = buildStand(); shop.stand.position.copy(shop.WORK); g.add(shop.stand);
@@ -140,7 +144,7 @@ function buildFrontCounter(g) {
   const bell = (shop.bell = new THREE.Group()); bell.position.set(-0.3, CT, 0.26); g.add(bell);
   const brass = std(0xf6c654, 0.22, 0.95); shop.deco.brass.push(brass);
   bell.add(mesh(new THREE.CylinderGeometry(0.06, 0.065, 0.012, 24), std(0x7a5a4a, 0.6), 0, 0.006, 0));
-  const dome = mesh(new THREE.SphereGeometry(0.052, 24, 14, 0, TAU, 0, Math.PI / 2), brass, 0, 0.014, 0); bell.add(dome); shop.bellDome = dome;
+  const dome = mesh(new THREE.SphereGeometry(0.052, 20, 9, 0, TAU, 0, Math.PI / 2), brass, 0, 0.014, 0); bell.add(dome); shop.bellDome = dome;
   bell.add(mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.02, 8), brass, 0, 0.072, 0)); bell.add(mesh(new THREE.SphereGeometry(0.011, 10, 8), brass, 0, 0.086, 0));
 
   // ---- cash register (retro, pastel) ----
@@ -149,7 +153,9 @@ function buildFrontCounter(g) {
   reg.add(mesh(RB(0.36, 0.1, 0.34, 0.02), rm, 0, 0.05, 0));
   const drawer = mesh(RB(0.32, 0.06, 0.3, 0.012), std(0xa9dccb, 0.4), 0, 0.05, 0.03); reg.add(drawer); shop.drawer = drawer;
   const up = mesh(RB(0.34, 0.2, 0.22, 0.03), rm, 0, 0.19, -0.05); up.rotation.x = -0.35; reg.add(up);
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { const k = mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.016, 12), r === 0 && c === 3 ? std(ROSE, 0.4) : rk, -0.09 + c * 0.06, 0.2 + r * 0.045, 0.075 - r * 0.02); k.rotation.x = -0.35 + Math.PI / 2; reg.add(k); }
+  const keys = [];
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { const k = mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.016, 12), r === 0 && c === 3 ? std(ROSE, 0.4) : rk, -0.09 + c * 0.06, 0.2 + r * 0.045, 0.075 - r * 0.02); k.rotation.x = -0.35 + Math.PI / 2; reg.add(k); if (k.material === rk) keys.push(k); }
+  fuse(keys);
   const disp = mesh(RB(0.22, 0.07, 0.05, 0.012), std(0x7a5a6a, 0.4), 0, 0.345, -0.1); reg.add(disp);
   const dispTex = labelTex('¥0', { w: 256, h: 80, bg: '#2d3b36', color: '#9dffb8', size: 50, radius: 8 });
   const dispFace = mesh(new THREE.PlaneGeometry(0.2, 0.055), new THREE.MeshBasicMaterial({ map: dispTex, toneMapped: false }), 0, 0.345, -0.074, 0); reg.add(dispFace); shop.regDisplay = dispTex;
@@ -233,8 +239,9 @@ function buildSoftMachine() {
   // hopper lids
   for (const sx of [-0.18, 0.18]) { m.add(mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.03, 28), cream, sx, 0.875, -0.02)); m.add(mesh(new THREE.SphereGeometry(0.025, 12, 8), std(ROSE, 0.4), sx, 0.905, -0.02)); }
   // drip tray
-  m.add(mesh(RB(0.66, 0.03, 0.2, 0.012), chrome, 0, 0.05, 0.33));
-  for (let i = 0; i < 7; i++) m.add(mesh(new THREE.BoxGeometry(0.6, 0.004, 0.008), dark, 0, 0.068, 0.26 + i * 0.024, 0));
+  m.add(mesh(RB(0.66, 0.03, 0.2, 0.012, 2), chrome, 0, 0.05, 0.33));
+  const slats = []; for (let i = 0; i < 7; i++) { const b = mesh(new THREE.BoxGeometry(0.6, 0.004, 0.008), dark, 0, 0.068, 0.26 + i * 0.024, 0); m.add(b); slats.push(b); }
+  fuse(slats);
   const NX = [-0.2, 0, 0.2], levers = [], nozzles = [], labels = [];
   NX.forEach((x, i) => {
     // dispensing head
@@ -370,7 +377,7 @@ function buildDecor(g) {
     const p = mesh(new THREE.PlaneGeometry(0.62, 0.82), new THREE.MeshStandardMaterial({ map: canvasTex(c), roughness: 0.8 }), left ? -3.385 : 3.385, 1.85, 0.6 + Math.floor(i / 2) * 1.7, 0); p.rotation.y = left ? Math.PI / 2 : -Math.PI / 2; g.add(p);
   });
   // welcome mat + clock
-  const mat = mesh(new THREE.PlaneGeometry(1.3, 0.75), new THREE.MeshStandardMaterial({ map: labelTex('いらっしゃいませ', { w: 512, h: 296, bg: '#ffb9cf', color: '#ffffff', size: 62, radius: 40, border: '#ffffff', bw: 8 }), roughness: 0.95 }), 1.6, 0.006, 4.3, 2); mat.rotation.x = -Math.PI / 2; mat.rotation.z = Math.PI; g.add(mat);
+  const mat = mesh(new THREE.PlaneGeometry(1.3, 0.75), new THREE.MeshStandardMaterial({ map: labelTex('いらっしゃいませ', { w: 512, h: 296, bg: '#ffb9cf', color: '#ffffff', size: 62, radius: 40, border: '#ffffff', bw: 8 }), roughness: 0.95, transparent: true }), 1.6, 0.006, 4.3, 2); mat.rotation.x = -Math.PI / 2; mat.rotation.z = Math.PI; g.add(mat);
   const clock = new THREE.Group(); clock.position.set(-1.9, 2.55, -3.17); g.add(clock);
   clock.add(mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.03, 28).rotateX(Math.PI / 2), std(MINT, 0.4))); clock.add(mesh(new THREE.CircleGeometry(0.17, 28), std(WHITE, 0.6), 0, 0, 0.017, 0));
   const h1 = mesh(new THREE.BoxGeometry(0.014, 0.1, 0.004), std(0x6b4a5a, 0.5), 0, 0.04, 0.022, 0); h1.rotation.z = -1; clock.add(h1); const h2 = mesh(new THREE.BoxGeometry(0.01, 0.14, 0.004), std(0x6b4a5a, 0.5), 0.03, 0.05, 0.024, 0); h2.rotation.z = -0.5; clock.add(h2);

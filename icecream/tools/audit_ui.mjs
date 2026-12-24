@@ -78,7 +78,7 @@ await T.waitFor(`!!document.querySelector('#ti-bubble .go button')`, 90000); awa
 await click('#ti-bubble .go button');
 await T.waitFor(`window.__ice.S.station==='vessel'`, 30000); await still(); await collect('making: vessel (HUD, ticket, tabs)');
 await click('#ti-hud button[aria-label="タイトル"]'); await collect('confirm: back to title');
-await click('#ti-modal .ti-foot button', 'やめる');
+await click('#ti-modal .ti-foot button', 'つづける');
 await click('#ti-hud button[aria-label="しいれ"]'); await T.sleep(400);
 for (const c of ['フレーバー', 'トッピング', 'うつわ', 'ぐざい', 'リボン', 'きかい', 'かざり']) { await click('#ti-modal .ti-chip', c); await collect('shop: ' + c); }
 await click('#ti-modal .ti-drow .ti-do:nth-child(2)'); await collect('shop: かざり (trying one on: buy button)'); // toys

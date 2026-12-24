@@ -27,10 +27,11 @@ function sprinkleBand(r, y0, y1, rTop, h, n, seed) {
 }
 
 const CUP_SCALE = { cup: [1.34, 1.12], glass: [1.22, 1.08], yunomi: [1.36, 1.1], uekibachi: [1.2, 1.08] };
-// returns { group, def, seatY, mouthR, rTop, rBot, h, kind, lift }
+// returns { group, def, seatY, mouthR, rTop, rBot, h, kind, lift, inR }
+// inR (cups only): the inside radius of the wall a little above the seat, where the first lap of a swirl is widest
 export function buildVessel(id) {
   const def = byId[id], group = new THREE.Group();
-  let rTop = 0.062, rBot = 0.006, h = 0.24, seatY, mouthR, lift = 0.03;
+  let rTop = 0.062, rBot = 0.006, h = 0.24, seatY, mouthR, lift = 0.03, inR = 0;
   const add = (m, cast = true) => { m.castShadow = cast; m.receiveShadow = true; group.add(m); return m; };
   switch (id) {
     case 'cone': case 'ichigocone': {
@@ -72,14 +73,14 @@ export function buildVessel(id) {
       const mat = shared('mcup', () => new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, side: THREE.DoubleSide }));
       add(new THREE.Mesh(shared('gcup', () => lathe([V2(0.0005, 0.004), V2(0.056, 0.004), V2(0.058, 0), V2(0.08, 0.085), V2(0.077, 0.085), V2(0.056, 0.008), V2(0.0005, 0.008)], 44)), mat));
       const rim = add(new THREE.Mesh(shared('gcuprim', () => new THREE.TorusGeometry(0.0795, 0.004, 8, 44)), shared('mcuprim', () => new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 })))); rim.rotation.x = Math.PI / 2; rim.position.y = 0.085;
-      seatY = 0.05; mouthR = 0.075; break;
+      seatY = 0.05; mouthR = 0.075; inR = 0.073; break;
     }
     case 'glass': {
       rTop = 0.088; rBot = 0.05; h = 0.14; lift = 0;
       const mat = shared('mglass', () => new THREE.MeshPhysicalMaterial({ color: 0xeafcff, roughness: 0.03, metalness: 0, transparent: true, opacity: 0.32, envMapIntensity: 2.2, clearcoat: 1, clearcoatRoughness: 0.02, side: THREE.DoubleSide, depthWrite: false }));
       const g = shared('gglass', () => lathe([V2(0.0005, 0), V2(0.05, 0), V2(0.052, 0.006), V2(0.02, 0.012), V2(0.011, 0.03), V2(0.011, 0.05), V2(0.03, 0.062), V2(0.07, 0.09), V2(0.088, 0.14), V2(0.091, 0.143), V2(0.085, 0.138), V2(0.066, 0.094), V2(0.028, 0.068), V2(0.0005, 0.064)], 48));
       const m = add(new THREE.Mesh(g, mat)); m.renderOrder = 5;
-      seatY = 0.098; mouthR = 0.078; break;
+      seatY = 0.098; mouthR = 0.078; inR = 0.077; break;
     }
     case 'yunomi': {
       rTop = 0.062; rBot = 0.052; h = 0.11; lift = 0;
@@ -92,7 +93,7 @@ export function buildVessel(id) {
       });
       const mat = shared('myunomi', () => new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.25, side: THREE.DoubleSide }));
       add(new THREE.Mesh(shared('gyunomi', () => lathe([V2(0.0005, 0.006), V2(0.04, 0.006), V2(0.042, 0), V2(0.05, 0), V2(0.054, 0.012), V2(0.062, 0.1), V2(0.062, 0.11), V2(0.056, 0.11), V2(0.049, 0.018), V2(0.0005, 0.016)], 40)), mat));
-      seatY = 0.07; mouthR = 0.058; break;
+      seatY = 0.07; mouthR = 0.058; inR = 0.0545; break;
     }
     case 'chikuwa': {
       rTop = 0.044; rBot = 0.04; h = 0.2;
@@ -117,7 +118,7 @@ export function buildVessel(id) {
       add(new THREE.Mesh(shared('gpot', () => lathe([V2(0.008, 0.006), V2(0.052, 0.006), V2(0.055, 0), V2(0.078, 0.078), V2(0.09, 0.078), V2(0.09, 0.1), V2(0.08, 0.1), V2(0.07, 0.08), V2(0.05, 0.012), V2(0.008, 0.012)], 40)), mat));
       const saucer = add(new THREE.Mesh(shared('gsaucer', () => lathe([V2(0.0005, 0), V2(0.07, 0), V2(0.078, 0.012), V2(0.072, 0.012), V2(0.066, 0.005), V2(0.0005, 0.005)], 36)), mat)); saucer.position.y = -0.012;
       const soil = add(new THREE.Mesh(shared('gsoil', () => new THREE.CircleGeometry(0.076, 28)), shared('msoil', () => new THREE.MeshStandardMaterial({ color: 0x4a3222, roughness: 1 })))); soil.rotation.x = -Math.PI / 2; soil.position.y = 0.062;
-      seatY = 0.062; mouthR = 0.08; break;
+      seatY = 0.062; mouthR = 0.08; inR = 0.072; break;
     }
     default: break;
   }
@@ -127,9 +128,9 @@ export function buildVessel(id) {
   if (sc) {
     const inner = new THREE.Group(); inner.scale.set(sc[0], sc[1], sc[0]);
     while (group.children.length) inner.add(group.children[0]);
-    group.add(inner); rTop *= sc[0]; rBot *= sc[0]; mouthR *= sc[0]; h *= sc[1]; seatY *= sc[1];
+    group.add(inner); rTop *= sc[0]; rBot *= sc[0]; mouthR *= sc[0]; inR *= sc[0]; h *= sc[1]; seatY *= sc[1];
   }
-  return { group, def, id, seatY, mouthR, rTop, rBot, h, kind: def.kind, lift };
+  return { group, def, id, seatY, mouthR, rTop, rBot, h, kind: def.kind, lift, inR };
 }
 
 // little acrylic stand that holds pointed vessels upright

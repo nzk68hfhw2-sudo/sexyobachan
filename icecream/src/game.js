@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { G, rig, toScreen, snapshot, panOfWorld, applyQuality, holdQualityMonitor, input } from './core.js';
 import { shop, layoutTubs, CT, titlePose, waitSpot } from './shop.js';
 import { S, hooks, ext, saveSoon, saveNow, has, hasMachine, owned, buy, unlockAll, resetSave, netaOwned, addMoney, ALL } from './state.js';
-import { ui, el, esc, button, iconHtml, SVG } from './ui.js';
+import { ui, el, esc, keep, button, iconHtml, SVG } from './ui.js';
 import { sfx } from './audio.js';
 import { ST, goStation, leaveStations, stackHome, clearPlate, autoBuild, refreshSoftLabels } from './stations.js';
 import { BASES, TOPPINGS, MIXINS, RIBBONS, VESSELS, MACHINES, byId, mixinById, canonRecipe, resultKey, countCombos, jpBig, commaBig } from './data.js';
@@ -27,8 +27,8 @@ export function initGame() {
   hooks.onStation = () => refreshBell();
   hooks.guide = guide; hooks.nudge = nudgeTab;
   hooks.pickSoftFlavor = pickSoftFlavor; hooks.setMoney = setMoney;
-  ui.hudCb = (k) => { if (k === 'shop') openShop(); else if (k === 'zukan') openZukan(); else if (k === 'settings') openSettings(); else if (k === 'home') ui.confirm('タイトルに もどる？\n（つくりかけは きえます）', 'もどる', toTitle); };
-  layoutTubs(owned('base').map((b) => b.id));
+  ui.hudCb = (k) => { if (k === 'shop') openShop(); else if (k === 'zukan') openZukan(); else if (k === 'settings') openSettings(); else if (k === 'home') ui.confirm('タイトルに もどる？\n（つくりかけは きえます）', 'タイトルへ', toTitle, 'つづける'); };
+  layoutTubs(owned('base').map((b) => b.id)); shelfCovers();
   refreshSoftLabels();
   sfx.setVolume(S.save.vol); sfx.setMute(!!S.save.mute);
   if (S.save.quality >= 0) { G.quality = S.save.quality; G.lockQuality = true; applyQuality(); }
@@ -36,7 +36,7 @@ export function initGame() {
   queueIcons(warm);
   toTitle(true);
   // screen size / orientation changed: the shots are composed for the aspect, so compose them again
-  G.onResize = () => { ui.measure(); if (S.mode === 'title') rig.go(titlePose(ui.titleBand()), 0); else if (cust && (S.phase === 'enter' || S.phase === 'serve')) frameCustomer(0.3, true); else if (cust && S.phase === 'make') custWait(true); };
+  G.onResize = () => { ui.measure(); sideShot(ui.modalOpen); if (S.mode === 'title') rig.go(titlePose(ui.titleBand()), 0); else if (cust && (S.phase === 'enter' || S.phase === 'serve')) frameCustomer(0.3, true); else if (cust && S.phase === 'make') custWait(true); };
 }
 function tabs() {
   const t = [{ id: 'vessel', label: 'うつわ', icon: 'vessel' }, { id: 'scoop', label: 'すくう', icon: 'scoop' }];
@@ -54,6 +54,7 @@ function refreshBell() {
 //   to: the tab to point at ('bell' = the serve button, null = nothing in particular); auto: it is really missing from
 //   the order, so the game may walk there by itself; hint: one line for the player; flavor: the base to scoop next.
 // ctx: 'plate' when a ball was just put on the cold plate.
+const WRONG = 'ちゅうもんと ちがう アイスだよ。「まぜる」の「すてる」で かたづけよう';
 function guide(ctx) {
   const st = ST.stack, o = S.order, P = ST.plate, n = st.pieces.length, done = S.mode === 'free' ? 'できた！' : 'わたす';
   if (!st.vessel) return { to: 'vessel', auto: false, hint: 'たなの うつわを タップ！' };
@@ -71,11 +72,13 @@ function guide(ctx) {
       const c = canonRecipe(p), need = { [c.a]: c.b && p.ratio != null && c.ratio === 0 ? 2 : 1 }, cnt = {}; // "more of one" = two balls of it
       if (c.b) need[c.b] = p.ratio != null && c.ratio === 2 ? 2 : 1;
       for (const id of P.bases) cnt[id] = (cnt[id] || 0) + 1;
+      // what is on the plate cannot become this scoop (the second ball of the last mix, a wrong flavour): clear it first
+      if (P.n && (P.locked ? canonRecipe(P.locked).a !== c.a || (canonRecipe(P.locked).b || '') !== (c.b || '') : P.bases.some((id) => !need[id]))) return { to: 'mix', auto: false, hint: WRONG };
       const lack = Object.keys(need).find((id) => (cnt[id] || 0) < need[id]);
       if (lack && !P.locked) return { to: 'scoop', auto: true, flavor: lack, plate: true, hint: `${byId[lack].name}を ${cnt[lack] ? 'もう ひとつ' : 'すくって'} プレートに のせよう` };
       return { to: 'mix', auto: true, hint: P.locked ? 'プレートの アイスを すくって のせよう' : '「まぜる」で しあげて すくおう' };
     }
-    if (onPlate && ctx === 'plate') return { to: 'mix', auto: true, hint: 'プレートの アイスを すくって のせよう' };
+    if (onPlate && ctx === 'plate') { const L = P.locked && canonRecipe(P.locked), fits = L ? L.a === p.a && !L.b : P.bases.every((id) => id === p.a); return { to: 'mix', auto: fits, hint: fits ? 'プレートの アイスを すくって のせよう' : WRONG }; }
     return { to: 'scoop', auto: true, flavor: p.a, hint: `つぎは ${byId[p.a].name}を すくおう` };
   }
   const have = st.toppings(), lackT = o.toppings.filter((id) => !have[id]);
@@ -94,7 +97,7 @@ function setMoney() { ui.setMoney(S.save.money); const t = shop.regDisplay; if (
 // ---------------------------------------------------------------------------
 function toTitle(first) {
   flowTok++; S.mode = 'title'; S.phase = 'title'; S.busy = false; S.order = null; meta.reset();
-  ui.closeModal(); ui.hideBubble(); ui.showHud(false); leaveStations(); removeCustomer();
+  ui.closeModal(); sideShot(); ui.hideBubble(); ui.showHud(false); leaveStations(); removeCustomer();
   ST.stack.clear(); clearPlate(); stackHome(); clearDebris(); ST.stack.root.visible = true; ST.stack.root.scale.setScalar(1); S.held = false;
   ui.showTitle({
     comboShort: 'やく ' + jpBig(COMBO.text, 1).replace('穣', '穣（じょう）') + ' 通り', comboFull: commaBig(COMBO.text), tip: pick(TIPS),
@@ -110,7 +113,7 @@ function logoTap() {
   const n = logoTaps.push(now);
   if (n >= 10) {
     logoTaps.length = 0; sfx.play('rare');
-    ui.confirm('ひみつの コマンド！\nフレーバーや きかいを ぜんぶ\nつかえるように する？（おためし）', 'する', () => { unlockAll(); layoutTubs(owned('base').map((b) => b.id)); ST.stack.maxPieces = 3; refreshSoftLabels(); sfx.play('unlock'); ui.toast('ぜんぶ かいほう した！'); }, 'やめる', { title: 'ひみつ', color: '#b9a4e6' });
+    ui.confirm('ひみつの コマンド！\nフレーバーや きかいを ぜんぶ\nつかえるように する？（おためし）', 'する', () => { unlockAll(); layoutTubs(owned('base').map((b) => b.id)); shelfCovers(); shop.plate.visible = true; ST.stack.maxPieces = 3; refreshSoftLabels(); sfx.play('unlock'); ui.toast('ぜんぶ かいほう した！'); }, 'やめる', { title: 'ひみつ', color: '#b9a4e6' });
     return 2;
   }
   if (n >= 5) { sfx.play('star', { i: n - 5, vol: 0.5 }); return 1; } // from the 5th tap on: a little rising chime and a wiggle
@@ -157,7 +160,7 @@ function custPose(headroom) {
   let fov = 38, tan = Math.tan((fov * Math.PI) / 360); const DMAX = 3.2;
   if (G.h / (2 * k * tan) > DMAX) { tan = Math.min(Math.tan((23.5 * Math.PI) / 180), G.h / (2 * k * DMAX)); fov = (Math.atan(tan) * 360) / Math.PI; k = Math.max(k, G.h / (2 * DMAX * tan)); }
   const ty = (top + low) / 2 + ((y1 + y2) / 2 + (y2 - y1) * 0.03 - (G.uiTop + free / 2)) / k;
-  return { name: 'counter', t: [shop.CUSTOMER.x, ty, shop.CUSTOMER.z], d: [0.17, 0.15, -1], w: 0.01, h: free / (2 * k), fov, s: 2.2 }; // seen a little from the side: the sneeze-guard post of the case stays out of the shot
+  return { name: 'counter', t: [shop.CUSTOMER.x, ty, shop.CUSTOMER.z], d: [0.17 + (fov - 38) * 0.017, 0.15, -1], w: 0.01, h: free / (2 * k), fov, s: 2.2 }; // seen a little from the side, and more so with the wider lens: the sneeze-guard post of the case stays out of the shot
 }
 let framedTop = -1;
 function frameCustomer(dur, force) {
@@ -276,7 +279,7 @@ function recall() {
   if (!S.order || !S.order.usual) return;
   S.order = meta.peek(); sfx.play('peek');
   if (S.phase !== 'make') { showOrder(); return; }
-  ui.setTicket(orderBody(S.order), (cv) => drawOrder(cv, S.order)); ui.toast('おもいだした！');
+  ui.setTicket(orderBody(S.order, 1), (cv) => drawOrder(cv, S.order)); ui.toast('おもいだした！');
   const g = guide(); ui.setHint(g.hint); nudgeTab(g.to === S.station ? null : g.to);
 }
 // rare event: somebody who orders nothing, says one thing, leaves a coin on the counter and goes
@@ -297,7 +300,7 @@ function say(kind, text, o = {}) {
 function beginMake() {
   S.phase = 'make'; S.busy = false; ui.hideBubble(); ui.showBottom(true); tabs();
   if (S.order.usual) ui.setTicket('いつもの！', (cv) => drawOrder(cv, S.order), null, { label: 'おもいだす', fn: recall });
-  else ui.setTicket(orderBody(S.order), (cv) => drawOrder(cv, S.order));
+  else ui.setTicket(orderBody(S.order, 1), (cv) => drawOrder(cv, S.order));
   meta.begin();
   if (cust) { cust.c3d.play('idle'); custWait(); }
   goStation('vessel');
@@ -448,27 +451,35 @@ function walkOut(slam) {
     c3d.group.visible = false; if (carrying && S.held && cust && cust.c3d === c3d) { S.held = false; ST.stack.root.visible = false; }
   } });
 }
+// Wide screens: the result card stands at the right (CSS: #ti-modal.side) and the picture slides left by half of what it
+// takes, so the customer is seen beside the card instead of under it. Upright screens keep the card at the bottom.
+let sideTw = null;
+function sideShot(on) {
+  const m = ui.els['ti-modal'], p = m.firstChild, to = on && p && m.classList.contains('side') && p.offsetLeft + p.offsetWidth / 2 > G.w * 0.55 ? Math.round((G.w - p.offsetLeft) / 2) : 0, from = rig.ox;
+  if (sideTw) sideTw.cancel(); sideTw = null;
+  if (to !== from) sideTw = tween(0.4, (e) => { rig.ox = lerp(from, to, e); G.invalidate(); });
+}
 function showResult(o) {
   const { j, result } = o, body = el('div'), mx = o.mx || { lines: [], badges: [], sum: 0, done: [], pitch: 1 }, tok = flowTok;
   const stars = el('div', 'ti-stars'); for (let i = 0; i < 5; i++) stars.appendChild(el('div', 'ti-star', SVG.star)); body.appendChild(stars);
   body.appendChild(el('div', 'ti-big', esc(STAR_WORDS[j.stars] || '')));
   const top = el('div'); top.style.cssText = 'display:flex;gap:10px;align-items:center';
   if (o.img) { const im = el('img'); im.src = o.img; im.style.cssText = 'width:96px;height:96px;border-radius:16px;flex:none;box-shadow:0 3px 0 #f3dfe6'; top.appendChild(im); }
-  const nm = el('div', '', `<div style="font-size:16px;color:#d9507f;line-height:1.3">${esc(o.name)}</div>${o.isNew ? '<span class="ti-badge new">ずかんに とうろく！</span>' : ''}${o.sp ? `<span class="ti-badge sp">${o.spNew ? 'しょうごう GET：' : ''}${esc(o.sp.title)}</span>` : ''}${mx.badges.join('')}`);
+  const nm = el('div', '', `<div style="font-size:16px;color:#d9507f;line-height:1.3">${keep(o.name, 12)}</div>${o.isNew ? '<span class="ti-badge new">ずかんに とうろく！</span>' : ''}${o.sp ? `<span class="ti-badge sp">${o.spNew ? 'しょうごう GET：' : ''}${esc(o.sp.title)}</span>` : ''}${mx.badges.join('')}`);
   nm.style.flex = '1'; top.appendChild(nm); body.appendChild(top);
-  body.appendChild(el('div', 'ti-note', esc(o.sp ? o.sp.comment : o.comment)));
+  body.appendChild(el('div', 'ti-note', keep(o.sp ? o.sp.comment : o.comment)));
   if (mx.broke) body.appendChild(el('div', 'ti-brk', `れんぞく ★5 が ×${mx.broke} で とぎれた…`));
   const total = o.pay + o.tip + o.bonus + mx.sum;
   if (S.mode === 'order') {
     const m = el('div', 'ti-note');
-    m.innerHTML = `<div class="ti-money"><span>おだい</span><span>¥${o.pay}</span></div>` + (o.tip ? `<div class="ti-money"><span>チップ</span><span>¥${o.tip}</span></div>` : '') + (o.bonus ? `<div class="ti-money"><span>とくべつボーナス</span><span>¥${o.bonus}</span></div>` : '') + mx.lines.map((l) => `<div class="ti-money ${l[1] < 0 ? 'neg' : 'ex'}"><span>${esc(l[0])}</span><span>${l[1] < 0 ? '−' : ''}¥${Math.abs(l[1])}</span></div>`).join('') + `<div class="ti-money sum"><span>ごうけい</span><span>${total < 0 ? '−' : '+'}¥${Math.abs(total)}</span></div>`;
+    m.innerHTML = `<div class="ti-money"><span>おだいきん</span><span>¥${o.pay}</span></div>` + (o.tip ? `<div class="ti-money"><span>チップ</span><span>¥${o.tip}</span></div>` : '') + (o.bonus ? `<div class="ti-money"><span>とくべつボーナス</span><span>¥${o.bonus}</span></div>` : '') + mx.lines.map((l) => `<div class="ti-money ${l[1] < 0 ? 'neg' : 'ex'}"><span>${esc(l[0])}</span><span>${l[1] < 0 ? '−' : ''}¥${Math.abs(l[1])}</span></div>`).join('') + `<div class="ti-money sum"><span>ごうけい</span><span>${total < 0 ? '−' : '+'}¥${Math.abs(total)}</span></div>`;
     body.appendChild(m);
   } else if (o.reaction && o.reaction.text) body.appendChild(el('div', 'ti-note', `<b>あじみがかり：</b>${esc(o.reaction.text)}`));
   const foot = S.mode === 'order'
-    ? [button('しいれ', 'cream', () => { ui.closeModal(); openShop(() => finishCustomer()); }), button('つぎの おきゃくさん', 'mint main', () => { ui.closeModal(); finishCustomer(); }, 'start')]
-    : [button('タイトル', 'cream', () => toTitle()), button('もういっこ つくる', 'mint main', () => { ui.closeModal(); startFree(); }, 'start')];
+    ? [button('しいれ', 'cream', () => { ui.closeModal(); sideShot(); openShop(() => finishCustomer()); }), button('つぎの おきゃくさん', 'mint main', () => { ui.closeModal(); sideShot(); finishCustomer(); }, 'start')]
+    : [button('タイトル', 'cream', () => toTitle()), button('もういっこ つくる', 'mint main', () => { ui.closeModal(); sideShot(); startFree(); }, 'start')];
   ui.hideBubble();
-  ui.modal(S.mode === 'order' ? 'けっか' : 'できあがり！', body, { close: false, foot });
+  ui.modal(S.mode === 'order' ? 'けっか' : 'できあがり！', body, { close: false, foot, side: true }); sideShot(true);
   const els = stars.children;
   for (let i = 0; i < j.stars; i++) after(0.25 + i * 0.22, () => { els[i].classList.add('on'); sfx.play('star', { i }); });
   after(0.3 + j.stars * 0.22, () => {
@@ -502,7 +513,7 @@ function openShop(onClose) {
     body.innerHTML = '';
     const xt = ext.shopTabs.find((t) => t.id === cat);
     if (xt) { xt.render(body, () => { setMoney(); render(true); }); if (sc) sc.scrollTop = y; return; }
-    body.appendChild(el('div', 'ti-note', `しょじきん <b>¥${S.save.money}</b>　<span style="font-size:11px;color:#96707c">むらさきの わくは「あやしい しいれ」</span>`));
+    body.appendChild(el('div', 'ti-note', `しょじきん <b>¥${S.save.money}</b>　<span style="font-size:11px;color:#96707c">むらさきの わくは<span class="ti-nb">「あやしい しいれ」</span></span>`));
     const list = ALL[cat].slice().sort((a, b) => (has(cat, a.id) ? 1 : 0) - (has(cat, b.id) ? 1 : 0) || a.cost - b.cost);
     for (const o of list) {
       const own = has(cat, o.id), row = el('div', 'ti-row' + (own ? ' own' : '') + (o.neta ? ' neta' : ''));
@@ -524,8 +535,10 @@ function openShop(onClose) {
   const chips = ui.chips(CATS.map((c) => ({ id: c[0], label: c[1] })).concat(ext.shopTabs.map((t) => ({ id: t.id, label: t.label }))), cat, (id) => { cat = id; render(); });
   ui.modal('しいれ', body, { chips, onClose, color: '#7fd9bd' }); sfx.play('open'); render();
 }
+const shelfCovers = () => { for (const sl of shop.shelfSlots) sl.userData.cover.visible = !has('vessel', sl.userData.id); G.invalidate(); }; // the shelf in the background shows a new vessel at once
 function onBought(cat, o) {
   if (cat === 'base') layoutTubs(owned('base').map((b) => b.id));
+  if (cat === 'vessel') shelfCovers();
   if (cat === 'machine') { ST.stack.maxPieces = hasMachine('triple') ? 3 : 2; shop.plate.visible = hasMachine('plate'); refreshSoftLabels(); if (S.phase === 'make') { tabs(); custWait(); } }
   ui.toast('「' + o.name + '」が つかえるように なった！');
   queueIcons([[cat, o.id]]);
@@ -540,7 +553,7 @@ function openZukan(start) {
     const xt = ext.zukanTabs.find((t) => t.id === tab);
     if (xt) xt.render(body, render);
     else if (tab === 'works') {
-      body.appendChild(el('div', 'ti-note', `みつけた かず <b>${found}</b> / 全 ${esc(jpBig(COMBO.text, 2))} 通り<br><span style="font-size:11.5px;color:#96707c">しょうごう：${esc(rank.title)}${S.storageOk ? '' : '　※この かんきょうでは ほぞん されません'}</span>`));
+      body.appendChild(el('div', 'ti-note', `みつけた かず <b>${found}</b> / やく ${esc(jpBig(COMBO.text, 1))} 通り<br><span style="font-size:11.5px;color:#96707c">しょうごう：${esc(rank.title)}${S.storageOk ? '' : '　※この かんきょうでは ほぞん されません'}</span>`));
       if (!found) { body.appendChild(el('div', 'ti-big', 'まだ なにも ないよ。<br>つくると ここに のこる！')); return; }
       const grid = el('div', 'ti-grid');
       keys.slice().reverse().forEach((k) => {
@@ -584,7 +597,7 @@ function openSettings() {
   body.appendChild(el('div', 'ti-note', 'BGMは ありません。こうかおんを たのしんでね。<br><span style="font-size:11.5px;color:#96707c">' + (S.storageOk ? 'ずかんと おかねは この たんまつに ほぞん されます。' : 'この かんきょうでは ほぞん できないので、とじると きえます。') + '</span>'));
   const row = el('div'); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:10px';
   row.appendChild(button('あそびかた', 'small mint', () => openTutorial(() => openSettings())));
-  row.appendChild(button('データを けす', 'small cream', () => ui.confirm('ずかんも おかねも\nぜんぶ きえます。いい？', 'けす', () => { resetSave(); saveNow(); layoutTubs(owned('base').map((b) => b.id)); refreshSoftLabels(); setMoney(); toTitle(); }, 'やめる', { danger: true })));
+  row.appendChild(button('データを けす', 'small cream', () => ui.confirm('ずかんも おかねも\nぜんぶ きえます。いい？', 'けす', () => { resetSave(); saveNow(); layoutTubs(owned('base').map((b) => b.id)); shelfCovers(); refreshSoftLabels(); setMoney(); toTitle(); }, 'やめる', { danger: true })));
   body.appendChild(row);
   ui.modal('せってい', body, { color: '#b9a4e6' }); sfx.play('open');
 }
@@ -603,8 +616,9 @@ function openTutorial(done) {
 }
 function pickSoftFlavor(which, done) {
   const body = el('div', 'ti-grid'); body.style.gridTemplateColumns = 'repeat(4,1fr)';
+  const want = []; for (const p of (S.order && S.order.pieces) || []) if (p.type === 'soft') want.push(p.a, p.b); // (a hidden 「いつもの」 has no pieces: nothing is given away)
   for (const b of owned('base')) {
-    const c = el('button', 'ti-card', `${iconHtml(getIcon('base', b.id), b.c).replace('<img', '<img style="aspect-ratio:1/1"')}<span>${esc(b.name)}</span>`); c.style.minHeight = '0';
+    const c = el('button', 'ti-card', `${iconHtml(getIcon('base', b.id), b.c).replace('<img', '<img style="aspect-ratio:1/1"')}<span>${esc(b.name)}</span>${want.includes(b.id) ? '<em>ちゅうもん</em>' : ''}`); c.style.minHeight = '0';
     c.addEventListener('click', () => { sfx.play('lever'); if (which === 'A') S.save.softA = b.id; else S.save.softB = b.id; saveSoon(); ui.closeModal(); done(); }); body.appendChild(c);
   }
   ui.modal((which === 'A' ? 'ひだり' : 'みぎ') + 'の タンクに いれる あじ', body, { color: '#7fd9bd' }); sfx.play('open');

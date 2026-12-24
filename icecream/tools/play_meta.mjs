@@ -71,8 +71,8 @@ if (parts.includes('combo') || parts.includes('book')) {
   chk('combo grows 1, 2, 3 with ★5', rs[0].cb === 1 && rs[1].cb === 2 && rs[2].cb === 3, rs.map((r) => [r.stars, r.cb]));
   const r10 = (v) => Math.round(v / 10) * 10;
   chk('no combo tip on the first ★5', rs[0].lines['コンボチップ ×1'] === undefined && !rs[0].badges.some((b) => /れんぞく/.test(b)), rs[0].lines);
-  chk('x2 tip = 10 % of the price', rs[1].lines['コンボチップ ×2'] === r10(rs[1].lines['おだい'] * 0.1), rs[1].lines);
-  chk('x3 tip = 20 % of the price', rs[2].lines['コンボチップ ×3'] === r10(rs[2].lines['おだい'] * 0.2), rs[2].lines);
+  chk('x2 tip = 10 % of the price', rs[1].lines['コンボチップ ×2'] === r10(rs[1].lines['おだいきん'] * 0.1), rs[1].lines);
+  chk('x3 tip = 20 % of the price', rs[2].lines['コンボチップ ×3'] === r10(rs[2].lines['おだいきん'] * 0.2), rs[2].lines);
   chk('card shows the combo badge', rs[2].badges.includes('れんぞく ★5 ×3！'), rs[2].badges);
   chk('total on the card = money gained', rs[2].lines['ごうけい'] === rs[2].gain, [rs[2].lines['ごうけい'], rs[2].gain]);
   chk('register / coin pitch climbs a scale', near(pitchOf(rs[0], 'register'), 1) && near(pitchOf(rs[1], 'register'), Math.pow(2, 2 / 12)) && near(pitchOf(rs[2], 'register'), Math.pow(2, 4 / 12)) && near(pitchOf(rs[2], 'coin'), Math.pow(2, 4 / 12)), rs.map((r) => pitchOf(r, 'register').toFixed(3)));
@@ -123,7 +123,7 @@ if (parts.includes('usual')) {
   chk('ticket hides the recipe and offers おもいだす (44 px)', /いつもの/.test(u.tx) && !/まっちゃ/.test(u.tx) && u.bw >= 44 && u.bh >= 44, u);
   await shot('usual_ticket');
   let r = await serve();
-  chk('served right from memory: ★5 and a visible きおくボーナス', r.stars === 5 && r.lines['きおくボーナス'] === Math.max(100, Math.round(r.lines['おだい'] * 0.05) * 10) && r.badges.includes('きおくボーナス！') && r.snd.some((x) => x[0] === 'memory'), r);
+  chk('served right from memory: ★5 and a visible きおくボーナス', r.stars === 5 && r.lines['きおくボーナス'] === Math.max(100, Math.round(r.lines['おだいきん'] * 0.05) * 10) && r.badges.includes('きおくボーナス！') && r.snd.some((x) => x[0] === 'memory'), r);
   await shot('usual_card');
   await next();
   // second time: peek in the bubble
@@ -300,7 +300,7 @@ if (parts.includes('events')) {
   chk('critic: banner, own sound, name and rule on the sheet, tag', /ひょうろんかの/.test(s.nm) && /2ばい/.test(s.note) && s.tags.includes('ひょうろんか') && s.snd.includes('ev_critic'), s);
   await shot('ev_critic_sheet');
   await startMake(); let r = await serve();
-  chk('critic ★5: the price counts twice', r.lines['ひょうろんか ×2'] === r.lines['おだい'] && r.badges.includes('ひょうろんか'), r.lines);
+  chk('critic ★5: the price counts twice', r.lines['ひょうろんか ×2'] === r.lines['おだいきん'] && r.badges.includes('ひょうろんか'), r.lines);
   await shot('ev_critic_card'); await next();
   await waitOrder(); await startMake(); r = await serve(POOP);
   chk('critic ★1: fine of ¥100, total = sum of the lines = money change', r.stars === 1 && r.lines['ばっきん'] === -100 && r.gain === r.lines['ごうけい'] && r.gain === Object.keys(r.lines).reduce((n, k) => n + (k === 'ごうけい' ? 0 : r.lines[k]), 0), r);
@@ -354,7 +354,7 @@ if (parts.includes('events')) {
   chk('rich: own sound, rule on the sheet', /おかねもちの/.test(s.nm) && /3ばい/.test(s.note) && s.snd.includes('ev_rich'), s);
   await startMake();
   r = await serve({ vessel: 'cone', pieces: [{ type: 'scoop', a: 'wasabi' }], toppings: [] });
-  chk('rich + something odd: price x3 (two more on top)', r.lines['おかねもち ×3'] === Math.min(1500, r.lines['おだい'] * 2) && r.lines['おだい'] > 0, r);
+  chk('rich + something odd: price x3 (two more on top)', r.lines['おかねもち ×3'] === Math.min(1500, r.lines['おだいきん'] * 2) && r.lines['おだいきん'] > 0, r);
   await shot('ev_rich_card'); await next();
   await waitOrder(); await startMake(); r = await serve();
   chk('rich, nothing odd: ordinary price', r.lines['おかねもち ×3'] === undefined, r.lines);

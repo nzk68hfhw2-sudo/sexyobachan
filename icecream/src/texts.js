@@ -588,8 +588,8 @@ function orderPieceShort(p) {
   return s;
 }
 const OMAKASE = ['おまかせで！', 'なんでもいいです。ほんとに なんでも', 'あなたの おすすめを', 'いちばん自信のあるやつ', '店長の きまぐれで'];
-// order content only (no customer flavoring). up to ~3-4 short lines.
-export function orderBody(order) {
+// order content only (no customer flavoring). up to ~3-4 short lines. full: every topping by name (the ticket)
+export function orderBody(order, full) {
   if (!order) return 'おまかせで！';
   const ps = order.pieces || [], n = ps.length, V = order.vessel && VES[order.vessel];
   if (order.any || !n) return (V ? V.name + 'で、' : '') + pickH(OMAKASE, hashStr(JSON.stringify(order.toppings || []) + (order.vessel || '')));
@@ -604,7 +604,7 @@ export function orderBody(order) {
   const tops = (order.toppings || []).filter((t) => TOP[t]);
   if (tops.length) {
     const names = tops.map((t) => TOP[t].name);
-    lines.push('トッピングは ' + (names.length > 4 ? names.slice(0, 4).join('・') + ' ほか' + (names.length - 4) + 'こ' : names.join('・')));
+    lines.push('トッピングは ' + (names.length > 4 && !full ? names.slice(0, 4).join('・') + ' ほか' + (names.length - 4) + 'こ' : names.join('・')));
   }
   return lines.join('\n');
 }
@@ -1193,10 +1193,10 @@ export function randomCustomerName(rnd) {
 
 export const TUTORIAL = [
   { title: 'いらっしゃいませ！', text: 'お客さんの ふきだしを見て、\n注文どおりの アイスを つくろう。\n（どおりじゃなくても、つくれてしまう）' },
-  { title: '① うつわ と すくう', text: 'たなの うつわを タップ。\nケースのアイスを 指で ごしごし こすると、\nまるい玉に なるよ。' },
-  { title: '② のせる', text: '玉を コーンの上まで はこんで、指を はなす。\nズレると かたむく。雑だと たおれる。' },
-  { title: '③ ソフト と トッピング', text: 'ソフトは コーンを おさえて ぐるぐる。\nトッピングは 下のトレーから ひっぱって のせる。\nふりかけ・ソースは、えらんでから\nアイスの上で 指を うごかす。' },
-  { title: '④ わたす', text: 'できたら ベルを チーン。\n…あと、店のおくに 変なマシンが あるけど、\n気にしなくて だいじょうぶ。たぶん。' },
+  { title: 'うつわ と すくう', text: 'たなの うつわを タップ。\nケースのアイスを 指で ごしごし こすると、\nまるい玉に なるよ。' },
+  { title: 'のせる', text: '玉は 指に ついてくる。\nうつわの上まで はこんで、指を はなす。\nズレると かたむく。雑だと たおれる。' },
+  { title: 'ソフト と トッピング', text: 'ソフトは おしたまま 指を ぐるぐる。\nどこで 回しても だいじょうぶ。\nトッピングは 下のトレーで えらんで、\nアイスに タッチ。ふりかけ・ソースは\nアイスの上で 指を うごかす。' },
+  { title: 'わたす', text: 'できたら 右下の「わたす」で チーン。\n…あと、店のおくに 変なマシンが あるけど、\n気にしなくて だいじょうぶ。たぶん。' },
 ];
 
 export const TIPS = [

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { G, rig, input, setRay, ray, toScreen, panOf, panOfWorld, std, mesh } from './core.js';
 import { shop, CT, setTubPage } from './shop.js';
-import { Stack, Scoop, Swirl, SR } from './ice.js';
+import { Stack, Scoop, Swirl, SR, SW } from './ice.js';
 import { S, hooks, has, hasMachine, owned, saveSoon } from './state.js';
 import { ui } from './ui.js';
 import { sfx } from './audio.js';
@@ -103,7 +103,7 @@ export function leaveStations() { if (handlers[ST.cur] && handlers[ST.cur].leave
 // ---------------------------------------------------------------------------
 const vesselSt = {
   enter() {
-    rig.go('vessel', 0.8); ui.setTray(null); ui.setHint('たなの うつわを タップ！');
+    rig.go('vessel', 0.8); ui.setTray(null); ui.setHint(ST.stack.hasContent ? 'うつわを えらびなおすと さいしょから つくれるよ' : 'たなの うつわを タップ！');
     for (const s of shop.shelfSlots) s.userData.cover.visible = !has('vessel', s.userData.id);
   },
   down(p) {
@@ -540,7 +540,7 @@ const SG = { g: null, mat: null, turn: 0, op: 0, ang: 0, on: false };
 function swirlGuideShow(pos) {
   if (S.save.swirlTip) return;
   if (!SG.g) { // ring + comet tail + dot, merged into one small mesh (one draw call) that spins as a whole
-    const parts = [[new THREE.RingGeometry(0.05, 0.056, 40), 0xffa9c6, 0], [new THREE.RingGeometry(0.0475, 0.0585, 20, 1, 0, 1.3), 0xff4f8b, 0], [new THREE.CircleGeometry(0.0165, 20), 0xff4f8b, 0.053], [new THREE.CircleGeometry(0.0105, 16), 0xffffff, 0.053]];
+    const parts = [[new THREE.RingGeometry(0.05, 0.056, 32), 0xffa9c6, 0], [new THREE.RingGeometry(0.0475, 0.0585, 10, 1, 0, 1.3), 0xff4f8b, 0], [new THREE.CircleGeometry(0.0165, 14), 0xff4f8b, 0.053], [new THREE.CircleGeometry(0.0105, 12), 0xffffff, 0.053]];
     const pos3 = [], col = [], c = new THREE.Color();
     for (const [g0, hex, x] of parts) { const ng = g0.toNonIndexed(), at = ng.attributes.position; c.setHex(hex); for (let i = 0; i < at.count; i++) { pos3.push(at.getX(i) + x, at.getY(i), 0); col.push(c.r, c.g, c.b); } g0.dispose(); ng.dispose(); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos3, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -597,6 +597,23 @@ function buttTap(g) {
   BG.taps = 0; BG.sulking = true; s.sulkT = 2.6; s.mad = 1; s.tick = 0; b.jiggle(1.2); rig.shake = 0.012;
   sfx.play('buttSulk', { pan: panOf(g.x) }); ui.toast('ぷいっ。……すねた'); ui.setHint('…しばらく そっと して おこう');
 }
+// the nozzle that gives the swirl the order asks for next: 0 / 1 / 2, -1 = a tank has to be refilled first, null = no wish
+function wantNozzle() {
+  const p = nextPiece(); if (!p || p.type !== 'soft' || !p.a) return null; const A = S.save.softA, B = S.save.softB;
+  if (p.b) return hasMachine('twist') && ((A === p.a && B === p.b) || (A === p.b && B === p.a)) ? 1 : -1;
+  return A === p.a ? 0 : B === p.a ? 2 : -1;
+}
+// How big a swirl comes out, and how far above the seat it starts: [scale, lift]. On top of other pieces it is a little
+// smaller. Straight into a vessel it follows the mouth, and in a cup it never gets wider than the inside of the wall
+// (it used to poke through). k: shape overrides of the back machine; over: "far too much" keeps its size, and when
+// that cannot fit into the cup it sits on the rim and hangs over it.
+function swirlFit(st, kind, mul = 1, k, over) {
+  if (st.pieces.length) return [0.9 * mul, 0];
+  const v = st.vessel, K = SW[kind], s = Math.min(1.08, v.mouthR / 0.066) * mul;
+  const fit = v.inR ? (v.inR * 0.97) / (((k && k.R0) || K.R0) + 0.003 + ((k && k.tr) || K.tr) * (kind === 'poop' ? 1.1 : 1)) : 9;
+  return s <= fit ? [s, 0] : over ? [s, v.h - v.seatY + 0.004] : [fit, 0];
+}
+const BIGK = { tr: 0.041, H: 0.128 };
 function swirlSt(kind) {
   const poop = kind === 'poop';
   const st8 = {
@@ -614,17 +631,19 @@ function swirlSt(kind) {
     },
     enter() {
       ST.lastMake = poop ? 'butt' : 'soft';
-      if (!poop) { shop.soft.hidden[1] = !hasMachine('twist'); if (ST.softSel === 1 && !hasMachine('twist')) ST.softSel = 0; shop.soft.sel = ST.softSel; refreshSoftLabels(); }
+      if (!poop) { shop.soft.hidden[1] = !hasMachine('twist'); if (ST.softSel === 1 && !hasMachine('twist')) ST.softSel = 0; const wn = wantNozzle(); if (wn >= 0 && wn != null) ST.softSel = wn; shop.soft.sel = ST.softSel; refreshSoftLabels(); }
       if (poop) rig.go('butt', 0.85); else rig.go('soft', 0.85, this.pose());
       this.place(true); this.tray(); this.guide();
       const st = ST.stack, tip = !S.save.swirlTip;
-      ui.setHint(st.vessel && !st.canAdd() ? 'もう これいじょうは のらないよ' : poop ? (BG.sulking ? '…しばらく そっと して おこう' : BUTT_HINT) : tip ? 'おしたまま ぐるぐる！ どこで まわしても OK' : 'おしたまま ゆびを ぐるぐる まわして まこう');
+      ui.setHint(st.vessel && !st.canAdd() ? 'もう これいじょうは のらないよ' : poop ? (BG.sulking ? '…しばらく そっと して おこう' : BUTT_HINT) : this.refill() || (tip ? 'おしたまま ぐるぐる！ どこで まわしても OK' : 'おしたまま ゆびを ぐるぐる まわして まこう'));
       if (!poop) this.hum = sfx.loop('softHum', { v: 0.5, pan: 0 });
       else {
         BG.idle = rand(3.5, 5); // it moves by itself soon after you arrive: an invitation to poke it
         if (!S.save.buttTip) { S.save.buttTip = 1; saveSoon(); after(1.1, () => { if (ST.cur === 'butt') ui.toast('なでたり つついたり… メーターも みてね'); }); }
       }
     },
+    // the ordered flavour is in neither tank: say how to get it there ('' when there is nothing to say)
+    refill() { if (poop || wantNozzle() !== -1) return ''; const p = nextPiece(), miss = [p.a, p.b].filter((id) => id && id !== S.save.softA && id !== S.save.softB); return miss.length ? miss.map((id) => byId[id].name).join('と ') + 'は 「かえる」の ボタンで いれよう' : ''; },
     guide() { const st = ST.stack; if (st.vessel && st.canAdd()) swirlGuideShow(v2.set(this.rest.x, this.rest.y + st.topY() - 0.085, this.rest.z + 0.03)); else swirlGuideHide(); },
     // close-up on the chosen nozzle
     pose() { this.nozzle(v1); return { t: new THREE.Vector3(v1.x, v1.y - 0.1, v1.z + 0.04), w: 0.19, h: 0.29 }; },
@@ -643,7 +662,11 @@ function swirlSt(kind) {
       items.push({ id: 'A', label: 'ひだりの あじ', color: a.c, badge: 'かえる', badgeK: 3, sound: 'tap' }, { id: 'B', label: 'みぎの あじ', sound: 'tap', color: b.c, badge: 'かえる', badgeK: 3 });
       ui.setTray(items, (id) => {
         if (id[0] === 'n') { this.select(+id[1]); return; }
-        if (hooks.pickSoftFlavor) hooks.pickSoftFlavor(id, () => { refreshSoftLabels(); this.tray(); });
+        if (hooks.pickSoftFlavor) hooks.pickSoftFlavor(id, () => { // (a tank now holds what was ordered: its nozzle is chosen, and the hint moves on)
+          refreshSoftLabels(); const wn = wantNozzle(), can = ST.stack.vessel && ST.stack.canAdd();
+          if (wn >= 0 && wn != null && wn !== ST.softSel && !this.f) this.select(wn); else this.tray();
+          if (can && wn != null) ui.setHint(this.refill() || 'おしたまま ゆびを ぐるぐる まわして まこう');
+        });
       });
     },
     down(p) {
@@ -672,12 +695,11 @@ function swirlSt(kind) {
       const f = this.f, st = ST.stack, turbo = poop && hasMachine('turbo');
       // gauge zone -> what comes out: 1 thin and runny, 2 just right (glossy), 3 far too much (oversized)
       const z = poop ? zoneOf(f.charge) || 1 : 0, big = z === 3;
-      const onTop = st.pieces.length > 0, scale = (onTop ? 0.9 : Math.min(1.08, st.vessel.mouthR / 0.066)) * (turbo ? 1.12 : 1) * (big ? 1.28 : 1);
       let sp;
-      if (poop) { sp = { gold: Math.random() < 1 / 14, z }; if (z === 1) sp.k = { tr: 0.0235, squash: 0.7, H: 0.1, R0: 0.055 }; else if (big) sp.k = { tr: 0.041, H: 0.128 }; }
+      if (poop) { sp = { gold: Math.random() < 1 / 14, z }; if (z === 1) sp.k = { tr: 0.0235, squash: 0.7, H: 0.1, R0: 0.055 }; else if (big) sp.k = BIGK; }
       else { const a = S.save.softA, b = S.save.softB; sp = ST.softSel === 0 ? { a } : ST.softSel === 2 ? { a: b } : { a, b }; }
       sp.phi0 = -Math.PI / 2; f.pend = 0; f.span = 0; f.fresh = true; f.hold = 0; f.back = 0;
-      const sw = (f.sw = new Swirl(kind, sp, scale)); st.addPiece(sw, 0, 0); f.phase = 'flow';
+      const fit = swirlFit(st, kind, (turbo ? 1.12 : 1) * (big ? 1.28 : 1), sp.k, big), sw = (f.sw = new Swirl(kind, sp, fit[0])); sw.bottom = fit[1]; st.addPiece(sw, 0, 0); f.phase = 'flow';
       if (poop) {
         sfx.stop(this.chg, 0.12); this.chg = null; shop.butt.state.held = f.charge;
         if (!sp.gold) { // colours and material numbers only (same shader as every other one)
@@ -1010,8 +1032,10 @@ export function autoBuild(spec) {
   const st = ST.stack; st.setVessel(spec.vessel || 'cone'); st.maxPieces = 3;
   for (const p of spec.pieces || []) {
     if (p.type === 'scoop') st.addPiece(new Scoop(p), 0, 0);
-    else if (p.type === 'soft') st.addPiece(new Swirl('soft', { a: p.a, b: p.b }, st.pieces.length ? 0.9 : 1).auto(1), 0, 0);
-    else st.addPiece(new Swirl('poop', { gold: !!p.gold }, st.pieces.length ? 0.9 : 1).auto(1), 0, 0);
+    else { // the same size and seat as one made by hand (z: 3 = the oversized one of the back machine)
+      const kind = p.type === 'soft' ? 'soft' : 'poop', big = p.z === 3, k = big ? BIGK : null, fit = swirlFit(st, kind, big ? 1.28 : 1, k, big);
+      const sw = new Swirl(kind, kind === 'soft' ? { a: p.a, b: p.b } : { gold: !!p.gold, k }, fit[0]); sw.bottom = fit[1]; st.addPiece(sw.auto(1), 0, 0);
+    }
   }
   stackHome();
   const tops = Array.isArray(spec.toppings) ? spec.toppings : Object.keys(spec.toppings || {});

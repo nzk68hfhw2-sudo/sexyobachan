@@ -533,7 +533,7 @@ export function createCustomer(lookIn, seed) {
   const timers = {};
   const every = (key, iv, dt, fn) => { timers[key] = (timers[key] || 0) + dt; while (timers[key] >= iv) { timers[key] -= iv; fn(); } };
   const F = (e, m, b, by) => { if (face) face.set(e, m, b === undefined ? 0 : b, by); };
-  const emblem = (tex, o2 = {}) => { const h = headPos(0, 0, 0); emit(tex, h.x + (o2.x || 0.2) * sc, h.y + (D.hr + 0.1) * sc, h.z + 0.1 * sc, 0, 0.22, 0, { life: o2.life || 1.0, s0: 0.11, s1: o2.s || 0.15, drag: 3 }); };
+  const emblem = (tex, o2 = {}) => { const h = headPos(0, 0, 0); emit(tex, h.x - (o2.x || 0.2) * sc, h.y + (D.hr + 0.1) * sc, h.z + 0.1 * sc, 0, 0.22, 0, { life: o2.life || 1.0, s0: 0.11, s1: o2.s || 0.15, drag: 3 }); };
   const noFace = !face || kind === 'ninja';
 
   const ANIMS = {

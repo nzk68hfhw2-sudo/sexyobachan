@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { skinNormal, labelTex } from './tex.js';
 import { clamp, lerp, TAU, smooth, rand, damp } from './util.js';
-import { std, mesh, G } from './core.js';
+import { std, mesh, G, fuse } from './core.js';
 
 // Pressure gauge: how long the lever is held before the finger starts to circle decides what comes out.
 // charge < ZN[0]: nothing (it retracts) | < ZN[1]: thin and runny | < ZN[2]: the green zone, glossy | above: far too much
@@ -69,11 +69,13 @@ export function buildButtMachine(warnTexts) {
   const plinth = mesh(new THREE.BoxGeometry(W * 0.96, 0.05, D * 0.96), dark, 0, 0.025, 0); group.add(plinth);
   // recessed bay under the butt, with drip tray
   const bay = mesh(new RoundedBoxGeometry(0.5, 0.5, 0.06, 3, 0.03), std(0xd9d2b6, 0.55), 0, 0.3, D / 2 - 0.02); group.add(bay);
-  const tray = mesh(new RoundedBoxGeometry(0.44, 0.03, 0.26, 3, 0.012), chrome, 0, 0.045, D / 2 + 0.1); group.add(tray);
-  for (let i = 0; i < 9; i++) group.add(mesh(new THREE.BoxGeometry(0.4, 0.004, 0.008), dark, 0, 0.062, D / 2 + 0.0 + i * 0.025, 0));
+  const tray = mesh(new RoundedBoxGeometry(0.44, 0.03, 0.26, 2, 0.012), chrome, 0, 0.045, D / 2 + 0.1); group.add(tray);
+  const slats = []; for (let i = 0; i < 9; i++) { const b = mesh(new THREE.BoxGeometry(0.4, 0.004, 0.008), dark, 0, 0.062, D / 2 + 0.0 + i * 0.025, 0); group.add(b); slats.push(b); }
+  fuse(slats);
   // collar where it comes out of the cabinet
   const collar = mesh(new THREE.TorusGeometry(0.265, 0.03, 12, 48), chrome, 0, 0.72, D / 2 - 0.005); collar.scale.set(1.12, 0.92, 0.6); group.add(collar);
-  for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU, b = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.012, 6), dark, Math.cos(a) * 0.3, 0.72 + Math.sin(a) * 0.245, D / 2 + 0.012, 1); b.rotation.x = Math.PI / 2; group.add(b); }
+  const bolts = []; for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU, b = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.012, 6), dark, Math.cos(a) * 0.3, 0.72 + Math.sin(a) * 0.245, D / 2 + 0.012, 1); b.rotation.x = Math.PI / 2; group.add(b); bolts.push(b); }
+  fuse(bolts);
 
   // ---- the butt ----
   const pivot = new THREE.Group(); pivot.position.set(0, 0.74, D / 2 + 0.02); pivot.rotation.x = 0.42; group.add(pivot);

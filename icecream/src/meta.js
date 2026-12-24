@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { G, snapshotBatch, snapshotWarm } from './core.js';
 import { S, hooks, ext, saveSoon, has, hasMachine, addMoney, netaOwned } from './state.js';
-import { ui, el, esc, button } from './ui.js';
+import { ui, el, esc, button, keep } from './ui.js';
 import { sfx } from './audio.js';
 import { CUSTOMERS, orderBody } from './texts.js';
 import { createCustomer } from './customer.js';
@@ -197,9 +197,9 @@ function lights(on, quick) {
 function receipt(go) {
   const s = S.save, d = s.day, body = el('div', 'ti-rc'), k = daily().g.filter((x) => x[2]).length;
   const row = (a, b) => `<div class="r"><span>${a}</span><span>${b}</span></div>`;
-  const work = (label, e) => { const z = s.zukan[e[0]]; return `<div class="w">${z && z.img ? `<img src="${z.img}" alt="">` : ''}<div><b>${label}</b> ${stars(e[1])}<br>${esc(e[3])}</div></div>`; };
+  const work = (label, e) => { const z = s.zukan[e[0]]; return `<div class="w">${z && z.img ? `<img src="${z.img}" alt="">` : ''}<div><b>${label}</b> ${stars(e[1])}<br>${keep(e[3], 12)}</div></div>`; };
   body.innerHTML = `<h4>たのしい アイス屋さん</h4><p>へいてん レシート　${s.dayN}にちめ</p><hr>` + row('おきゃくさん', d.c + 'にん') + row('うりあげ', '¥' + d.s) + row('（うち チップ）', '¥' + d.t) + row('さいこう れんぞく★5', '×' + d.cb) + '<hr>'
-    + (d.b ? work('きょうの いちばん', d.b) : '') + (d.w && d.b && d.w[0] !== d.b[0] ? work('きょうの ざんねん', d.w) : '') + (d.q ? `<hr><p>「${esc(d.q[1].replace(/\n/g, ' '))}」<br>— ${esc(d.q[0])}</p>` : '') + '<hr>'
+    + (d.b ? work('きょうの いちばん', d.b) : '') + (d.w && d.b && d.w[0] !== d.b[0] ? work('きょうの ざんねん', d.w) : '') + (d.q ? `<hr><p>${keep('「' + d.q[1].replace(/\n/g, ' ') + '」')}<br>— ${esc(d.q[0])}</p>` : '') + '<hr>'
     + (d.ev.length ? `<p>できごと：${EVK.filter((e) => d.ev.includes(e)).map((e) => EV[e].n).join('・')}</p>` : '') + row('きょうの おだい', k + ' / 3') + `<hr><p>${pick(RC_FOOT)}</p>`;
   s.dayN++; s.day = null; saveSoon(); refresh();
   ui.modal('へいてんの まとめ', body, { foot: [button('つぎの ひを ひらく', 'mint main', () => ui.closeModal(), 'start')], onClose: go, color: '#b9a4e6' });

@@ -62,6 +62,8 @@ check(await I(`return document.querySelector('#ti-canvas canvas')!==window.__cv 
 check((await I(`return JSON.stringify([I.S.order, I.ST.stack.result()])`)) === before, 'order and stack unchanged');
 // input on the new canvas: put a cherry on top with a real touch drag
 const n0 = await I(`return (I.ST.stack.result().toppings.ichigo||0)`);
+// (the tray opens on the category the order asks for, which changes with the order: go to のせる first)
+await I(`const c=Array.from(document.querySelectorAll('#ti-tray button')).find(e=>e.textContent.trim()==='のせる'); if(c) c.click();`); await T.sleep(400);
 await I(`const b=Array.from(document.querySelectorAll('#ti-tray .ti-item')).find(e=>/いちご/.test(e.textContent)&&!/ソース|コーン/.test(e.textContent)); if(b){ b.scrollIntoView({inline:'center'}); b.click(); }`);
 await T.sleep(400);
 const [sx, sy] = await T.scr(`I.ST.stack.top.group`);

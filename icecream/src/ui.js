@@ -12,7 +12,7 @@ const CSS = `
 .ti-layer>*{pointer-events:auto}
 .ti-hide{display:none!important}
 .ti-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#ff8fb3;color:#fff!important;border-radius:18px;padding:10px 20px;min-height:48px;min-width:64px;font-size:17px;box-shadow:0 5px 0 #e0648d,0 8px 14px rgba(180,80,120,.25);transition:transform .08s,box-shadow .08s;letter-spacing:.04em;text-shadow:0 1px 0 rgba(160,60,100,.4)}
-.ti-btn:active,.ti-btn.ti-down{transform:translateY(4px);box-shadow:0 1px 0 #e0648d,0 2px 4px rgba(180,80,120,.25)}
+.ti-btn:active{transform:translateY(4px);box-shadow:0 1px 0 #e0648d,0 2px 4px rgba(180,80,120,.25)}
 .ti-btn.mint{background:#7fd9bd;box-shadow:0 5px 0 #56b598,0 8px 14px rgba(60,140,120,.25);text-shadow:0 1px 0 rgba(40,110,90,.4)}
 .ti-btn.mint:active{box-shadow:0 1px 0 #56b598}
 .ti-btn.cream{background:#fff6e0;color:#8a5f4a!important;box-shadow:0 5px 0 #e6cfa2,0 8px 14px rgba(150,110,60,.2);text-shadow:none}
@@ -23,7 +23,6 @@ const CSS = `
 .ti-btn.big{min-height:58px;font-size:21px;border-radius:20px;letter-spacing:.1em}
 .ti-btn.small.mint{box-shadow:0 4px 0 #56b598}.ti-btn.small.cream{box-shadow:0 4px 0 #e6cfa2}.ti-btn.small.lav{box-shadow:0 4px 0 #9480c8}
 .ti-btn[disabled]{filter:grayscale(.7);opacity:.55;pointer-events:none}
-.ti-awning{height:26px;background:repeating-linear-gradient(90deg,#ff9fc0 0 26px,#fff8fb 26px 52px);-webkit-mask:radial-gradient(circle at 13px 13px,#000 12.5px,transparent 13.5px) 0 13px/26px 26px repeat-x,linear-gradient(#000,#000) 0 0/100% 14px no-repeat;mask:radial-gradient(circle at 13px 13px,#000 12.5px,transparent 13.5px) 0 13px/26px 26px repeat-x,linear-gradient(#000,#000) 0 0/100% 14px no-repeat;filter:drop-shadow(0 3px 2px rgba(160,80,110,.25))}
 /* ---- title ---- */
 #ti-title{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 34px) 18px calc(env(safe-area-inset-bottom,0px) + 16px);pointer-events:auto;background:linear-gradient(rgba(255,230,238,0) 42%,rgba(255,230,238,.6) 100%)}
 .ti-logo{position:relative;background:#fffdf7;border:6px solid #ff8fb3;border-radius:34px;padding:14px 26px 12px;text-align:center;box-shadow:0 8px 0 #e0648d,0 16px 26px rgba(180,80,120,.3);transform:rotate(-2deg);animation:ti-swing 3.2s ease-in-out infinite;cursor:default}
@@ -61,19 +60,22 @@ const CSS = `
 .ti-sp{flex:1}
 #ti-ticket{position:absolute;left:10px;top:calc(env(safe-area-inset-top,0px) + 60px);max-width:68%;background:#fffef6;border-radius:6px 6px 12px 12px;padding:7px 10px 9px;font-size:12px;box-shadow:0 4px 10px rgba(120,80,90,.22);border-top:7px solid #ff9fc0;display:flex;gap:8px;align-items:center;transform-origin:0 0;transition:transform .18s}
 #ti-ticket canvas{width:48px;height:60px;flex:none;border-radius:8px;background:#fff3f7}
-#ti-ticket div{white-space:pre-wrap;line-height:1.35;max-height:5.5em;overflow:hidden;min-width:0;word-break:break-all}
-#ti-ticket.big{transform:scale(1.28);z-index:5}#ti-ticket.big div{max-height:none}
-#ti-ticket b{color:#ff6f9f;font-size:11px;display:block}
+#ti-ticket div{white-space:pre-wrap;line-height:16px;max-height:79px;overflow:hidden;min-width:0;word-break:break-all}
+#ti-ticket.more div{max-height:63px;margin-bottom:13px}
+#ti-ticket.more:after{content:"▼ タップで ぜんぶ みる";position:absolute;right:9px;bottom:4px;font-size:10px;line-height:13px;color:#ff6f9f}
+#ti-ticket.big{transform:scale(1.28);z-index:5}#ti-ticket.big div{max-height:none;margin-bottom:0}#ti-ticket.big:after{display:none}
+#ti-ticket b{color:#ff6f9f;font-size:11px;line-height:15px;display:block}
+.ti-nb{white-space:nowrap}
 /* ---- bottom ---- */
 #ti-bottom{position:absolute;left:0;right:0;bottom:0;pointer-events:none}
 #ti-bottom>*{pointer-events:auto}
-#ti-hint{margin:0 auto 6px;width:max-content;max-width:92%;background:rgba(255,253,247,.94);border-radius:999px;padding:5px 14px;font-size:13.5px;color:#a0566f;box-shadow:0 3px 0 rgba(224,100,141,.3);text-align:center;pointer-events:none!important;transition:opacity .2s}
+#ti-hint{margin:0 auto 6px;width:max-content;max-width:92%;background:rgba(255,253,247,.94);border-radius:999px;padding:5px 14px;font-size:13.5px;color:#a0566f;box-shadow:0 3px 0 rgba(224,100,141,.3);text-align:center;text-wrap:balance;pointer-events:none!important;transition:opacity .2s}
 #ti-tray{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:6px 10px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;background:linear-gradient(rgba(255,246,250,0),rgba(255,240,246,.92) 40%)}
 #ti-tray::-webkit-scrollbar{display:none}
 .ti-item{flex:none;width:66px;background:#fffdf7;border:3px solid #ffd3e0;border-radius:16px;padding:3px 1px 3px;display:flex!important;flex-direction:column;align-items:center;gap:1px;font-size:10px!important;line-height:1.15;position:relative;box-shadow:0 3px 0 rgba(224,150,175,.55);transition:transform .1s;color:#8a5f6a!important;min-height:76px}
 .ti-item img,.ti-item .ti-dot{width:40px;height:40px;border-radius:12px;display:block;pointer-events:none}
 .ti-item .ti-dot{border-radius:50%;border:3px solid #fff;box-shadow:inset 0 -5px 8px rgba(0,0,0,.12)}
-.ti-item span{display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:center;text-align:center;width:100%;height:2.3em;overflow:hidden;text-wrap:balance;line-break:strict}.ti-item span i{font-style:normal;min-width:0}
+.ti-item span{display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:center;column-gap:.25em;text-align:center;width:100%;height:2.3em;overflow:hidden;text-wrap:balance;line-break:strict}.ti-item span i{font-style:normal;min-width:0}
 .ti-item.sel{border-color:#ff6f9f;background:#fff0f5;transform:translateY(-6px);box-shadow:0 8px 0 rgba(224,100,141,.5)}
 .ti-item.neta{border-color:#d3c6f2}.ti-item.neta.sel{border-color:#8f7bd6;background:#f4f0ff}
 .ti-item b{position:absolute;left:-4px;top:-6px;background:#7fd9bd;color:#fff;border-radius:8px;font-size:9px;padding:1px 5px;white-space:nowrap}
@@ -103,7 +105,7 @@ const CSS = `
 /* ---- toast / floats ---- */
 #ti-toast{position:absolute;left:0;right:0;top:38%;text-align:center;pointer-events:none;z-index:3}
 #ti-floats{z-index:3}
-#ti-toast span{display:inline-block;background:rgba(255,253,247,.96);border:3px solid #ff9fc0;border-radius:999px;padding:8px 18px;font-size:17px;color:#d9507f;box-shadow:0 5px 0 rgba(224,100,141,.3);animation:ti-toast 1.9s ease both;max-width:88%}
+#ti-toast>span{display:inline-block;background:rgba(255,253,247,.96);border:3px solid #ff9fc0;border-radius:999px;padding:8px 18px;font-size:17px;color:#d9507f;box-shadow:0 5px 0 rgba(224,100,141,.3);animation:ti-toast 1.9s ease both;max-width:88%;text-wrap:balance}
 @keyframes ti-toast{0%{transform:scale(.5) translateY(10px);opacity:0}12%{transform:scale(1.08);opacity:1}20%{transform:scale(1)}80%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-16px)}}
 .ti-float{position:absolute;font-size:22px;color:#ff9a1f;text-shadow:0 2px 0 #fff,0 -2px 0 #fff,2px 0 0 #fff,-2px 0 0 #fff;pointer-events:none;animation:ti-float 1.2s ease-out both;white-space:nowrap;transform:translate(-50%,-50%)}
 @keyframes ti-float{0%{opacity:0;margin-top:10px}15%{opacity:1}100%{opacity:0;margin-top:-70px}}
@@ -120,6 +122,8 @@ const CSS = `
 .ti-more{position:absolute;left:50%;bottom:8px;margin-left:-22px;width:44px;height:22px;border-radius:999px;background:rgba(255,143,179,.92);color:#fff;font-size:12px;line-height:22px;text-align:center;pointer-events:none;box-shadow:0 2px 0 rgba(224,100,141,.6);animation:ti-nudge 1.1s ease-in-out infinite}
 @keyframes ti-nudge{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
 .ti-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 10px 2px;flex:none}
+.ti-chips.c4{grid-template-columns:repeat(4,1fr)}
+.ti-chips.c4 .ti-chip{font-size:12.5px!important;letter-spacing:-.03em}
 .ti-chip{min-height:44px;padding:4px 4px!important;border-radius:14px;background:#ffe8f0;color:#b0557a!important;font-size:13.5px!important;display:flex!important;align-items:center;justify-content:center;white-space:nowrap}
 .ti-chip.on{background:#ff8fb3;color:#fff!important;box-shadow:0 3px 0 #e0648d}
 .ti-row{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:8px 10px;margin-bottom:8px;box-shadow:0 2px 0 #f3dfe6}
@@ -136,7 +140,7 @@ const CSS = `
 .ti-stars{display:flex;justify-content:center;gap:4px;margin:6px 0}
 .ti-star{width:38px;height:38px;opacity:.18;transform:scale(.7);transition:transform .25s cubic-bezier(.2,2,.4,1),opacity .2s}
 .ti-star.on{opacity:1;transform:scale(1)}
-.ti-big{font-size:19px;text-align:center;color:#d9507f;margin:4px 0}
+.ti-big{font-size:19px;text-align:center;color:#d9507f;margin:4px 0;text-wrap:balance}
 .ti-note{background:#fff;border-radius:14px;padding:9px 11px;font-size:13.5px;margin:8px 0;box-shadow:0 2px 0 #f3dfe6;font-weight:700}
 .ti-note b{color:#ff6f9f}
 .ti-badge{display:inline-block;background:#ffd35c;color:#8a5a12;border-radius:999px;padding:2px 10px;font-size:12px;margin:2px 3px}
@@ -160,6 +164,7 @@ const CSS = `
 .ti-pager button{width:48px;height:48px;border-radius:50%;background:#ff8fb3;color:#fff!important;font-size:20px!important;box-shadow:0 4px 0 #e0648d}
 .ti-pager button:active{transform:translateY(3px);box-shadow:none}
 @media (min-width:700px){.ti-grid{grid-template-columns:repeat(4,1fr)}#ti-tray{justify-content:center}#ti-tabs{justify-content:center}.ti-tab{max-width:110px}#ti-modal{align-items:center}}
+@media (min-width:700px) and (min-aspect-ratio:5/4){#ti-modal.side{justify-content:flex-end;padding-right:max(4%,calc(env(safe-area-inset-right,0px) + 12px));background:rgba(120,70,95,.2)}}
 @media (max-height:700px){.ti-logo{padding:10px 22px 9px;border-width:5px}.ti-logo b{font-size:32px}.ti-logo small{font-size:17px}.ti-tmenu .ti-btn{min-height:50px;font-size:18px}.ti-trow .ti-btn{min-height:46px;font-size:15px}.ti-tmenu{gap:10px}.ti-tbot{gap:8px}#ti-title{padding-top:calc(env(safe-area-inset-top,0px) + 30px)}}
 @media (max-height:520px){.ti-tmenu{flex-direction:row;flex-wrap:wrap;width:min(560px,96%)}.ti-tmenu>.ti-btn{flex:1 1 40%}.ti-trow{flex:1 1 100%}.ti-tip{display:none}}
 `;
@@ -188,8 +193,10 @@ const TRAY_CSS = `
 .ti-pg u i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(120,70,95,.22)}
 .ti-tcards>:first-child{margin-left:auto}.ti-tcards>:last-child{margin-right:auto}
 `;
-// card labels wrap to two lines; a name like おほしさま|シュガー breaks in front of its katakana / kanji word
-const lab = (s) => esc(s).replace(/^(.*[ぁ-ん])([ァ-ヶ一-龠].*)$/, '<i>$1</i><i>$2</i>');
+// card labels wrap to two lines, between words: at a space, in front of a well-known last word (カラー|スプレー), or
+// where hiragana is followed by a katakana / kanji word (おほしさま|シュガー); six characters in one word get smaller type
+const LAB2 = /^(.{2,})(スプレー|ソース|チップ|フレーク|コーン|ケーキ|ベリー|シュガー|おじさん|うつわ)$/, LAB1 = /^(.*[ぁ-ん])([ァ-ヶ一-龠].*)$/;
+const lab = (s) => { const sp = s.indexOf(' ') > 0, m = sp ? s.split(' ') : (LAB2.exec(s) || LAB1.exec(s) || [0, s]).slice(1); return m.length < 2 && s.length === 6 ? `<i style="font-size:9.5px">${esc(s)}</i>` : m.map((t) => `<i>${esc(t)}</i>`).join(sp ? ' ' : ''); }; // (the space stays in the text; between flex items it takes no room)
 const HERA = '<svg viewBox="0 0 24 24"><path d="M12 3v8M7 11h10v7a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 // "Reasons to play" (★5 combo, daily goals, rare events, receipt, customer book): CSS kept apart from the main sheet.
@@ -321,6 +328,22 @@ function press(btn, fn, sound = 'tap') {
 }
 // one-line text that must never wrap: shrink the type until it fits `max` px
 function fitLine(e, max) { e.style.fontSize = ''; const w = e.scrollWidth; if (w > max && max > 40) e.style.fontSize = Math.max(7, Math.floor(parseFloat(getComputedStyle(e).fontSize) * (max / w) * 20) / 20) + 'px'; }
+// Japanese text may break anywhere, which cuts words in two (「コー / ン」) and leaves one character alone on the last
+// line. keep(): escaped HTML in which the pieces between spaces / brackets / ・ stay whole while they are short (max
+// characters), and a long piece breaks after a の or anywhere but before its last three characters.
+export function keep(s, max = 9) {
+  return String(s).split('\n').map((line) => {
+    const ps = line.replace(/([ 　])/g, '\u0001$1\u0001').replace(/([）］」・、。！？])/g, '$1\u0001').replace(/([（［「〜])/g, '\u0001$1').split('\u0001').filter((p) => p);
+    const nb = (p) => `<span class="ti-nb">${esc(p)}</span>`;
+    return ps.map((p) => {
+      if (p === ' ' || p === '　' || p.length < 2) return esc(p);
+      if (p.length <= max) return nb(p);
+      const cs = []; // a long piece (「ガラスのうつわのダブルのソフトのせ。」): may break after each の, never just before its last characters
+      for (const c of p.replace(/の/g, 'の\u0001').split('\u0001')) { if (c && cs.length && (c.length < 3 || cs[cs.length - 1].length < 3)) cs[cs.length - 1] += c; else if (c) cs.push(c); }
+      return cs.map((c) => (c.length <= max ? nb(c) : esc(c.slice(0, -3)) + nb(c.slice(-3)))).join('');
+    }).join('');
+  }).join('\n');
+}
 export function button(label, cls, fn, sound) { const b = el('button', 'ti-btn ' + (cls || ''), label); return press(b, fn, sound); }
 export function iconHtml(icon, color) { return icon ? `<img src="${icon}" alt="">` : `<i class="ti-dot" style="background:#${(color == null ? 0xffb3c8 : color).toString(16).padStart(6, '0')}"></i>`; }
 
@@ -371,7 +394,7 @@ export const ui = {
     const row = el('div', 'ti-trow');
     row.appendChild(button('ずかん', 'cream', o.onZukan)); row.appendChild(button('せってい', 'cream', o.onSettings));
     menu.appendChild(row);
-    const tip = el('div', 'ti-tip', esc(o.tip || '')); this.els.tip = tip;
+    const tip = el('div', 'ti-tip', '<span>' + keep(o.tip || '', 7) + '</span>'); this.els.tip = tip;
     const bot = el('div', 'ti-tbot'); this.els.tbot = bot;
     bot.appendChild(combo); bot.appendChild(menu); bot.appendChild(tip); if (o.goals) bot.appendChild(o.goals); t.appendChild(bot);
     this.fitTitle = () => { for (const e of combo.children) fitLine(e, combo.clientWidth - 24); };
@@ -379,19 +402,19 @@ export const ui = {
   },
   // free band of the title between the logo and the lower block (px from the top of the screen)
   titleBand() { const r = this.root.getBoundingClientRect(), a = this.els.logo.getBoundingClientRect(), b = this.els.tbot.getBoundingClientRect(); return { top: a.bottom - r.top + 12, bottom: b.top - r.top }; },
-  setTip(text) { if (this.els.tip) this.els.tip.textContent = text; },
+  setTip(text) { if (this.els.tip) this.els.tip.innerHTML = '<span>' + keep(text, 7) + '</span>'; },
   hideTitle() { this.els['ti-title'].classList.add('ti-hide'); },
   // ---- hud ----
   showHud(on) { this.els['ti-hud'].classList.toggle('ti-hide', !on); this.els['ti-bottom'].classList.toggle('ti-hide', !on); if (!on) { this.els['ti-ticket'].classList.add('ti-hide'); this.showSide(false); } this.measure(); },
   showBottom(on) { this.els['ti-bottom'].classList.toggle('ti-hide', !on); this.measure(); },
   setMoney(v) { this.els.money.textContent = Math.round(v).toLocaleString('en-US'); },
-  hudBadge(key, n) { const b = this.els['hb_' + key]; if (!b) return; let e = b.querySelector('em'); if (!n) { if (e) e.remove(); return; } if (!e) { e = el('em'); b.appendChild(e); } e.textContent = n; },
   setTicket(text, drawFn, title, btn) {
     const t = this.els['ti-ticket']; if (t.children[2]) t.children[2].remove();
     if (!text) { t.classList.add('ti-hide'); return; }
-    t.classList.remove('ti-hide', 'big'); t.children[1].innerHTML = `<b>${esc(title || 'ごちゅうもん')}</b>${esc(text)}`;
+    t.classList.remove('ti-hide', 'big', 'more'); const d = t.children[1]; d.innerHTML = `<b>${esc(title || 'ごちゅうもん')}</b>${keep(text, 12)}`;
     const cv = t.firstChild; if (drawFn) { cv.style.display = ''; drawFn(cv); } else cv.style.display = 'none';
     if (btn) t.appendChild(button(btn.label, 'small cream', btn.fn, null));
+    t.classList.toggle('more', d.scrollHeight > d.clientHeight + 2); // longer than four lines: three and a "tap to see it all" line
   },
   // ---- tabs ----
   setTabs(tabs, active, cb, bell) {
@@ -447,7 +470,7 @@ export const ui = {
     });
     press(b, () => go(1), 'page'); p.appendChild(b); return p;
   },
-  setHint(text) { const h = this.els['ti-hint']; h.style.opacity = text ? 1 : 0; if (text) h.textContent = text; },
+  setHint(text) { const h = this.els['ti-hint']; h.style.opacity = text ? 1 : 0; if (text) h.innerHTML = keep(text); },
   // ---- bubble ----
   // o: { name, text, draw (order picture), button, onButton, onTap (tap anywhere on the sheet), tail (0..1 across the screen),
   //      note (one line above the text: the rule of a rare event), alt: { label, fn } (smaller button next to the main one) }
@@ -458,20 +481,20 @@ export const ui = {
     if (o.note) b.appendChild(el('span', 'ev', esc(o.note)));
     const n = String(o.text).length + (String(o.text).split('\n').length - 1) * 8, row = el('div', 'row');
     if (o.draw) { const cv = el('canvas'); cv.width = 256; cv.height = 322; o.draw(cv); row.appendChild(cv); }
-    row.appendChild(el('div', 'tx' + (o.draw ? (n > 110 ? ' l3' : n > 60 ? ' l2' : '') : n > 80 ? ' l2' : ''), esc(o.text))); b.appendChild(row);
+    row.appendChild(el('div', 'tx' + (o.draw ? (n > 110 ? ' l3' : n > 60 ? ' l2' : '') : n > 80 ? ' l2' : ''), keep(o.text))); b.appendChild(row);
     if (o.button) { const g = el('div', 'go'); if (o.alt) g.appendChild(button(o.alt.label, 'big cream alt', o.alt.fn, null)); g.appendChild(button(o.button, 'big', o.onButton, 'tap')); b.appendChild(g); }
     b.onclick = o.onTap ? () => { sfx.play('tap'); const f = o.onTap; o.onTap = null; if (f) f(); } : null;
-    if (o.tail != null) { const r = b.getBoundingClientRect(); b.style.setProperty('--tail', clamp(o.tail * G.w - r.left, 34, r.width - 34) + 'px'); }
+    if (o.tail != null) b.style.setProperty('--tail', clamp(o.tail * G.w - b.offsetLeft, 34, b.offsetWidth - 34) + 'px'); // (offset*: the sheet is still popping up, its rect is scaled)
   },
   // y (px) of the top edge of the speech sheet: where it is now, or where it will appear
   bubbleTop() { return this.els['ti-bwrap'].getBoundingClientRect().top - this.root.getBoundingClientRect().top; },
   hideBubble() { this.els['ti-bubble'].classList.add('ti-hide'); },
   // ---- toast / floating text ----
-  toast(text) { const t = this.els['ti-toast']; t.innerHTML = ''; const s = el('span', '', esc(text)); t.appendChild(s); clearTimeout(this.toastT); this.toastT = setTimeout(() => { if (s.parentNode) s.remove(); }, 1950); },
+  toast(text) { const t = this.els['ti-toast']; t.innerHTML = ''; const s = el('span', '', keep(text)); t.appendChild(s); clearTimeout(this.toastT); this.toastT = setTimeout(() => { if (s.parentNode) s.remove(); }, 1950); },
   float(text, x, y, color) { const f = el('div', 'ti-float', esc(text)); f.style.left = x + 'px'; f.style.top = y + 'px'; if (color) f.style.color = color; this.els['ti-floats'].appendChild(f); setTimeout(() => f.remove(), 1250); },
   // ---- modal ----
   modal(title, body, opts = {}) {
-    const m = this.els['ti-modal']; m.classList.remove('ti-hide'); m.innerHTML = '';
+    const m = this.els['ti-modal']; m.classList.remove('ti-hide'); m.classList.toggle('side', !!opts.side); m.innerHTML = '';
     if (this.modalObs) this.modalObs.disconnect();
     const p = el('div', 'ti-panel');
     const head = el('div', 'ti-phead', `<span>${esc(title)}</span>`);
@@ -502,7 +525,7 @@ export const ui = {
     this.modal(o.title || 'かくにん', body, { foot: [button(noLabel, 'cream', () => this.closeModal(), 'close'), yes], color: o.color });
   },
   chips(list, active, cb) {
-    const box = el('div', 'ti-chips'); const els = {};
+    const box = el('div', 'ti-chips' + (list.length > 6 ? ' c4' : '')); const els = {}; // seven tabs: 4 + 3, not 3 + 3 + 1
     list.forEach((c) => { const b = el('button', 'ti-chip' + (c.id === active ? ' on' : ''), esc(c.label)); press(b, () => { for (const k in els) els[k].classList.toggle('on', k === c.id); cb(c.id); }, 'tab'); box.appendChild(b); els[c.id] = b; });
     return box;
   },

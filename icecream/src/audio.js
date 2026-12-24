@@ -1017,7 +1017,6 @@ export const sfx = {
     } catch (e) { return false; }
   },
   setVolume(v) { volume = clamp01(+v || 0); try { if (ok()) outGain.gain.setTargetAtTime(muted ? 0 : volume * MASTER, ctx.currentTime, 0.02); } catch (e) {} },
-  getVolume() { return volume; },
   setMute(m) { muted = !!m; try { if (ok()) outGain.gain.setTargetAtTime(muted ? 0 : volume * MASTER, ctx.currentTime, 0.02); } catch (e) {} },
   isMuted() { return muted; },
   suspend() { try { if (ok() && realtime && ctx.suspend) { const p = ctx.suspend(); if (p && p.catch) p.catch(() => {}); } if (iosTag) iosTag.pause(); } catch (e) {} },
@@ -1063,8 +1062,8 @@ export const sfx = {
       return { duration: dur + Math.max(0, opts.delay || 0) };
     } catch (e) { E(e); return { duration: 0.4 }; }
   },
-  // test hooks (render with an OfflineAudioContext, list names)
-  _debug: {
+  // test hooks (render with an OfflineAudioContext, list names): debug build only
+  _debug: !__ICE_DEBUG__ ? null : {
     useContext(c) { initGraph(c); primed = true; },
     onError(fn) { onErr = fn; },
     names: () => ({ play: Object.keys(SOUNDS), loop: Object.keys(LOOPS), voice: ['talk', 'hello', 'happy', 'wow', 'yum', 'hmm', 'eh', 'sad', 'angry', 'scream', 'gasp', 'laugh', 'faint', 'rave'], timbre: Object.keys(TIMBRE) }),

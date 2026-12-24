@@ -27,6 +27,7 @@ node tools/build.mjs          # 公開用 dist/game.js を作る（window.__ice 
 node tools/build.mjs --dev    # テスト用 devbuild/game.js を作る（非圧縮・window.__ice つき。下の play*/stress/perf などはこちらを開く）
 node tools/gravity_test.mjs   # 別オリジン＋通信全遮断(CSP)で、タイトル→アイスを渡すまで自動プレイ
 node tools/perf.mjs out/      # 画面ごとの draw call / 三角形数と、実際に描いたフレーム数（アイドル時・パネル表示中・操作中）
+node tools/drawlist.mjs a.json  # 画面ごとの draw call の一覧（どのメッシュが何回か）。--diff a.json b.json で 2つのビルドを くらべる
 node tools/glloss.mjs out/    # WebGL コンテキスト消失 → 復帰（自動 / 「タップで さいかい」/ レンダラー作り直し）
 node tools/quality.mjs        # 画質の自動調整（下げる・戻す）と、せっていの「がしつ」
 node tools/play1.mjs out/     # タッチ操作の通しプレイ（スクリーンショット出力）
