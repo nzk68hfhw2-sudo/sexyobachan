@@ -34,6 +34,7 @@ node tools/play2.mjs out/     # トッピング / ソフト / おくのマシン
 node tools/play3.mjs out/     # パネル類・お客さんのリアクション
 node tools/play_flow.mjs out/ # 注文モード：のせた直後の表示・次への案内・ぐるぐるガイドの確認
 node tools/stress.mjs         # 全お客さん × 注文 × リアクション × アニメの総当たり
+node tools/audit_ui.mjs       # 全画面・全パネルのボタンを列挙し、44px未満／間隔8px未満／主要ボタンが下3分の1にない ものがあれば失敗（--size 375x667 --insets 48,34 --shots dir）
 ```
 
 - `src/data.js` … フレーバー・具材・リボン・うつわ・トッピングの表と、組み合わせ総数の計算 `countCombos()`

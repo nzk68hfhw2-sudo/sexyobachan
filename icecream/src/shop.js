@@ -370,10 +370,67 @@ function buildDecor(g) {
   void byId; void rgbCss;
 }
 
+// ---- camera poses -----------------------------------------------------------
+// The rig fits {w,h} (half extents at the look target) into the screen area left free by the UI, so one pose
+// works for any aspect. What a fixed pose cannot know is where things BEHIND the target end up on a narrow
+// portrait screen; the helpers below project world points through a pose (same maths as rig.update, without
+// sway / orbit) so poses can be composed for the actual screen.
+const UPV = new THREE.Vector3(0, 1, 0);
+export function poseProj(p, ui = {}) {
+  const top = ui.top == null ? G.uiTop : ui.top, bot = ui.bottom == null ? G.uiBottom : ui.bottom;
+  const tan = Math.tan(((p.fov || 38) * Math.PI) / 360), asp = G.w / G.h, free = Math.min(1, Math.max(0.3, (G.h - top - bot) / G.h));
+  const dist = Math.max(p.h / (tan * free), p.w / (tan * asp));
+  const d = new THREE.Vector3(p.d[0], p.d[1], p.d[2]).normalize(); if (ui.orbit) d.applyAxisAngle(UPV, ui.orbit);
+  const f = d.clone().negate(), r = new THREE.Vector3().crossVectors(f, UPV).normalize(), u = new THREE.Vector3().crossVectors(r, f);
+  const c = new THREE.Vector3(p.t[0], p.t[1], p.t[2]).addScaledVector(d, dist), v = new THREE.Vector3(), shift = (top - bot) / 2;
+  return (x, y, z) => { v.set(x, y, z).sub(c); const zc = v.dot(f); return { x: G.w / 2 + ((v.dot(r) / zc) / (tan * asp)) * (G.w / 2), y: G.h / 2 - ((v.dot(u) / zc) / tan) * (G.h / 2) + shift, z: zc }; };
+}
+// Title: the shop sign and the menu blackboard on the back wall sit in the free band between the logo and the buttons.
+export function titlePose(band) {
+  const B = TITLE, p = { t: B.t.slice(), d: B.d, w: B.w, h: B.h, fov: B.fov, s: B.s }, ui = { top: 0, bottom: 0 };
+  const Y1 = 3.02, Y0 = 1.84, bx = 0.35, bz = -3.18; // top of the blackboard / bunting line .. bottom of the blackboard
+  const span = () => { let a = 1e9, b = -1e9; for (const o of [-0.32, 0, 0.32]) { ui.orbit = o; const pr = poseProj(p, ui); a = Math.min(a, pr(bx, Y1, bz).y); b = Math.max(b, pr(bx, Y0, bz).y); } return [a, b - a]; };
+  const need = Math.max(60, band.bottom - band.top);
+  for (let i = 0; i < 3; i++) { const got = span()[1]; if (got <= need) break; const k = Math.min(1.6, (got / need) * 1.02); p.h *= k; p.w *= k; } // short screens: pull back until the board fits
+  for (let i = 0; i < 2; i++) { const [a, got] = span(); p.t[1] += ((band.top - a) / got) * (Y1 - Y0); } // pan up / down (camera and target together)
+  return p;
+}
+// While the ice cream is being made the customer waits on the other side of the counter. A portrait phone has no
+// room to show them next to the vessel: at the ordering spot the screen edge cut their face in half (work / top
+// poses), and the top-down poses (scoop / mix) would show a pair of legs. So they wait at the nearest spot along the
+// counter where every making shot has them either completely in the picture or completely out of it.
+// hw: half width of this customer, top: height of the top of the head, plate: the cold plate is installed.
+export function waitSpot(hw, top, plate) {
+  const P = rig.poses, C = shop.CUSTOMER, W = shop.WORK, uis = [{ top: 62, bottom: 100 }, { top: 62, bottom: 250 }];
+  // half extents the stations ask for (workSt.enter / topPose in stations.js: they grow with the stack); y0: what the
+  // counter does not hide; col: the x range the vessel (and plate) occupy, which the customer must not stand behind
+  const shots = [
+    { p: plate ? P.workPlate : P.work, hs: [0.34, 0.56], ws: plate ? [0.42, 0.42] : [0.3, 0.3], y0: 1, col: [W.x - 0.2, plate ? shop.PLATE.x + 0.25 : W.x + 0.2] },
+    { p: P.top, hs: [0.2, 0.42], ws: [0.17, 0.2], y0: 1, col: [W.x - 0.2, W.x + 0.2] },
+    { p: P.scoop, hs: [P.scoop.h, P.scoop.h], ws: [P.scoop.w, P.scoop.w], y0: 0 },
+  ];
+  if (plate) shots.push({ p: P.mix, hs: [P.mix.h, P.mix.h], ws: [P.mix.w, P.mix.w], y0: 0 });
+  const ok = (x, n) => {
+    for (let s = 0; s < n; s++) for (let i = 0; i < 2; i++) for (const ui of uis) {
+      const sh = shots[s], pr = poseProj({ t: sh.p.t, d: sh.p.d, fov: sh.p.fov, h: sh.hs[i], w: sh.ws[i] }, ui);
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      for (const dx of [-hw, hw]) for (const y of [sh.y0, top + 0.04]) for (const dz of [-0.35, 0.35]) { const q = pr(x + dx, y, C.z + dz); if (q.z < 0.05) continue; x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
+      const outside = x1 < -10 || x0 > G.w + 10 || y1 < -10 || y0 > G.h + 10;
+      let inside = false;
+      if (sh.col && x0 >= 8 && x1 <= G.w - 8 && y0 >= ui.top + 4) { const a = pr(sh.col[0], CT + 0.3, W.z).x, b = pr(sh.col[1], CT + 0.3, W.z).x; inside = x0 >= Math.max(a, b) + 14 || x1 <= Math.min(a, b) - 14; }
+      if (!outside && !inside) return false;
+    }
+    return true;
+  };
+  // clean: false = no spot in the room works for the top-down shots too (very wide screens); the caller hides them there
+  for (const n of [shots.length, 2]) for (let i = 0; i <= 62; i++) for (const sg of [-1, 1]) { const x = C.x + sg * i * 0.05; if (Math.abs(x) <= 2.9 && ok(x, n)) return { x, clean: n > 2 }; }
+  return { x: C.x, clean: true };
+}
+const TITLE = { t: [0.25, 1.2, -1.0], d: [0.32, 0.3, 1], w: 1.25, h: 1.25, fov: 40, s: 4.2 };
 function definePoses() {
   const P = rig.poses, W = shop.WORK;
-  P.title = { t: [0.25, 1.2, -1.0], d: [0.32, 0.3, 1], w: 1.25, h: 1.25, fov: 40, s: 4.2 };
-  P.counter = { t: [(W.x + shop.CUSTOMER.x * 2) / 3, 1.2, 0.9], d: [0, 0.15, -1], w: 0.56, h: 0.62, fov: 38, s: 2.2 };
+  P.title = TITLE;
+  P.counter = { t: [shop.CUSTOMER.x, 1.3, shop.CUSTOMER.z], d: [0, 0.15, -1], w: 0.5, h: 0.5, fov: 38, s: 2.2 }; // game.js frames each customer (custPose); this is the fallback
   P.scoop = { t: [shop.CASE.x, CT - 0.02, -0.02], d: [0, 1, -0.7], w: 0.37, h: 0.5, fov: 36, s: 1.1 };
   P.work = { t: [W.x, CT + 0.25, W.z], d: [0, 0.3, -1], w: 0.3, h: 0.36, fov: 36, s: 0.9 };
   P.workPlate = { t: [(W.x + shop.PLATE.x) / 2 + 0.03, CT + 0.22, W.z], d: [0, 0.36, -1], w: 0.42, h: 0.34, fov: 36, s: 1.0 };
