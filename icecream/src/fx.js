@@ -73,4 +73,6 @@ export function updateFx(dt) {
     s.material.rotation += p.spin * dt;
   }
 }
+// anything still flying / fading? (the render loop draws every frame while this is true)
+export function fxRunning() { return sprites.length > 0 || debris.some((d) => !d.landed || d.t > d.life); }
 export function clearDebris() { for (const d of debris) d.obj.parent && d.obj.parent.remove(d.obj); debris.length = 0; }

@@ -480,7 +480,7 @@ function pickSoftFlavor(which, done) {
 // ---------------------------------------------------------------------------
 export function updateGame(dt) {
   if (cust) {
-    cust.c3d.update(dt);
+    cust.c3d.update(dt); if (cust.c3d.state !== 'idle') G.animating = true; // greeting / reaction running: draw every frame
     if (S.held) { cust.c3d.handAnchor.getWorldPosition(v1); ST.stack.root.position.copy(v1); if (cust.c3d.state === 'faint') ST.stack.root.position.y = Math.max(0.05, v1.y); }
   }
   if (S.mode === 'title') { tipTimer -= dt; if (tipTimer <= 0) { tipTimer = 5.5; ui.setTip(pick(TIPS)); } }
