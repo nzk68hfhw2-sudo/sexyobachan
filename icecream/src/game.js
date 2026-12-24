@@ -1,7 +1,7 @@
 // Game flow: title, customers, orders, judging, money, picture book, shop, settings
 import * as THREE from 'three';
 import { G, rig, toScreen, snapshot, panOfWorld, applyQuality, holdQualityMonitor, input } from './core.js';
-import { shop, layoutTubs, CT } from './shop.js';
+import { shop, layoutTubs, CT, titlePose, waitSpot } from './shop.js';
 import { S, hooks, saveSoon, saveNow, has, hasMachine, owned, buy, unlockAll, resetSave, netaOwned, addMoney, ALL } from './state.js';
 import { ui, el, esc, button, iconHtml, SVG } from './ui.js';
 import { sfx } from './audio.js';
@@ -33,6 +33,8 @@ export function initGame() {
   const warm = []; for (const t of owned('topping')) warm.push(['topping', t.id]); for (const v of owned('vessel')) warm.push(['vessel', v.id]); for (const b of owned('base')) warm.push(['base', b.id]);
   queueIcons(warm);
   toTitle(true);
+  // screen size / orientation changed: the shots are composed for the aspect, so compose them again
+  G.onResize = () => { ui.measure(); if (S.mode === 'title') rig.go(titlePose(ui.titleBand()), 0); else if (cust && (S.phase === 'enter' || S.phase === 'serve')) frameCustomer(0.3, true); else if (cust && S.phase === 'make') custWait(true); };
 }
 function tabs() {
   const t = [{ id: 'vessel', label: 'うつわ', icon: 'vessel' }, { id: 'scoop', label: 'すくう', icon: 'scoop' }];
@@ -55,12 +57,25 @@ function toTitle(first) {
   flowTok++; S.mode = 'title'; S.phase = 'title'; S.busy = false; S.order = null;
   ui.closeModal(); ui.hideBubble(); ui.showHud(false); leaveStations(); removeCustomer();
   ST.stack.clear(); clearPlate(); stackHome(); clearDebris(); ST.stack.root.visible = true; ST.stack.root.scale.setScalar(1); S.held = false;
-  rig.orbit = 0.32; rig.go('title', first ? 0 : 1.2);
   ui.showTitle({
-    comboShort: jpBig(COMBO.text, 3), comboFull: commaBig(COMBO.text), tip: pick(TIPS),
-    onStart: () => startMode('order'), onFree: () => startMode('free'), onZukan: openZukan, onSettings: openSettings,
+    comboShort: 'やく ' + jpBig(COMBO.text, 1).replace('穣', '穣（じょう）') + ' 通り', comboFull: commaBig(COMBO.text), tip: pick(TIPS),
+    onStart: () => startMode('order'), onFree: () => startMode('free'), onZukan: openZukan, onSettings: openSettings, onLogo: logoTap,
   });
-  tipTimer = 5;
+  rig.orbit = 0.32; rig.go(titlePose(ui.titleBand()), first ? 0 : 1.2);
+  tipTimer = 5; logoTaps.length = 0;
+}
+// hidden command: tap the title logo 10 times within a few seconds -> unlock everything (for trying things out)
+const logoTaps = [];
+function logoTap() {
+  const now = performance.now(); while (logoTaps.length && now - logoTaps[0] > 5000) logoTaps.shift();
+  const n = logoTaps.push(now);
+  if (n >= 10) {
+    logoTaps.length = 0; sfx.play('rare');
+    ui.confirm('ひみつの コマンド！\nフレーバーや きかいを ぜんぶ\nつかえるように する？（おためし）', 'する', () => { unlockAll(); layoutTubs(owned('base').map((b) => b.id)); ST.stack.maxPieces = 3; refreshSoftLabels(); sfx.play('unlock'); ui.toast('ぜんぶ かいほう した！'); }, 'やめる', { title: 'ひみつ', color: '#b9a4e6' });
+    return 2;
+  }
+  if (n >= 5) { sfx.play('star', { i: n - 5, vol: 0.5 }); return 1; } // from the 5th tap on: a little rising chime and a wiggle
+  return 0;
 }
 function startMode(mode) {
   sfx.unlock();
@@ -91,8 +106,42 @@ function showStool(h) {
   stool.visible = h > 0; if (!h) return;
   stool.position.set(shop.CUSTOMER.x, 0, shop.CUSTOMER.z); stool.children[0].scale.y = h; stool.children[0].position.y = h / 2; stool.children[1].position.y = h - 0.01;
 }
+// Frame the customer for the screen in use: as large as the width allows, centred, between the HUD and the speech sheet
+// (rig poses fit {w,h} at the look target, so the target sits on the customer and h is worked out from the band in px).
+function custDims() { const L = cust.c3d.look, sc = (L.scale || 1) * CSCALE; return { top: cust.c3d.height * CSCALE + cust.lift, R: 0.3 * sc, halfW: sc * Math.max(0.36, 0.27 * (L.fat || 1) + 0.09) }; } // top of the head (hat included) / head radius with hair / half width with arms
+function custPose(headroom) {
+  const { top: head, R, halfW } = custDims(), low = CT - 0.06, top = Math.max(head, headroom || 0);
+  const y1 = G.uiTop + 2, y2 = Math.max(y1 + 120, ui.bubbleTop() - 22), free = G.h - G.uiTop - G.uiBottom;
+  let k = Math.min((0.62 * G.w) / (2 * R), (0.96 * G.w) / (2 * halfW), (y2 - y1) / (top - low + 0.14)); // px per metre
+  // the camera has to stay in the aisle behind the front counter (further back it would sit inside the machines):
+  // wide customers on a tall screen get a wider lens, and past that they simply fill the picture
+  let fov = 38, tan = Math.tan((fov * Math.PI) / 360); const DMAX = 3.2;
+  if (G.h / (2 * k * tan) > DMAX) { tan = Math.min(Math.tan((23.5 * Math.PI) / 180), G.h / (2 * k * DMAX)); fov = (Math.atan(tan) * 360) / Math.PI; k = Math.max(k, G.h / (2 * DMAX * tan)); }
+  const ty = (top + low) / 2 + ((y1 + y2) / 2 + (y2 - y1) * 0.03 - (G.uiTop + free / 2)) / k;
+  return { name: 'counter', t: [shop.CUSTOMER.x, ty, shop.CUSTOMER.z], d: [0.17, 0.15, -1], w: 0.01, h: free / (2 * k), fov, s: 2.2 }; // seen a little from the side: the sneeze-guard post of the case stays out of the shot
+}
+let framedTop = -1;
+function frameCustomer(dur, force) {
+  if (!cust) return; const bt = ui.bubbleTop();
+  if (!force && Math.abs(bt - framedTop) < 14) return; // the sheet did not grow: keep the shot still
+  // receiving the ice cream: leave room above the head for what they are about to hold up (a triple cone is tall)
+  let room = 0; if (S.phase === 'serve' && ST.stack.hasContent) { cust.c3d.handAnchor.getWorldPosition(v2); room = v2.y + ST.stack.topY() * 0.82 + 0.2; }
+  framedTop = bt; rig.go(custPose(room), dur);
+}
+// the customer steps aside while the ice cream is made (see waitSpot) and comes back for the hand-over; the stool comes along
+function custSlide(x, quick, hide) {
+  const c = cust; if (!c) return; const g = c.c3d.group, x0 = g.position.x, tok = (c.slideTok = (c.slideTok || 0) + 1);
+  if (c.away) { c.away = false; g.visible = true; if (stool) stool.visible = c.lift > 0; }
+  const end = () => { if (cust !== c || c.slideTok !== tok) return; c.c3d.setWalking(false); if (hide) { c.away = true; g.visible = false; if (stool) stool.visible = false; } };
+  if (Math.abs(x - x0) < 0.02) { end(); return; }
+  const dur = quick === true ? 0.01 : clamp(Math.abs(x - x0) / (quick ? 2.2 : 1.5), 0.45, 1.2);
+  c.c3d.setWalking(true);
+  tween(dur, (e) => { if (cust !== c || c.slideTok !== tok) return; g.position.x = lerp(x0, x, e); if (stool && c.lift) stool.position.x = g.position.x; }, { ease: ease.inOut, done: end });
+}
+function custWait(quick) { if (!cust) return; const d = custDims(), w = waitSpot(d.halfW, d.top, hasMachine('plate')); custSlide(w.x, quick, !w.clean); }
 function chooseArch() {
   const n = S.save.served, neta = netaOwned();
+  if (debug.forceArch) { const f = CUSTOMERS.find((c) => c.id === debug.forceArch); if (f) return f; }
   let pool = CUSTOMERS.filter((c) => c.id !== lastArch && (!c.needs || ((c.needs.neta || 0) <= neta && (!c.needs.poop || n >= 3))));
   if (n < 2) pool = pool.filter((c) => !c.regular && (c.order === 'simple' || c.order === 'normal'));
   else if (n < 5) pool = pool.filter((c) => c.order !== 'mucha');
@@ -153,11 +202,11 @@ function nextCustomer() {
   c3d.group.scale.setScalar(CSCALE); G.scene.add(c3d.group);
   const from = shop.DOOR, to = shop.CUSTOMER;
   c3d.group.position.copy(from); c3d.group.rotation.y = Math.atan2(to.x - from.x, to.z - from.z);
-  rig.go('counter', 1.0);
   sfx.play('doorbell', { pan: 0.5 }); shop.doorBellT = 1.4;
   tween(0.5, (e) => { shop.doorLeaf.rotation.y = -e * 1.2; }, { done: () => after(0.9, () => tween(0.6, (e) => { shop.doorLeaf.rotation.y = -1.2 * (1 - e); })) });
   c3d.setWalking(true);
-  let lift = clamp(1.48 - c3d.height * CSCALE, 0, 0.62); if (lift < 0.1) lift = 0; cust.lift = lift; showStool(lift);
+  let lift = clamp(1.58 - c3d.height * CSCALE, 0, 0.62); if (lift < 0.1) lift = 0; cust.lift = lift; showStool(lift); // short customers: head AND shoulders clear the counter
+  frameCustomer(1.0, true);
   let stepN = 0, hopped = false;
   tween(2.3, (e) => { if (tok !== flowTok) return; c3d.group.position.lerpVectors(from, to, e); const k = clamp((e - 0.86) / 0.14, 0, 1);
     if (e * 9 > stepN && e < 0.86) { stepN++; sfx.play('step', { pan: panOfWorld(c3d.group.position), vol: 0.35 + 0.5 * e, pitch: arch.look && arch.look.scale < 0.9 ? 1.3 : 1 }); }
@@ -165,13 +214,15 @@ function nextCustomer() {
     if (tok !== flowTok) return;
     c3d.setWalking(false);
     tween(0.3, (e) => { c3d.group.rotation.y = lerp(c3d.group.rotation.y, Math.PI, e); });
-    c3d.play('hello'); say('hello', pick(arch.lines.greet));
     S.order = makeOrder(arch);
-    after(1.7, () => {
-      if (tok !== flowTok || !cust || cust.arch !== arch) return;
+    let asked = false;
+    const ask = () => { // (a tap on the greeting skips the wait)
+      if (asked || tok !== flowTok || !cust || cust.arch !== arch) return; asked = true;
       c3d.play('think'); const text = orderText(S.order, arch);
       say('talk', text, { n: clamp(Math.round(text.length / 4), 5, 14), draw: (cv) => drawOrder(cv, S.order), button: 'つくる！', onButton: beginMake });
-    });
+    };
+    c3d.play('hello'); say('hello', pick(arch.lines.greet), { onTap: ask });
+    after(1.7, ask);
   } });
 }
 function say(kind, text, o = {}) {
@@ -179,12 +230,13 @@ function say(kind, text, o = {}) {
   c3d.headAnchor.getWorldPosition(v1); const sc = toScreen(v1);
   const r = sfx.voice(cust.arch.voice, kind, { n: o.n, pan: panOfWorld(v1) }) || {};
   c3d.setTalking(true); after(Math.max(0.4, r.duration || 0.8), () => { if (cust && cust.c3d === c3d) c3d.setTalking(false); });
-  ui.showBubble({ name: cust.name, text, draw: o.draw, button: o.button, onButton: o.onButton, tail: sc.x / G.w });
+  ui.showBubble({ name: cust.name, text, draw: o.draw, button: o.button, onButton: o.onButton, onTap: o.onTap, tail: rig.moving ? 0.5 : sc.x / G.w });
+  if (S.phase === 'enter' || S.phase === 'serve') frameCustomer(0.45); // a long order makes the sheet taller: step back a little so the face stays clear
 }
 function beginMake() {
   S.phase = 'make'; S.busy = false; ui.hideBubble(); ui.showBottom(true); tabs();
   ui.setTicket(orderBody(S.order), (cv) => drawOrder(cv, S.order));
-  if (cust) cust.c3d.play('idle');
+  if (cust) { cust.c3d.play('idle'); custWait(); }
   goStation('vessel');
 }
 
@@ -288,7 +340,8 @@ function serve() {
   saveSoon();
   const reaction = pickReaction(arch, j.ctx, Math.random);
   const tok = flowTok;
-  const card = () => { if (tok === flowTok) showResult({ j, result, name, comment, isNew, sp, spNew, pay, base, tip, bonus, img, reaction }); };
+  let carded = false;
+  const card = () => { if (tok === flowTok && !carded) { carded = true; showResult({ j, result, name, comment, isNew, sp, spNew, pay, base, tip, bonus, img, reaction }); } };
   if (S.mode !== 'order' || !cust) {
     // free mode: show it off on a slow spin
     rig.go('top', 0.8, { t: new THREE.Vector3(shop.WORK.x, CT + Math.max(0.16, (st.topY() + 0.08) * 0.56), shop.WORK.z), h: Math.max(0.24, (st.topY() + 0.08) * 0.7), w: 0.2 });
@@ -297,7 +350,7 @@ function serve() {
     after(1.5, card); return;
   }
   // hand it over the counter
-  const c3d = cust.c3d; rig.go('counter', 0.9); shop.stand.visible = false;
+  const c3d = cust.c3d; ui.hideBubble(); custSlide(shop.CUSTOMER.x, 1); frameCustomer(0.9, true); shop.stand.visible = false;
   c3d.hold(true); c3d.lookAt(st.root.getWorldPosition(v1));
   const from = st.root.position.clone();
   tween(0.75, (e, k) => { if (tok !== flowTok) return; c3d.handAnchor.getWorldPosition(v2); st.root.position.lerpVectors(from, v2, e); st.root.position.y += Math.sin(k * Math.PI) * 0.25; st.root.scale.setScalar(lerp(1, 0.82, e)); }, { ease: ease.inOut, delay: 0.25, done: () => {
@@ -306,7 +359,7 @@ function serve() {
     const unwanted = j.ctx.hasPoop && !j.ctx.poopOrdered;
     const react = () => {
       if (tok !== flowTok) return;
-      const r = reaction; say(r.voice, r.text);
+      const r = reaction; say(r.voice, r.text, { onTap: () => after(0.25, card) }); // a tap on the reaction brings the result card right away
       if (r.anim === 'faint') sfx.play('thud', { delay: 0.9 }); if (r.anim === 'angry' || r.anim === 'leave') sfx.play('stomp', { delay: 0.3 });
       if (j.stars >= 4) { sfx.play('happy', { delay: 0.2 }); c3d.headAnchor.getWorldPosition(v1); sparkle(v1, 10, 0xfff2a8, 0.2); }
       else if (j.stars <= 2) sfx.play('fail', { delay: 0.2 });
@@ -344,8 +397,8 @@ function showResult(o) {
     body.appendChild(m);
   } else if (o.reaction && o.reaction.text) body.appendChild(el('div', 'ti-note', `<b>あじみがかり：</b>${esc(o.reaction.text)}`));
   const foot = S.mode === 'order'
-    ? [button('しいれ', 'small cream', () => { ui.closeModal(); openShop(() => finishCustomer()); }), button('つぎの おきゃくさん', 'mint', () => { ui.closeModal(); finishCustomer(); }, 'start')]
-    : [button('タイトル', 'small cream', () => toTitle()), button('もういっこ つくる', 'mint', () => { ui.closeModal(); startFree(); }, 'start')];
+    ? [button('しいれ', 'cream', () => { ui.closeModal(); openShop(() => finishCustomer()); }), button('つぎの おきゃくさん', 'mint main', () => { ui.closeModal(); finishCustomer(); }, 'start')]
+    : [button('タイトル', 'cream', () => toTitle()), button('もういっこ つくる', 'mint main', () => { ui.closeModal(); startFree(); }, 'start')];
   ui.hideBubble();
   ui.modal(S.mode === 'order' ? 'けっか' : 'できあがり！', body, { close: false, foot });
   const els = stars.children;
@@ -353,7 +406,7 @@ function showResult(o) {
   after(0.3 + j.stars * 0.22, () => {
     if (o.isNew) sfx.play('newzukan'); if (o.spNew) sfx.play('rare', { delay: 0.3 });
     const total = o.pay + o.tip + o.bonus;
-    if (total > 0) { sfx.play('register', { pan: 0.4, delay: 0.15 }); for (let i = 0; i < Math.min(5, Math.ceil(total / 150)); i++) sfx.play('coin', { delay: 0.5 + i * 0.09, pan: 0.4 }); addMoney(total); S.save.best = Math.max(S.save.best || 0, total); after(0.5, () => { setMoney(); ui.float('+¥' + total, G.w * 0.22, 60); }); }
+    if (total > 0) { sfx.play('register', { pan: 0.4, delay: 0.15 }); for (let i = 0; i < Math.min(5, Math.ceil(total / 150)); i++) sfx.play('coin', { delay: 0.5 + i * 0.09, pan: 0.4 }); addMoney(total); S.save.best = Math.max(S.save.best || 0, total); after(0.5, () => { setMoney(); ui.float('+¥' + total, Math.min(G.w * 0.22, 110), G.uiTop + 44); }); }
   });
 }
 function finishCustomer() {
@@ -370,32 +423,34 @@ const CATS = [['base', 'フレーバー'], ['topping', 'トッピング'], ['ves
 function openShop(onClose) {
   let cat = 'base';
   const body = el('div');
-  const render = () => {
+  const render = (keep) => {
+    const sc = body.parentNode, y = keep && sc ? sc.scrollTop : 0; // after buying, stay where the list was
     body.innerHTML = '';
-    body.appendChild(el('div', 'ti-note', `しょじきん <b>¥${S.save.money}</b>　<span style="font-size:11px;color:#b08a94">むらさきの わくは「あやしい しいれ」</span>`));
+    body.appendChild(el('div', 'ti-note', `しょじきん <b>¥${S.save.money}</b>　<span style="font-size:11px;color:#96707c">むらさきの わくは「あやしい しいれ」</span>`));
     const list = ALL[cat].slice().sort((a, b) => (has(cat, a.id) ? 1 : 0) - (has(cat, b.id) ? 1 : 0) || a.cost - b.cost);
     for (const o of list) {
       const own = has(cat, o.id), row = el('div', 'ti-row' + (own ? ' own' : '') + (o.neta ? ' neta' : ''));
       const sub = cat === 'machine' ? o.desc : cat === 'topping' ? { sprinkle: 'ふりかける', place: 'のせる', stick: 'さす', pour: 'かける' }[o.kind] : cat === 'mixin' ? 'まぜこむ具材（プレートで つかう）' : cat === 'ribbon' ? 'ねりこむソース（プレートで つかう）' : cat === 'vessel' ? (o.kind === 'cone' ? 'コーンタイプ' : 'カップタイプ') : o.neta ? '…ほんとに しいれる？' : 'アイスの あじ';
       row.innerHTML = `${iconHtml(cat === 'machine' ? null : getIcon(cat, o.id), colorOf(cat, o.id))}<div class="nm">${esc(o.name)}<small>${esc(sub)}</small></div>`;
-      if (own) row.appendChild(el('div', '', '<span style="font-size:12px;color:#7fbf9f">もってる</span>'));
+      if (own) row.appendChild(el('div', '', '<span style="font-size:12px;color:#3f9a76">もってる</span>'));
       else {
         const b = button('¥' + o.cost, 'small' + (o.neta ? ' lav' : ''), () => {
           if (!buy(cat, o.id)) { sfx.play('error'); ui.toast('おかねが たりない…'); return; }
-          sfx.play('buy'); sfx.play('unlock', { delay: 0.15 }); setMoney(); onBought(cat, o); render();
+          sfx.play('buy'); sfx.play('unlock', { delay: 0.15 }); setMoney(); onBought(cat, o); render(true);
         }, null);
         if (S.save.money < o.cost) b.style.filter = 'grayscale(.8)';
         row.appendChild(b);
       }
       body.appendChild(row);
     }
+    if (sc) sc.scrollTop = y;
   };
   const chips = ui.chips(CATS.map((c) => ({ id: c[0], label: c[1] })), cat, (id) => { cat = id; render(); });
   ui.modal('しいれ', body, { chips, onClose, color: '#7fd9bd' }); sfx.play('open'); render();
 }
 function onBought(cat, o) {
   if (cat === 'base') layoutTubs(owned('base').map((b) => b.id));
-  if (cat === 'machine') { ST.stack.maxPieces = hasMachine('triple') ? 3 : 2; shop.plate.visible = hasMachine('plate'); refreshSoftLabels(); if (S.phase === 'make') tabs(); }
+  if (cat === 'machine') { ST.stack.maxPieces = hasMachine('triple') ? 3 : 2; shop.plate.visible = hasMachine('plate'); refreshSoftLabels(); if (S.phase === 'make') { tabs(); custWait(); } }
   ui.toast('「' + o.name + '」が つかえるように なった！');
   queueIcons([[cat, o.id]]);
 }
@@ -407,7 +462,7 @@ function openZukan() {
   const render = () => {
     body.innerHTML = '';
     if (tab === 'works') {
-      body.appendChild(el('div', 'ti-note', `みつけた かず <b>${found}</b> / 全 ${esc(jpBig(COMBO.text, 2))} 通り<br><span style="font-size:11.5px;color:#b08a94">しょうごう：${esc(rank.title)}${S.storageOk ? '' : '　※この かんきょうでは ほぞん されません'}</span>`));
+      body.appendChild(el('div', 'ti-note', `みつけた かず <b>${found}</b> / 全 ${esc(jpBig(COMBO.text, 2))} 通り<br><span style="font-size:11.5px;color:#96707c">しょうごう：${esc(rank.title)}${S.storageOk ? '' : '　※この かんきょうでは ほぞん されません'}</span>`));
       if (!found) { body.appendChild(el('div', 'ti-big', 'まだ なにも ないよ。<br>つくると ここに のこる！')); return; }
       const grid = el('div', 'ti-grid');
       keys.slice().reverse().forEach((k) => {
@@ -417,7 +472,7 @@ function openZukan() {
       body.appendChild(grid);
     } else if (tab === 'sp') {
       const got = SPECIALS.filter((s) => S.save.specials[s.id]).length;
-      body.appendChild(el('div', 'ti-note', `しょうごう <b>${got}</b> / ${SPECIALS.length}<br><span style="font-size:11.5px;color:#b08a94">へんな くみあわせで みつかる</span>`));
+      body.appendChild(el('div', 'ti-note', `しょうごう <b>${got}</b> / ${SPECIALS.length}<br><span style="font-size:11.5px;color:#96707c">へんな くみあわせで みつかる</span>`));
       for (const s of SPECIALS) { const ok = S.save.specials[s.id]; body.appendChild(el('div', 'ti-row' + (ok ? ' neta' : ' own'), `<i class="ti-dot" style="background:${ok ? '#9b8ad6' : '#e6e0ee'}"></i><div class="nm">${ok ? esc(s.title) : '？？？'}<small>${ok ? esc(s.comment) : 'まだ みつけていない'}</small></div>`)); }
     } else {
       const sec = (title, cat, arr, pre = '') => {
@@ -432,7 +487,7 @@ function openZukan() {
   };
   const detail = (z) => {
     const b = el('div'); b.style.textAlign = 'center';
-    b.innerHTML = (z.img ? `<img src="${z.img}" style="width:190px;height:190px;border-radius:22px;box-shadow:0 4px 0 #f3dfe6" alt="">` : '') + `<div style="font-size:11px;color:#b08a94;margin-top:6px">${esc(z.f || '')}</div><div class="ti-big">${esc(z.name)}</div><div class="ti-stars">${[0, 1, 2, 3, 4].map((i) => `<div class="ti-star${i < z.s ? ' on' : ''}" style="width:26px;height:26px">${SVG.star}</div>`).join('')}</div><div class="ti-note" style="text-align:left">${esc(z.c || '')}</div><div style="font-size:12px;color:#b08a94">つくった かいすう：${z.n}</div>`;
+    b.innerHTML = (z.img ? `<img src="${z.img}" style="width:190px;height:190px;border-radius:22px;box-shadow:0 4px 0 #f3dfe6" alt="">` : '') + `<div style="font-size:11px;color:#96707c;margin-top:6px">${esc(z.f || '')}</div><div class="ti-big">${esc(z.name)}</div><div class="ti-stars">${[0, 1, 2, 3, 4].map((i) => `<div class="ti-star${i < z.s ? ' on' : ''}" style="width:26px;height:26px">${SVG.star}</div>`).join('')}</div><div class="ti-note" style="text-align:left">${esc(z.c || '')}</div><div style="font-size:12px;color:#96707c">つくった かいすう：${z.n}</div>`;
     ui.modal('ずかん', b, { foot: [button('もどる', 'cream', () => openZukan(), 'close')], color: '#ffb23f' });
   };
   const chips = ui.chips([{ id: 'works', label: 'さくひん' }, { id: 'sp', label: 'しょうごう' }, { id: 'mat', label: 'そざい' }], tab, (id) => { tab = id; render(); });
@@ -448,11 +503,10 @@ function openSettings() {
     const cur = S.save.quality < 0 ? 0 : S.save.quality === 0 ? 1 : S.save.quality <= 2 ? 2 : 3, nx = (cur + 1) % 4;
     S.save.quality = [-1, 0, 1, 3][nx]; qb.textContent = names[nx]; G.lockQuality = S.save.quality >= 0; if (S.save.quality >= 0) G.quality = S.save.quality; else G.quality = G.mobile ? 1 : 0; applyQuality(); saveSoon();
   }, 'toggle'); q.appendChild(qb); body.appendChild(q);
-  body.appendChild(el('div', 'ti-note', 'BGMは ありません。こうかおんを たのしんでね。<br><span style="font-size:11.5px;color:#b08a94">' + (S.storageOk ? 'ずかんと おかねは この たんまつに ほぞん されます。' : 'この かんきょうでは ほぞん できないので、とじると きえます。') + '</span>'));
+  body.appendChild(el('div', 'ti-note', 'BGMは ありません。こうかおんを たのしんでね。<br><span style="font-size:11.5px;color:#96707c">' + (S.storageOk ? 'ずかんと おかねは この たんまつに ほぞん されます。' : 'この かんきょうでは ほぞん できないので、とじると きえます。') + '</span>'));
   const row = el('div'); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:10px';
   row.appendChild(button('あそびかた', 'small mint', () => openTutorial(() => openSettings())));
-  row.appendChild(button('ぜんぶ かいほう（おためし）', 'small lav', () => ui.confirm('フレーバーや きかいを\nぜんぶ つかえるように する？', 'する', () => { unlockAll(); layoutTubs(owned('base').map((b) => b.id)); ST.stack.maxPieces = 3; refreshSoftLabels(); if (S.phase === 'make') tabs(); sfx.play('unlock'); ui.toast('ぜんぶ かいほう した！'); })));
-  row.appendChild(button('データを けす', 'small cream', () => ui.confirm('ずかんも おかねも\nぜんぶ きえます。いい？', 'けす', () => { resetSave(); saveNow(); layoutTubs(owned('base').map((b) => b.id)); refreshSoftLabels(); setMoney(); toTitle(); })));
+  row.appendChild(button('データを けす', 'small cream', () => ui.confirm('ずかんも おかねも\nぜんぶ きえます。いい？', 'けす', () => { resetSave(); saveNow(); layoutTubs(owned('base').map((b) => b.id)); refreshSoftLabels(); setMoney(); toTitle(); }, 'やめる', { danger: true })));
   body.appendChild(row);
   ui.modal('せってい', body, { color: '#b9a4e6' }); sfx.play('open');
 }
@@ -461,9 +515,9 @@ function openTutorial(done) {
   const render = () => {
     const t = TUTORIAL[i];
     body.innerHTML = `<div class="n">${i + 1}</div><h3>${esc(t.title)}</h3><p>${esc(t.text)}</p><div class="ti-dots">${TUTORIAL.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>`;
-    const f = el('div', 'ti-foot'); f.style.padding = '4px 0 0';
-    if (i > 0) f.appendChild(button('もどる', 'small cream', () => { i--; render(); }));
-    f.appendChild(button(i < TUTORIAL.length - 1 ? 'つぎへ' : 'はじめる！', i < TUTORIAL.length - 1 ? 'small' : 'mint', () => { if (i < TUTORIAL.length - 1) { i++; render(); } else { ui.modalClose = null; ui.closeModal(); done(); } }, i < TUTORIAL.length - 1 ? 'tap' : 'start'));
+    const f = el('div', 'ti-foot'); f.style.padding = '6px 0 0';
+    if (i > 0) f.appendChild(button('もどる', 'cream', () => { i--; render(); }));
+    f.appendChild(button(i < TUTORIAL.length - 1 ? 'つぎへ' : 'はじめる！', i < TUTORIAL.length - 1 ? 'main' : 'mint main', () => { if (i < TUTORIAL.length - 1) { i++; render(); } else { ui.modalClose = null; ui.closeModal(); done(); } }, i < TUTORIAL.length - 1 ? 'tap' : 'start'));
     body.appendChild(f);
   };
   ui.modal('あそびかた', body, { close: false }); render();
@@ -487,4 +541,11 @@ export function updateGame(dt) {
 }
 // debug / automated-test handle
 export const debug = { S, ST, serve, nextCustomer, autoBuild, toTitle, startMode, openShop, openZukan, COMBO, unlockAll, get cust() { return cust; }, judge, makeOrder, goStation, shop, toScreen, G, rig, THREE, ui, sfx, byId, CUSTOMERS, orderText, orderBody, pickReaction, resultName, resultComment, createCustomer, priceOf, findSpecial, input };
+debug.forceArch = ''; // tests: id of the customer type that comes next
+// tests: where the waiting customer ends up on screen with the current camera (px; head box and whole body above the counter)
+debug.custOnScreen = () => {
+  if (!cust) return null; const L = cust.c3d.look, sc = (L.scale || 1) * CSCALE, p = cust.c3d.group.position, top = cust.c3d.height * CSCALE + p.y, R = 0.3 * sc, hw = sc * Math.max(0.3, 0.27 * (L.fat || 1) + 0.03);
+  const box = (x0, x1, y0, y1) => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const x of [x0, x1]) for (const y of [y0, y1]) { const s2 = toScreen(v1.set(x, y, p.z)); a = Math.min(a, s2.x); b = Math.max(b, s2.x); c = Math.min(c, s2.y); d = Math.max(d, s2.y); } return [a, c, b, d].map(Math.round); };
+  return { head: box(p.x - R, p.x + R, top - 2 * R, top), body: box(p.x - hw, p.x + hw, CT, top), full: box(p.x - hw, p.x + hw, 0, top), x: p.x, w: G.w, h: G.h, uiTop: G.uiTop, uiBottom: G.uiBottom };
+};
 void flavorName; void pieceName; void MACHINES; void rand; void labelTex;
