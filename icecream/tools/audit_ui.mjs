@@ -79,13 +79,15 @@ await T.waitFor(`window.__ice.S.station==='vessel'`, 30000); await still(); awai
 await click('#ti-hud button[aria-label="タイトル"]'); await collect('confirm: back to title');
 await click('#ti-modal .ti-foot button', 'やめる');
 await click('#ti-hud button[aria-label="しいれ"]'); await T.sleep(400);
-for (const c of ['フレーバー', 'トッピング', 'うつわ', 'ぐざい', 'リボン', 'きかい']) { await click('#ti-modal .ti-chip', c); await collect('shop: ' + c); }
+for (const c of ['フレーバー', 'トッピング', 'うつわ', 'ぐざい', 'リボン', 'きかい', 'かざり']) { await click('#ti-modal .ti-chip', c); await collect('shop: ' + c); }
+await click('#ti-modal .ti-drow .ti-do:nth-child(2)'); await collect('shop: かざり (trying one on: buy button)'); // toys
 await click('#ti-modal .x');
 await I(`for(let i=0;i<7;i++){ I.S.save.zukan['audit'+i]={n:1,s:3,t:0,name:'テストの アイス '+i,c:'コメント',f:'シングル'}; I.S.save.order.push('audit'+i); }`);
 await click('#ti-hud button[aria-label="ずかん"]'); await T.sleep(400); await collect('zukan: works');
 await click('#ti-modal .ti-card'); await collect('zukan: detail'); await click('#ti-modal .ti-foot button', 'もどる');
 await click('#ti-modal .ti-chip', 'しょうごう'); await collect('zukan: titles');
 await click('#ti-modal .ti-chip', 'そざい'); await collect('zukan: materials');
+await I(`for(const n of ['tap','open','scoopDone','softFlow','doorbell']) I.S.save.snd[n]=1;`); await click('#ti-modal .ti-chip', 'おと'); await collect('zukan: sounds'); // toys
 await click('#ti-modal .x');
 await I(`for(let i=0;i<7;i++){ delete I.S.save.zukan['audit'+i]; } I.S.save.order=I.S.save.order.filter(k=>k.indexOf('audit')!==0);`);
 await click('#ti-hud button[aria-label="せってい"]'); await T.sleep(300); await collect('settings');

@@ -8,6 +8,7 @@ import { buildVessel, buildStand } from './vessels.js';
 import { buildButtMachine } from './butt.js';
 import { MENU_BOARD, SIGNS } from './texts.js';
 import { TAU, RNG, rgbCss, lerp } from './util.js';
+import { decoTick } from './deco.js';
 
 export const CT = 0.95;  // front counter top
 export const BT = 0.9;   // back counter top
@@ -19,6 +20,9 @@ export const shop = {
   CASE: new THREE.Vector3(-1.15, CT, 0), SOFT: new THREE.Vector3(0.35, BT, -2.65), BUTT: new THREE.Vector3(1.78, BT, -2.66), SHELF: new THREE.Vector3(-1.25, 0, -2.86),
   CUSTOMER: new THREE.Vector3(-0.3, 0, 1.3), DOOR: new THREE.Vector3(1.55, 0, 4.7),
   soft: null, butt: null, shelfSlots: [], bell: null, register: null, plate: null, stand: null, door: null, lamps: [],
+  // what the shop decoration (deco.js) recolours: wall stripe textures (one shared canvas) + wainscot, floor checker,
+  // sign canvas + counter trim, lamp bulbs + glows, the two bells. Colours and canvas repaints only.
+  deco: { wall: [], wains: null, floor: null, sign: null, trim: [], bulbs: [], glows: [], brass: [] },
 };
 const RB = (w, h, d, r = 0.02, seg = 3) => new RoundedBoxGeometry(w, h, d, seg, r);
 function box(parent, w, h, d, mat, x, y, z, r = 0, shadow = 3) { const m = mesh(r ? RB(w, h, d, r) : new THREE.BoxGeometry(w, h, d), mat, x, y, z, shadow); parent.add(m); return m; }
@@ -39,8 +43,8 @@ function buildRoom(g) {
   const floor = mesh(new THREE.PlaneGeometry(6.8, 8.6), new THREE.MeshStandardMaterial({ map: ft, roughness: 0.42, metalness: 0.0, envMapIntensity: 0.9 }), 0, 0, 0.9, 2); floor.rotation.x = -Math.PI / 2; g.add(floor);
   // walls: mint wainscot + candy stripes
   const st = stripeTex(0xfff3e4, 0xffdbe6, 2); st.wrapS = st.wrapT = THREE.RepeatWrapping;
-  const wallMat = (rx) => { const t = st.clone(); t.needsUpdate = true; t.repeat.set(rx, 1); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }); };
-  const wains = std(MINT, 0.75), trim = std(WHITE, 0.6);
+  const wallMat = (rx) => { const t = st.clone(); t.needsUpdate = true; t.repeat.set(rx, 1); shop.deco.wall.push(t); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }); };
+  const wains = (shop.deco.wains = std(MINT, 0.75)), trim = std(WHITE, 0.6); shop.deco.floor = ft;
   const wall = (w, x, z, ry) => {
     plane(g, w, 3.2, wallMat(w * 1.6), x, 1.6, z, ry);
     const wa = plane(g, w, 0.95, wains, x, 0.475, z, ry); wa.position.x += Math.sin(ry) * 0.004; wa.position.z += Math.cos(ry) * 0.004;
@@ -75,7 +79,7 @@ function buildRoom(g) {
   const dg = mesh(new THREE.PlaneGeometry(0.95, 1.85), glassMat(), 0.6, 1.43, 0, 0); dg.rotation.y = Math.PI; dg.renderOrder = 3; leaf.add(dg);
   cyl(leaf, 0.03, 0.03, 0.3, std(0xffe28a, 0.3, 0.9), 0.22, 1.15, -0.06, 12);
   const bellG = new THREE.Group(); bellG.position.set(1.6, 2.62, -0.12); fw.add(bellG); shop.doorBell = bellG;
-  const brass = std(0xf2c14e, 0.25, 0.95);
+  const brass = std(0xf2c14e, 0.25, 0.95); shop.deco.brass.push(brass);
   bellG.add(mesh(new THREE.SphereGeometry(0.06, 16, 10, 0, TAU, 0, Math.PI * 0.6), brass, 0, -0.05, 0));
   bellG.add(mesh(new THREE.SphereGeometry(0.014, 8, 6), brass, 0, -0.1, 0));
   bellG.add(mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.08, 6), brass, 0, 0.02, 0));
@@ -85,7 +89,9 @@ function buildRoom(g) {
 
 function scallops(parent, x0, x1, y, z, r = 0.07, cols = [ROSE, WHITE]) {
   const n = Math.round((x1 - x0) / (r * 2)), geo = new THREE.CylinderGeometry(r, r, 0.02, 20, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI);
-  for (let i = 0; i < n; i++) { const m = mesh(geo, std(cols[i % cols.length], 0.6), x0 + r + i * r * 2, y, z, 1); parent.add(m); }
+  const mats = [];
+  for (let i = 0; i < n; i++) { const m = mesh(geo, std(cols[i % cols.length], 0.6), x0 + r + i * r * 2, y, z, 1); parent.add(m); if (i % cols.length === 0) mats.push(m.material); }
+  return mats; // materials of the first colour (the trim the decoration recolours)
 }
 
 function buildFrontCounter(g) {
@@ -103,7 +109,7 @@ function buildFrontCounter(g) {
   wuv(box(g, 2.45 - (cx + ww / 2) + 0.05, 0.06, 1.02, top, (cx + ww / 2 + 2.5) / 2, CT - 0.03, 0, 0.012));
   wuv(box(g, (cx - ww / 2) + 2.5, 0.06, 1.02, top, (-2.5 + cx - ww / 2) / 2, CT - 0.03, 0, 0.012));
   wuv(box(g, ww + 0.02, 0.06, 0.05, top, cx, CT - 0.03, 0.485, 0.012)); wuv(box(g, ww + 0.02, 0.06, 0.05, top, cx, CT - 0.03, -0.485, 0.012));
-  scallops(g, -2.45, 2.45, CT - 0.075, 0.512);
+  shop.deco.trim = scallops(g, -2.45, 2.45, CT - 0.075, 0.512);
   // ---- tub well ----
   const well = std(0xdff3f7, 0.35, 0.3);
   box(g, ww, 0.02, wd, well, cx, CT - 0.19, 0, 0, 2);
@@ -132,7 +138,7 @@ function buildFrontCounter(g) {
 
   // ---- service bell ----
   const bell = (shop.bell = new THREE.Group()); bell.position.set(-0.3, CT, 0.26); g.add(bell);
-  const brass = std(0xf6c654, 0.22, 0.95);
+  const brass = std(0xf6c654, 0.22, 0.95); shop.deco.brass.push(brass);
   bell.add(mesh(new THREE.CylinderGeometry(0.06, 0.065, 0.012, 24), std(0x7a5a4a, 0.6), 0, 0.006, 0));
   const dome = mesh(new THREE.SphereGeometry(0.052, 24, 14, 0, TAU, 0, Math.PI / 2), brass, 0, 0.014, 0); bell.add(dome); shop.bellDome = dome;
   bell.add(mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.02, 8), brass, 0, 0.072, 0)); bell.add(mesh(new THREE.SphereGeometry(0.011, 10, 8), brass, 0, 0.086, 0));
@@ -203,6 +209,7 @@ export function setTubPage(p, instant) {
   else for (const t of shop.tubs) t.visible = Math.abs(t.userData.page - p) <= 1;
 }
 export function updateShop(dt, time) {
+  decoTick(); // the saved decoration is put on before the first frame is drawn (and again after the save was reset)
   const strip = shop.tubStrip, tx = shop.CASE.x + (shop.tubStripX || 0);
   if (Math.abs(strip.position.x - tx) > 0.001) {
     strip.position.x = lerp(strip.position.x, tx, 1 - Math.exp(-12 * dt));
@@ -320,7 +327,7 @@ function buildBackCounter(g) {
   const sg = mkCanvas(512, 128), sx = sg.getContext('2d');
   sx.fillStyle = '#ff8fb3'; roundRect(sx, 0, 0, 512, 128, 40); sx.fill(); sx.fillStyle = '#fffdf7'; roundRect(sx, 10, 10, 492, 108, 32); sx.fill();
   sx.fillStyle = '#ff6f9f'; sx.textAlign = 'center'; sx.textBaseline = 'middle'; sx.font = `800 50px ${FONT}`; sx.fillText(SIGNS.shop, 256, 68);
-  const sign = mesh(new THREE.PlaneGeometry(1.3, 0.325), new THREE.MeshStandardMaterial({ map: canvasTex(sg), roughness: 0.5, transparent: true }), shop.SHELF.x, 2.72, -3.17, 0); g.add(sign);
+  const sign = mesh(new THREE.PlaneGeometry(1.3, 0.325), new THREE.MeshStandardMaterial({ map: (shop.deco.sign = canvasTex(sg)), roughness: 0.5, transparent: true }), shop.SHELF.x, 2.72, -3.17, 0); g.add(sign);
   // jars on the back counter
   const rr = RNG(12);
   for (let i = 0; i < 5; i++) {
@@ -336,8 +343,8 @@ function buildDecor(g) {
     const l = new THREE.Group(); l.position.set(x, 3.2, 0.05); l.userData.ph = i * 2; g.add(l); shop.lamps.push(l);
     l.add(mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.9, 6), std(0xffffff, 0.5), 0, -0.45, 0, 0));
     const shade = mesh(new THREE.SphereGeometry(0.2, 24, 12, 0, TAU, 0, Math.PI * 0.5), new THREE.MeshStandardMaterial({ color: [MINT, PINK, YEL][i], roughness: 0.4, side: THREE.DoubleSide }), 0, -1.05, 0, 0); l.add(shade);
-    l.add(mesh(new THREE.SphereGeometry(0.07, 14, 10), new THREE.MeshBasicMaterial({ color: 0xfff6dc, toneMapped: false }), 0, -1.02, 0, 0));
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: radialSprite('glow'), color: 0xfff0c8, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending })); glow.scale.set(0.8, 0.8, 1); glow.position.y = -1.05; l.add(glow);
+    const bulb = mesh(new THREE.SphereGeometry(0.07, 14, 10), new THREE.MeshBasicMaterial({ color: 0xfff6dc, toneMapped: false }), 0, -1.02, 0, 0); l.add(bulb); shop.deco.bulbs.push(bulb.material);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: radialSprite('glow'), color: 0xfff0c8, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending })); glow.scale.set(0.8, 0.8, 1); glow.position.y = -1.05; l.add(glow); shop.deco.glows.push(glow.material);
   }
   // bunting along the back wall
   const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([-0.09, 0, 0, 0.09, 0, 0, 0, -0.2, 0], 3)); tri.computeVertexNormals();

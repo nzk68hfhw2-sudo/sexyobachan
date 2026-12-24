@@ -185,7 +185,7 @@ export class Swirl extends PieceBase {
   // kind 'soft' | 'poop'; spec {a,b} or {gold}
   constructor(kind, sp = {}, scale = 1) {
     super(kind);
-    const K = (this.K = SW[kind]); this.kind = kind; this.sp = sp; this.scale = scale;
+    const K = (this.K = sp.k ? Object.assign({}, SW[kind], sp.k) : SW[kind]); this.kind = kind; this.sp = sp; this.scale = scale; // sp.k: shape overrides (back machine: thin / oversized)
     this.seed = Math.random() * 100;
     this.maxRings = K.rings + 16; this.nr = 0; this.t = 0; this.phi = sp.phi0 || 0; this.phiAbs = 0;
     this.accT = 0; this.accPhi = 0; this.rate = null; this.done = false; this.good = 0; this.total = 0; this.laps = 0;
@@ -222,7 +222,7 @@ export class Swirl extends PieceBase {
     this.prevC = null; this.bottom = 0; this.top = 0.02; this.supportR = 0.03; this.radius = (K.R0 + K.tr) * scale;
     this._c = new THREE.Vector3(); this._T = new THREE.Vector3(); this._Tp = new THREE.Vector3(); this._N = new THREE.Vector3(); this._B = new THREE.Vector3(); this._c0 = null;
   }
-  spec() { return this.kind === 'poop' ? { type: 'poop', gold: !!this.sp.gold } : (this.twoTone ? { type: 'soft', a: this.sp.a, b: this.sp.b } : { type: 'soft', a: this.sp.a }); }
+  spec() { return this.kind === 'poop' ? { type: 'poop', gold: !!this.sp.gold, z: this.sp.z || 0 } : (this.twoTone ? { type: 'soft', a: this.sp.a, b: this.sp.b } : { type: 'soft', a: this.sp.a }); }
   get full() { return this.t >= 1; }
   centerAt(t, phi, out) {
     const K = this.K, s = this.scale, rc = (K.R0 * Math.pow(1 - t, 0.8) + 0.003) * s;

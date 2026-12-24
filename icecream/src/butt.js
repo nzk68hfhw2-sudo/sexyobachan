@@ -2,8 +2,15 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { skinNormal, labelTex } from './tex.js';
-import { clamp, lerp, TAU, smooth, rand } from './util.js';
-import { std, mesh } from './core.js';
+import { clamp, lerp, TAU, smooth, rand, damp } from './util.js';
+import { std, mesh, G } from './core.js';
+
+// Pressure gauge: how long the lever is held before the finger starts to circle decides what comes out.
+// charge < ZN[0]: nothing (it retracts) | < ZN[1]: thin and runny | < ZN[2]: the green zone, glossy | above: far too much
+export const ZN = [0.18, 0.45, 0.75];
+export const zoneOf = (c) => (c < ZN[0] ? 0 : c < ZN[1] ? 1 : c < ZN[2] ? 2 : 3);
+const SWEEP = 1.25; // needle: +SWEEP rad (left, empty) .. -SWEEP rad (right, full)
+const ZCOL = [0xff2200, 0xffb300, 0x1fe06a, 0xff2200]; // lamp colour per zone
 
 // smooth union of two spheres (cheeks) + a broad one behind (hips)
 const C = 0.112, R = 0.165, K = 0.02;
@@ -99,24 +106,26 @@ export function buildButtMachine(warnTexts) {
   const nozzle = new THREE.Object3D(); nozzle.position.set(0, 0, 0.012); hole.add(nozzle);
 
   // ---- cabinet details ----
-  // pressure gauge
-  const gauge = new THREE.Group(); gauge.position.set(-0.27, 0.9, D / 2 + 0.005); group.add(gauge);
-  const gBody = mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.03, 28), chrome); gBody.rotation.x = Math.PI / 2; gauge.add(gBody);
+  // pressure gauge: a big dial on a canister that stands proud of the cabinet (clear of the cheek, readable from the
+  // station camera). The face shows the three zones at the angles the needle really sweeps.
+  const gauge = new THREE.Group(); gauge.position.set(-0.3, 0.955, D / 2 + 0.1); gauge.scale.setScalar(1.6); group.add(gauge);
+  const gBody = mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.075, 28), chrome, 0, 0, -0.0225); gBody.rotation.x = Math.PI / 2; gauge.add(gBody);
   const gTex = (() => {
-    const t = labelTex('', { w: 128, h: 128, bg: '#fffdf4', radius: 64 }), ctx = t.image.getContext('2d');
-    ctx.lineWidth = 9; ctx.strokeStyle = '#7dd3a0'; ctx.beginPath(); ctx.arc(64, 70, 44, Math.PI * 0.85, Math.PI * 1.35); ctx.stroke();
-    ctx.strokeStyle = '#ffd35c'; ctx.beginPath(); ctx.arc(64, 70, 44, Math.PI * 1.35, Math.PI * 1.75); ctx.stroke();
-    ctx.strokeStyle = '#ff6464'; ctx.beginPath(); ctx.arc(64, 70, 44, Math.PI * 1.75, Math.PI * 2.15); ctx.stroke();
-    ctx.fillStyle = '#7a5a4a'; ctx.font = '800 15px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('あつ', 64, 104); t.needsUpdate = true; return t;
+    const t = labelTex('', { w: 128, h: 128, bg: '#fffdf4', radius: 64 }), ctx = t.image.getContext('2d'), A = (v) => Math.PI * 1.5 + (v * 2 - 1) * SWEEP;
+    const arc = (v0, v1, col, w) => { ctx.lineWidth = w; ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(64, 70, 41, A(v0), A(v1)); ctx.stroke(); };
+    arc(0, 1, '#e9e2d6', 17); arc(ZN[0], ZN[1], '#ffc83d', 17); arc(ZN[1], ZN[2], '#3fcf7f', 21); arc(ZN[2], 1, '#ff5252', 17);
+    ctx.strokeStyle = '#fffdf4'; ctx.lineWidth = 2.5; for (const v of ZN) { const a = A(v); ctx.beginPath(); ctx.moveTo(64 + Math.cos(a) * 29, 70 + Math.sin(a) * 29); ctx.lineTo(64 + Math.cos(a) * 53, 70 + Math.sin(a) * 53); ctx.stroke(); }
+    ctx.fillStyle = '#fff'; ctx.font = '900 17px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const am = A((ZN[1] + ZN[2]) / 2); ctx.fillText('★', 64 + Math.cos(am) * 41, 71 + Math.sin(am) * 41);
+    ctx.fillStyle = '#7a5a4a'; ctx.font = '800 16px sans-serif'; ctx.fillText('あつ', 64, 104); t.needsUpdate = true; return t;
   })();
   const gFace = mesh(new THREE.CircleGeometry(0.052, 28), new THREE.MeshStandardMaterial({ map: gTex, roughness: 0.4 }), 0, 0, 0.0155, 0); gauge.add(gFace);
   const needle = new THREE.Group(); needle.position.set(0, -0.005, 0.018); gauge.add(needle);
-  needle.add(mesh(new THREE.BoxGeometry(0.004, 0.042, 0.002), red, 0, 0.018, 0, 0));
-  needle.add(mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.004, 10).rotateX(Math.PI / 2), dark, 0, 0, 0, 0));
-  // warning lamp
+  needle.add(mesh(new THREE.BoxGeometry(0.006, 0.044, 0.002), std(0x3a2a20, 0.5), 0, 0.019, 0, 0));
+  needle.add(mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.004, 10).rotateX(Math.PI / 2), dark, 0, 0, 0, 0));
+  // warning lamp (its colour follows the gauge zone while charging)
   const lampMat = new THREE.MeshStandardMaterial({ color: 0xff5544, emissive: 0xff2200, emissiveIntensity: 0, roughness: 0.3 });
-  const lamp = mesh(new THREE.SphereGeometry(0.03, 16, 10), lampMat, 0.28, 0.93, D / 2 + 0.01, 0); group.add(lamp);
-  group.add(mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.016, 16).rotateX(Math.PI / 2), chrome, 0.28, 0.93, D / 2 + 0.004));
+  const lamp = mesh(new THREE.SphereGeometry(0.03, 16, 10), lampMat, 0.3, 0.935, D / 2 + 0.012, 0); lamp.scale.setScalar(1.35); group.add(lamp);
+  const lampBase = mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.016, 16).rotateX(Math.PI / 2), chrome, 0.3, 0.935, D / 2 + 0.004); lampBase.scale.setScalar(1.35); group.add(lampBase);
   // lever on the right side
   const leverPivot = new THREE.Group(); leverPivot.position.set(W / 2 + 0.03, 0.62, 0.08); group.add(leverPivot);
   group.add(mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.06, 16).rotateZ(Math.PI / 2), chrome, W / 2 + 0.02, 0.62, 0.08));
@@ -136,32 +145,50 @@ export function buildButtMachine(warnTexts) {
   const plate = mesh(new THREE.PlaneGeometry(0.3, 0.07), new THREE.MeshStandardMaterial({ map: labelTex('とくせいソフト？', { w: 320, h: 76, bg: '#fbe9a9', color: '#8a5a2c', border: '#c79a3a', bw: 5, radius: 12, size: 40 }), roughness: 0.4, metalness: 0.3 }), 0, 0.975, D / 2 - 0.02, 2);
   plate.position.set(0, 1.02, 0.1); plate.rotation.x = -0.5; group.add(plate);
 
-  const state = { charge: 0, open: 0, flow: 0, jig: 0, jigV: 0, squash: 0, squashV: 0, lever: 0, time: 0, lampOn: 0 };
+  // tick: tickle level 0..1 (the gauge creeps up with it) | wig: giggling wiggle | lean: sway under a stroking finger
+  // mad: annoyance 0..1 (blush, puffed up, shaking) | sulkT: seconds left turned away | zone: lamp colour | held: pressure of the running flow
+  const state = { charge: 0, open: 0, flow: 0, jig: 0, jigV: 0, squash: 0, squashV: 0, lever: 0, time: 0, lampOn: 0, tick: 0, wig: 0, lean: 0, leanV: 0, mad: 0, sulkT: 0, sulk: 0, zone: 0, held: 0, show: 0, rattle: 0 };
   const api = {
-    group, butt, hole, nozzle, lever: leverPivot, knob, lamp, state, hitTargets: [knob, arm, butt],
+    group, butt, hole, nozzle, lever: leverPivot, knob, lamp, gauge, needle, state, hitTargets: [knob, arm, butt],
     jiggle(a = 1) { state.squashV += 5 * a; state.jig = Math.max(state.jig, a); },
     setCharge(v) { state.charge = v; }, setOpen(v) { state.open = v; }, setFlow(v) { state.flow = v; }, setLever(v) { state.leverT = v; },
+    setZone(z) { state.zone = z; lampMat.emissive.setHex(ZCOL[z] || ZCOL[0]); lampMat.color.setHex(z === 1 ? 0xffd45a : z === 2 ? 0x6dffa6 : 0xff5544); },
+    // stroked by dx (fraction of the screen width, signed): sway with the finger and wiggle
+    stroke(dx, amt) { state.leanV += clamp(dx, -0.2, 0.2) * 42; state.wig = Math.min(1.2, state.wig + amt); },
+    giggle(a) { state.squashV += 2.4 * a * (Math.random() < 0.5 ? 1 : -1); state.jig = Math.max(state.jig, 0.5 * a); state.wig = Math.min(1.2, state.wig + 0.45 * a); },
+    twitch() { state.squashV += 2.6; state.jig = Math.max(state.jig, 0.45); state.leanV += rand(-1.6, 1.6); state.wig = Math.max(state.wig, 0.3); },
+    rattle() { state.rattle = 1; }, // the locked lever is tried
     nozzleWorld(out) { return nozzle.getWorldPosition(out); },
     update(dt) {
       const s = state; s.time += dt;
       uni.uTime.value = s.time;
       s.jig = Math.max(0, s.jig - dt * 1.4);
+      s.wig = Math.max(0, s.wig - dt * 1.7); s.mad = Math.max(0, s.mad - dt * 0.42); s.tick = Math.max(0, s.tick - dt * 0.055); s.rattle = Math.max(0, s.rattle - dt * 3);
+      if (s.sulkT > 0) s.sulkT -= dt;
+      const sulk0 = s.sulk; s.sulk = damp(s.sulk, s.sulkT > 0 ? 1 : 0, s.sulkT > 0 ? 9 : 5, dt);
       const tremble = s.charge * (0.35 + 0.65 * Math.abs(Math.sin(s.time * 31)));
-      uni.uJig.value = s.jig + tremble * 0.5 + s.flow * 0.22 * (0.6 + 0.4 * Math.sin(s.time * 17));
-      uni.uClench.value = s.charge;
+      uni.uJig.value = s.jig + tremble * 0.5 + s.flow * 0.22 * (0.6 + 0.4 * Math.sin(s.time * 17)) + s.wig * 0.5 + s.mad * 0.55 * Math.abs(Math.sin(s.time * 37));
+      uni.uClench.value = Math.max(s.charge, s.sulk * 0.85, s.mad * 0.5);
       s.squashV += (-140 * s.squash - 9 * s.squashV) * dt; s.squash += s.squashV * dt;
-      const q = s.squash;
-      jig.scale.set(1 + q * 0.05, 1 - q * 0.07 + s.charge * 0.02, 1 + q * 0.04);
-      jig.rotation.z = Math.sin(s.time * 43) * 0.012 * s.charge + q * 0.02;
-      jig.position.x = (Math.random() - 0.5) * 0.004 * s.charge;
+      s.leanV += (-90 * s.lean - 9 * s.leanV) * dt; s.lean += s.leanV * dt;
+      const q = s.squash, puff = 1 + s.mad * 0.075;
+      jig.scale.set((1 + q * 0.05) * puff, (1 - q * 0.07 + s.charge * 0.02) * puff, (1 + q * 0.04) * puff);
+      jig.rotation.z = Math.sin(s.time * 43) * 0.012 * s.charge + q * 0.02 + s.lean * 0.16 + Math.sin(s.time * 26) * 0.035 * s.wig + Math.sin(s.time * 51) * 0.014 * s.mad;
+      jig.rotation.y = s.sulk * 0.62 + s.lean * 0.1; jig.rotation.x = s.sulk * 0.1;
+      jig.position.x = (Math.random() - 0.5) * 0.004 * (s.charge + s.mad * 0.7);
+      skinMat.color.setRGB(1, 1 - s.mad * 0.2, 1 - s.mad * 0.26); // blush: a colour, no new shader
       const op = 1 + s.open * 1.7 + Math.sin(s.time * 20) * 0.08 * (s.charge + s.flow);
       disc.scale.set(op, op, 0.4); ring.scale.set(op, op, 1);
       creases.forEach((c, i) => { const a = (i / 8) * TAU, r = 0.025 + 0.012 * s.open + s.charge * 0.002 * Math.sin(s.time * 30 + i); c.position.set(Math.cos(a) * r, Math.sin(a) * r, 0.0015); });
       s.lever = lerp(s.lever, s.leverT || 0, 1 - Math.exp(-14 * dt));
-      leverPivot.rotation.x = -0.5 + s.lever * 1.25;
-      needle.rotation.z = lerp(1.1, -1.1, clamp(s.charge * 0.9 + s.flow * 0.55 + Math.sin(s.time * 3) * 0.02, 0, 1));
-      const blink = s.charge > 0.02 ? (Math.sin(s.time * 24) > 0 ? 1 : 0.15) : s.flow > 0 ? 0.8 : 0;
+      leverPivot.rotation.x = -0.5 + s.lever * 1.25 + Math.sin(s.time * 60) * 0.09 * s.rattle;
+      // the needle shows the pressure being built up, the pressure of the running flow, or how tickled it is
+      s.show = damp(s.show, Math.max(s.charge, s.flow ? s.held : 0, s.tick), 14, dt);
+      needle.rotation.z = lerp(SWEEP, -SWEEP, clamp(s.show + Math.sin(s.time * 3) * 0.008 + (s.charge + s.flow) * Math.sin(s.time * 47) * 0.012, 0, 1));
+      const z = s.zone, blink = s.charge > 0.02 ? (z === 2 ? 1 : Math.sin(s.time * (z === 3 ? 38 : 16)) > 0 ? 1 : 0.15) : s.flow > 0 ? 0.8 : s.sulkT > 0 ? (Math.sin(s.time * 5) > 0 ? 0.5 : 0) : 0;
       lampMat.emissiveIntensity = blink * 2.4;
+      // something still moves by itself: keep drawing at full rate until it has come to rest
+      if (s.wig > 0.02 || s.mad > 0.02 || Math.abs(s.squashV) > 0.05 || Math.abs(s.leanV) > 0.02 || Math.abs(s.sulk - sulk0) > 0.0005 || s.rattle > 0) G.animating = true;
     },
   };
   void rand;
