@@ -25,6 +25,8 @@ export async function open(opts = {}) {
   await page.goto(url);
   await page.waitForFunction('window.__iceReady === true', null, { timeout: 60000 });
   const bootMs = Date.now() - t0; // navigation start -> window.__iceReady
+  // scenarios are deterministic: no rare events, no 「いつもの」 by chance (opts.chance keeps the real odds; play_meta forces them one by one)
+  if (!opts.chance) await page.evaluate(() => { const m = window.__ice && window.__ice.meta; if (m) { m.force = 'none'; m.usual = -1; } });
   const cdp = await ctx.newCDPSession(page);
   const T = {
     browser, page, errs, cdp, bootMs,

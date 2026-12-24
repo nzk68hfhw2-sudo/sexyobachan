@@ -13,6 +13,7 @@ import { getIcon, colorOf, drawOrder, queueIcons } from './pics.js';
 import { labelTex } from './tex.js';
 import { tween, after, ease, pick, rand, randInt, chance, shuffle, clamp, lerp } from './util.js';
 import { sparkle, clearDebris } from './fx.js';
+import { meta, metaDbg } from './meta.js';
 
 const COMBO = countCombos();
 let cust = null; // { arch, c3d, name }
@@ -25,7 +26,7 @@ export function initGame() {
   hooks.onChange = refreshBell;
   hooks.onStation = () => refreshBell();
   hooks.guide = guide; hooks.nudge = nudgeTab;
-  hooks.pickSoftFlavor = pickSoftFlavor;
+  hooks.pickSoftFlavor = pickSoftFlavor; hooks.setMoney = setMoney;
   ui.hudCb = (k) => { if (k === 'shop') openShop(); else if (k === 'zukan') openZukan(); else if (k === 'settings') openSettings(); else if (k === 'home') ui.confirm('タイトルに もどる？\n（つくりかけは きえます）', 'もどる', toTitle); };
   layoutTubs(owned('base').map((b) => b.id));
   refreshSoftLabels();
@@ -59,7 +60,7 @@ function guide(ctx) {
   const plate = hasMachine('plate'), onPlate = plate && P && P.n > 0;
   if (S.mode !== 'order' || !o || o.any) { // free play / "おまかせ": nothing is missing — stay and let the player choose
     if (ctx === 'plate') return { to: 'mix', auto: false, hint: P.n >= 2 ? '「まぜる」で まぜよう！' : 'もう ひとつ のせる？ 「まぜる」で まぜても いいよ' };
-    if (!n) return { to: null, auto: false, hint: 'すきな アイスを のせよう' };
+    if (!n) return { to: null, auto: false, hint: o && o.usual ? 'いつものを おもいだして つくろう' : 'すきな アイスを のせよう' };
     return { to: st.canAdd() ? null : 'bell', auto: false, hint: st.canAdd() ? `いいね！ もっと のせる？ よければ「${done}」` : `トッピングは どう？ よければ「${done}」` };
   }
   if (n < o.pieces.length && st.canAdd()) {
@@ -92,12 +93,12 @@ function setMoney() { ui.setMoney(S.save.money); const t = shop.regDisplay; if (
 // title
 // ---------------------------------------------------------------------------
 function toTitle(first) {
-  flowTok++; S.mode = 'title'; S.phase = 'title'; S.busy = false; S.order = null;
+  flowTok++; S.mode = 'title'; S.phase = 'title'; S.busy = false; S.order = null; meta.reset();
   ui.closeModal(); ui.hideBubble(); ui.showHud(false); leaveStations(); removeCustomer();
   ST.stack.clear(); clearPlate(); stackHome(); clearDebris(); ST.stack.root.visible = true; ST.stack.root.scale.setScalar(1); S.held = false;
   ui.showTitle({
     comboShort: 'やく ' + jpBig(COMBO.text, 1).replace('穣', '穣（じょう）') + ' 通り', comboFull: commaBig(COMBO.text), tip: pick(TIPS),
-    onStart: () => startMode('order'), onFree: () => startMode('free'), onZukan: openZukan, onSettings: openSettings, onLogo: logoTap,
+    onStart: () => startMode('order'), onFree: () => startMode('free'), onZukan: openZukan, onSettings: openSettings, onLogo: logoTap, goals: meta.titleBar(),
   });
   rig.orbit = 0.32; rig.go(titlePose(ui.titleBand()), first ? 0 : 1.2);
   tipTimer = 5; logoTaps.length = 0;
@@ -118,7 +119,7 @@ function logoTap() {
 function startMode(mode) {
   sfx.unlock();
   S.mode = mode; ui.hideTitle(); rig.orbit = 0; ui.showHud(true); setMoney(); holdQualityMonitor(2);
-  const go = () => { if (mode === 'order') nextCustomer(); else startFree(); };
+  const tok = flowTok, go = () => { if (mode !== 'order') startFree(); else { meta.start(); meta.next(() => { if (tok === flowTok) nextCustomer(); }); } }; // (a day that was left finished: its receipt first)
   if (!S.save.tut) openTutorial(() => { S.save.tut = 1; saveSoon(); go(); }); else go();
 }
 function startFree() {
@@ -235,8 +236,9 @@ function nextCustomer() {
   ST.stack.clear(); clearPlate(); stackHome(); ST.stack.root.scale.setScalar(1); ST.stack.root.visible = true; S.held = false;
   S.phase = 'enter'; S.busy = true; ui.showBottom(false); ui.setTicket(null);
   const arch = chooseArch(); lastArch = arch.id;
+  const ev = meta.arrive(arch); // '' or a rare event
   const c3d = createCustomer(Object.assign({}, arch.look), (Math.random() * 1e9) | 0);
-  cust = { arch, c3d, name: arch.regular ? arch.name : arch.name + 'の ' + randomCustomerName(Math.random) };
+  cust = { arch, c3d, name: meta.evName(ev) + (arch.regular ? arch.name : arch.name + 'の ' + randomCustomerName(Math.random)) };
   c3d.group.scale.setScalar(CSCALE); G.scene.add(c3d.group);
   const from = shop.DOOR, to = shop.CUSTOMER;
   c3d.group.position.copy(from); c3d.group.rotation.y = Math.atan2(to.x - from.x, to.z - from.z);
@@ -252,28 +254,51 @@ function nextCustomer() {
     if (tok !== flowTok) return;
     c3d.setWalking(false);
     tween(0.3, (e) => { c3d.group.rotation.y = lerp(c3d.group.rotation.y, Math.PI, e); });
-    S.order = makeOrder(arch);
+    S.order = meta.order(makeOrder(arch));
     let asked = false;
     const ask = () => { // (a tap on the greeting skips the wait)
       if (asked || tok !== flowTok || !cust || cust.arch !== arch) return; asked = true;
-      c3d.play('think'); const text = orderText(S.order, arch);
-      say('talk', text, { n: clamp(Math.round(text.length / 4), 5, 14), draw: (cv) => drawOrder(cv, S.order), button: 'つくる！', onButton: beginMake });
+      if (ev === 'pass') { passBy(tok); return; }
+      c3d.play('think'); showOrder();
     };
-    c3d.play('hello'); say('hello', pick(arch.lines.greet), { onTap: ask });
-    after(1.7, ask);
+    c3d.play('hello'); say('hello', meta.enter() || pick(arch.lines.greet), { onTap: ask });
+    after(ev ? 2.6 : 1.7, ask);
   } });
+}
+// the order sheet (shown again after 「おもいだす」). A regular's 「いつもの」 comes without the recipe.
+function showOrder() {
+  const o = S.order, text = o.usual ? meta.usualLine() : orderText(o, cust.arch);
+  if (o.usual) sfx.play('usual', { delay: 0.25 });
+  say('talk', text, { n: clamp(Math.round(text.length / 4), 5, 14), draw: (cv) => drawOrder(cv, o), button: 'つくる！', onButton: beginMake, note: meta.note(), alt: o.usual ? { label: 'おもいだす', fn: recall } : null });
+}
+// 「おもいだす」: the usual is shown after all (and the memory bonus is gone)
+function recall() {
+  if (!S.order || !S.order.usual) return;
+  S.order = meta.peek(); sfx.play('peek');
+  if (S.phase !== 'make') { showOrder(); return; }
+  ui.setTicket(orderBody(S.order), (cv) => drawOrder(cv, S.order)); ui.toast('おもいだした！');
+  const g = guide(); ui.setHint(g.hint); nudgeTab(g.to === S.station ? null : g.to);
+}
+// rare event: somebody who orders nothing, says one thing, leaves a coin on the counter and goes
+function passBy(tok) {
+  const c = cust, v = meta.passBy();
+  after(0.5, () => { if (tok !== flowTok) return; sfx.play('coinDrop', { pan: 0.2 }); shop.bellT = 0.3; c.c3d.play('bow'); setMoney(); ui.float('+¥' + v, G.w / 2, ui.bubbleTop() - 30); });
+  after(1.6, () => { if (tok !== flowTok) return; ui.hideBubble(); meta.leave(); walkOut(false); });
+  after(3.6, () => { if (tok === flowTok) nextCustomer(); });
 }
 function say(kind, text, o = {}) {
   if (!cust) return; const c3d = cust.c3d;
   c3d.headAnchor.getWorldPosition(v1); const sc = toScreen(v1);
   const r = sfx.voice(cust.arch.voice, kind, { n: o.n, pan: panOfWorld(v1) }) || {};
   c3d.setTalking(true); after(Math.max(0.4, r.duration || 0.8), () => { if (cust && cust.c3d === c3d) c3d.setTalking(false); });
-  ui.showBubble({ name: cust.name, text, draw: o.draw, button: o.button, onButton: o.onButton, onTap: o.onTap, tail: rig.moving ? 0.5 : sc.x / G.w });
+  ui.showBubble({ name: cust.name, text, draw: o.draw, button: o.button, onButton: o.onButton, onTap: o.onTap, note: o.note, alt: o.alt, tail: rig.moving ? 0.5 : sc.x / G.w });
   if (S.phase === 'enter' || S.phase === 'serve') frameCustomer(0.45); // a long order makes the sheet taller: step back a little so the face stays clear
 }
 function beginMake() {
   S.phase = 'make'; S.busy = false; ui.hideBubble(); ui.showBottom(true); tabs();
-  ui.setTicket(orderBody(S.order), (cv) => drawOrder(cv, S.order));
+  if (S.order.usual) ui.setTicket('いつもの！', (cv) => drawOrder(cv, S.order), null, { label: 'おもいだす', fn: recall });
+  else ui.setTicket(orderBody(S.order), (cv) => drawOrder(cv, S.order));
+  meta.begin();
   if (cust) { cust.c3d.play('idle'); custWait(); }
   goStation('vessel');
 }
@@ -352,7 +377,8 @@ function serve() {
   leaveStations(); ui.showBottom(false); ui.setTicket(null); ui.setHint('');
   st.melting = false;
   const result = st.result(), arch = cust ? cust.arch : null;
-  const j = judge(S.mode === 'order' ? S.order : null, result, st.stats, arch);
+  const order = S.mode === 'order' ? meta.real(S.order) : null; // (a regular's usual is judged against what they really meant)
+  const j = judge(order, result, st.stats, arch);
   // picture for the book (from the staff side, where the toppings were placed)
   let img = null;
   try { st.sway.rotation.set(0, 0, 0); img = snapshot(st.root, { size: 128, bg: 0xfff1f6, jpeg: 0.72, yaw: Math.PI + 0.45, pitch: 0.22, margin: 1.12 }); } catch (e) { img = null; }
@@ -377,9 +403,11 @@ function serve() {
   if (S.mode === 'order') S.save.served++;
   saveSoon();
   const reaction = pickReaction(arch, j.ctx, Math.random);
+  // combo, memory bonus, event money; customer book, the day's tally, daily goals
+  const mx = S.mode === 'order' && cust ? meta.settle({ j, result, stats: st.stats, order, pay, tip, bonus, key, isNew, sp, name, reaction, who: cust.name }) : null;
   const tok = flowTok;
   let carded = false;
-  const card = () => { if (tok === flowTok && !carded) { carded = true; showResult({ j, result, name, comment, isNew, sp, spNew, pay, base, tip, bonus, img, reaction }); } };
+  const card = () => { if (tok === flowTok && !carded) { carded = true; showResult({ j, result, name, comment, isNew, sp, spNew, pay, base, tip, bonus, img, reaction, mx }); } };
   if (S.mode !== 'order' || !cust) {
     // free mode: show it off on a slow spin
     rig.go('top', 0.8, { t: new THREE.Vector3(shop.WORK.x, CT + Math.max(0.16, (st.topY() + 0.08) * 0.56), shop.WORK.z), h: Math.max(0.24, (st.topY() + 0.08) * 0.7), w: 0.2 });
@@ -421,17 +449,19 @@ function walkOut(slam) {
   } });
 }
 function showResult(o) {
-  const { j, result } = o, body = el('div');
+  const { j, result } = o, body = el('div'), mx = o.mx || { lines: [], badges: [], sum: 0, done: [], pitch: 1 }, tok = flowTok;
   const stars = el('div', 'ti-stars'); for (let i = 0; i < 5; i++) stars.appendChild(el('div', 'ti-star', SVG.star)); body.appendChild(stars);
   body.appendChild(el('div', 'ti-big', esc(STAR_WORDS[j.stars] || '')));
   const top = el('div'); top.style.cssText = 'display:flex;gap:10px;align-items:center';
   if (o.img) { const im = el('img'); im.src = o.img; im.style.cssText = 'width:96px;height:96px;border-radius:16px;flex:none;box-shadow:0 3px 0 #f3dfe6'; top.appendChild(im); }
-  const nm = el('div', '', `<div style="font-size:16px;color:#d9507f;line-height:1.3">${esc(o.name)}</div>${o.isNew ? '<span class="ti-badge new">ずかんに とうろく！</span>' : ''}${o.sp ? `<span class="ti-badge sp">${o.spNew ? 'しょうごう GET：' : ''}${esc(o.sp.title)}</span>` : ''}`);
+  const nm = el('div', '', `<div style="font-size:16px;color:#d9507f;line-height:1.3">${esc(o.name)}</div>${o.isNew ? '<span class="ti-badge new">ずかんに とうろく！</span>' : ''}${o.sp ? `<span class="ti-badge sp">${o.spNew ? 'しょうごう GET：' : ''}${esc(o.sp.title)}</span>` : ''}${mx.badges.join('')}`);
   nm.style.flex = '1'; top.appendChild(nm); body.appendChild(top);
   body.appendChild(el('div', 'ti-note', esc(o.sp ? o.sp.comment : o.comment)));
+  if (mx.broke) body.appendChild(el('div', 'ti-brk', `れんぞく ★5 が ×${mx.broke} で とぎれた…`));
+  const total = o.pay + o.tip + o.bonus + mx.sum;
   if (S.mode === 'order') {
     const m = el('div', 'ti-note');
-    m.innerHTML = `<div class="ti-money"><span>おだい</span><span>¥${o.pay}</span></div>` + (o.tip ? `<div class="ti-money"><span>チップ</span><span>¥${o.tip}</span></div>` : '') + (o.bonus ? `<div class="ti-money"><span>とくべつボーナス</span><span>¥${o.bonus}</span></div>` : '') + `<div class="ti-money sum"><span>ごうけい</span><span>+¥${o.pay + o.tip + o.bonus}</span></div>`;
+    m.innerHTML = `<div class="ti-money"><span>おだい</span><span>¥${o.pay}</span></div>` + (o.tip ? `<div class="ti-money"><span>チップ</span><span>¥${o.tip}</span></div>` : '') + (o.bonus ? `<div class="ti-money"><span>とくべつボーナス</span><span>¥${o.bonus}</span></div>` : '') + mx.lines.map((l) => `<div class="ti-money ${l[1] < 0 ? 'neg' : 'ex'}"><span>${esc(l[0])}</span><span>${l[1] < 0 ? '−' : ''}¥${Math.abs(l[1])}</span></div>`).join('') + `<div class="ti-money sum"><span>ごうけい</span><span>${total < 0 ? '−' : '+'}¥${Math.abs(total)}</span></div>`;
     body.appendChild(m);
   } else if (o.reaction && o.reaction.text) body.appendChild(el('div', 'ti-note', `<b>あじみがかり：</b>${esc(o.reaction.text)}`));
   const foot = S.mode === 'order'
@@ -443,15 +473,21 @@ function showResult(o) {
   for (let i = 0; i < j.stars; i++) after(0.25 + i * 0.22, () => { els[i].classList.add('on'); sfx.play('star', { i }); });
   after(0.3 + j.stars * 0.22, () => {
     if (o.isNew) sfx.play('newzukan'); if (o.spNew) sfx.play('rare', { delay: 0.3 });
-    const total = o.pay + o.tip + o.bonus;
-    if (total > 0) { sfx.play('register', { pan: 0.4, delay: 0.15 }); for (let i = 0; i < Math.min(5, Math.ceil(total / 150)); i++) sfx.play('coin', { delay: 0.5 + i * 0.09, pan: 0.4 }); addMoney(total); S.save.best = Math.max(S.save.best || 0, total); after(0.5, () => { setMoney(); ui.float('+¥' + total, Math.min(G.w * 0.22, 110), G.uiTop + 44); }); }
+    // the register and the coins climb a scale with the ★5 combo; from x3 a sparkle joins in
+    if (total > 0) { sfx.play('register', { pan: 0.4, delay: 0.15, pitch: mx.pitch }); for (let i = 0; i < Math.min(5, Math.ceil(total / 150)); i++) sfx.play('coin', { delay: 0.5 + i * 0.09, pan: 0.4, pitch: mx.pitch }); }
+    if (total) { addMoney(Math.max(total, -S.save.money)); S.save.best = Math.max(S.save.best || 0, total); after(0.5, () => { setMoney(); ui.float((total < 0 ? '−¥' : '+¥') + Math.abs(total), Math.min(G.w * 0.22, 110), G.uiTop + 44, total < 0 ? '#d63a4c' : null); }); }
+    if (mx.combo >= 3) sfx.play('comboUp', { i: mx.combo, delay: 0.35 });
+    if (mx.broke) sfx.play('comboBreak', { delay: 0.2 });
+    if (mx.mem) sfx.play('memory', { delay: 0.9 });
+    mx.done.forEach((t, i) => after(1.3 + i * 1.1, () => { if (tok === flowTok) { sfx.play('goal'); nm.querySelectorAll('.gl')[i].classList.add('on'); } })); // a goal of the day: its badge is stamped on the card
   });
 }
 function finishCustomer() {
-  ST.stack.clear(); ST.stack.root.visible = true; ST.stack.root.scale.setScalar(1); S.held = false; stackHome();
+  ST.stack.clear(); ST.stack.root.visible = true; ST.stack.root.scale.setScalar(1); S.held = false; stackHome(); meta.leave();
+  const tok = flowTok, next = () => meta.next(() => { if (tok === flowTok) nextCustomer(); }); // (after every 5th customer: the day's receipt first)
   if (cust && cust.c3d.group.visible && cust.c3d.state !== 'faint') {
-    const c = cust, tok = flowTok; say('happy', pick(c.arch.lines.bye)); c.c3d.play('bow'); after(0.9, () => { if (tok !== flowTok) return; ui.hideBubble(); walkOut(false); }); after(2.6, () => { if (tok === flowTok) nextCustomer(); });
-  } else nextCustomer();
+    const c = cust; say('happy', pick(c.arch.lines.bye)); c.c3d.play('bow'); after(0.9, () => { if (tok !== flowTok) return; ui.hideBubble(); walkOut(false); }); after(2.6, () => { if (tok === flowTok) next(); });
+  } else next();
 }
 
 // ---------------------------------------------------------------------------
@@ -580,11 +616,12 @@ export function updateGame(dt) {
     cust.c3d.update(dt); if (cust.c3d.state !== 'idle') G.animating = true; // greeting / reaction running: draw every frame
     if (S.held) { cust.c3d.handAnchor.getWorldPosition(v1); ST.stack.root.position.copy(v1); if (cust.c3d.state === 'faint') ST.stack.root.position.y = Math.max(0.05, v1.y); }
   }
+  meta.update(dt);
   if (S.mode === 'title') { tipTimer -= dt; if (tipTimer <= 0) { tipTimer = 5.5; ui.setTip(pick(TIPS)); } }
 }
 // debug / automated-test handle
 // (only exists in the debug build: in the public build this is null and everything it names is tree-shaken)
-export const debug = !__ICE_DEBUG__ ? null : { forceArch: '', S, ST, serve, nextCustomer, autoBuild, toTitle, startMode, openShop, openZukan, COMBO, unlockAll, get cust() { return cust; }, judge, makeOrder, goStation, shop, toScreen, G, rig, THREE, ui, sfx, byId, CUSTOMERS, orderText, orderBody, pickReaction, resultName, resultComment, createCustomer, priceOf, findSpecial, input };
+export const debug = !__ICE_DEBUG__ ? null : { forceArch: '', S, ST, serve, nextCustomer, autoBuild, toTitle, startMode, openShop, openZukan, COMBO, unlockAll, get cust() { return cust; }, judge, makeOrder, goStation, shop, toScreen, G, rig, THREE, ui, sfx, byId, CUSTOMERS, orderText, orderBody, pickReaction, resultName, resultComment, createCustomer, priceOf, findSpecial, input, meta: metaDbg, metaApi: meta };
 // tests: where the waiting customer ends up on screen with the current camera (px; head box and whole body above the counter)
 if (__ICE_DEBUG__) debug.custOnScreen = () => {
   if (!cust) return null; const L = cust.c3d.look, sc = (L.scale || 1) * CSCALE, p = cust.c3d.group.position, top = cust.c3d.height * CSCALE + p.y, R = 0.3 * sc, hw = sc * Math.max(0.3, 0.27 * (L.fat || 1) + 0.03);
