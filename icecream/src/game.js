@@ -467,6 +467,7 @@ function openTutorial(done) {
     body.appendChild(f);
   };
   ui.modal('あそびかた', body, { close: false }); render();
+  if (hasMachine('plate')) { const b = button('「まぜる」の やりかた', 'lav', () => { ui.modalClose = null; ui.closeModal(); hooks.mixTut(() => openTutorial(done)); }); b.style.cssText = 'display:flex;margin:12px auto 0;min-height:48px;font-size:15px'; body.parentNode.appendChild(b); } // replay the cold-plate demonstration
 }
 function pickSoftFlavor(which, done) {
   const body = el('div', 'ti-grid'); body.style.gridTemplateColumns = 'repeat(4,1fr)';

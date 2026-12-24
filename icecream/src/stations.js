@@ -13,7 +13,7 @@ import { tween, after, ease, clamp, lerp, rand, TAU, mixHex, rgbCss, RNG, damp }
 import { addDebris, steam, sparkle } from './fx.js';
 import { getIcon, colorOf } from './pics.js';
 
-export const ST = { stack: null, cur: '', carry: null, plate: null, topSel: null, softSel: 0, tool: 'hera', ribbonSel: null, lastMake: 'scoop', flames: [], chatter: [] };
+export const ST = { stack: null, cur: '', carry: null, plate: null, topSel: null, topCat: 'sprinkle', mixCat: 'm', softSel: 0, tool: 'hera', ribbonSel: null, lastMake: 'scoop', flames: [], chatter: [] };
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion();
 const UP = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0);
 const plane = new THREE.Plane();
@@ -112,18 +112,43 @@ function needVessel() { if (ST.stack.vessel) return false; ui.toast('さきに �
 // ---------------------------------------------------------------------------
 const NEED = 0.46;
 let scrape = null;
+// what the order still needs -------------------------------------------------
+// the piece of the order that is made next (null in free mode / when the order's pieces are all there)
+function nextPiece() { const o = S.order; return (o && o.pieces && o.pieces[ST.stack.pieces.length]) || null; }
+// flavour to fetch from the case next: for a two-flavour scoop the first one still missing on the cold plate
+function wantBase() {
+  const op = nextPiece(), P = ST.plate; if (!op || op.type !== 'scoop') return null;
+  if (!hasMachine('plate') || !(op.b || op.ribbon || (op.mixins && op.mixins.length))) return op.a;
+  if (P.locked) return null;
+  const n = (id) => P.bases.filter((x) => x === id).length;
+  if (n(op.a) < (op.b && op.ratio === 0 ? 2 : 1)) return op.a;
+  return op.b && n(op.b) < (op.ratio === 2 ? 2 : 1) ? op.b : null;
+}
+// mix-ins / ribbon of the next piece that are not on the plate yet
+function wantMix() {
+  const op = nextPiece(), P = ST.plate, sc = op && op.type === 'scoop' && !P.locked;
+  return { m: sc && op.mixins ? op.mixins.filter((id) => !P.mixins.includes(id)) : [], r: sc && op.ribbon && op.ribbon !== P.ribbon ? op.ribbon : null };
+}
+// ordered toppings that are not on the ice yet
+function wantTops() { const o = S.order; if (!o || !o.toppings) return []; const have = ST.stack.toppings(); return o.toppings.filter((id) => !have[id]); }
+
 const scoopSt = {
-  s: null,
+  s: null, sw: null, autoFor: null, autoKey: '',
   enter() {
-    ST.lastMake = 'scoop'; rig.go('scoop', 0.75); this.tray();
+    ST.lastMake = 'scoop'; rig.go('scoop', 0.75);
+    // order mode: open the page that holds the flavour needed next (once per piece, so paging away by hand is respected)
+    const w = wantBase(), t = w && shop.tubs.find((x) => x.userData.base === w), key = w + ST.stack.pieces.length;
+    if (t && (this.autoFor !== S.order || this.autoKey !== key)) { this.autoFor = S.order; this.autoKey = key; if (t.userData.page !== shop.tubPage) setTubPage(t.userData.page); }
+    this.tray();
     ui.setHint('アイスを ゆびで ごしごし こすって すくおう');
   },
   tray() {
     if (shop.tubPages <= 1) { ui.setTray(null); return; }
-    const pg = ui.pager(`${shop.tubPage + 1} / ${shop.tubPages}`, () => this.page(-1), () => this.page(1));
-    pg.style.margin = '0 auto'; ui.setTray([pg]);
+    const w = wantBase(), pages = [];
+    for (const t of shop.tubs) { const u = t.userData, pg = pages[u.page] || (pages[u.page] = { cols: [] }); pg.cols.push(byId[u.base].c); if (u.base === w) pg.mark = 1; }
+    ui.setTray([ui.pager(pages, shop.tubPage, (d, i) => this.page(d, i))]);
   },
-  page(d) { setTubPage((shop.tubPage + d + shop.tubPages) % shop.tubPages); this.tray(); },
+  page(d, i) { const n = shop.tubPages, p = d ? (shop.tubPage + d + n) % n : i; if (p === shop.tubPage) return; setTubPage(p); this.tray(); },
   tubAt(p) {
     setRay(p.x, p.y);
     const hs = ray.intersectObjects(shop.tubs.filter((t) => t.visible).map((t) => t.userData.surf), false);
@@ -131,7 +156,7 @@ const scoopSt = {
   },
   down(p) {
     if (this.s || ST.carry) return; if (needVessel()) return;
-    const h = this.tubAt(p); if (!h) return;
+    const h = this.tubAt(p); if (!h) { this.sw = p; return; } // not on a tub: maybe a page swipe
     const piece = new Scoop({ a: h.tub.userData.base });
     piece.group.scale.setScalar(0.001); T.ballHolder.add(piece.group); piece.group.position.set(0, 0, 0);
     T.disher.visible = true; T.disher.position.copy(h.point); T.disher.rotation.set(0, 0, 0);
@@ -139,6 +164,8 @@ const scoopSt = {
     scrape = sfx.loop('scrape', { v: 0, pan: panOf(p.x) });
   },
   move(p) {
+    const sw = this.sw, dx = sw ? p.x - sw.x : 0;
+    if (sw && Math.abs(dx) > 56 && Math.abs(dx) > 2 * Math.abs(p.y - sw.y)) { this.sw = null; if (shop.tubPages > 1) { sfx.play('page', { pan: panOf(p.x) }); this.page(dx < 0 ? 1 : -1); } }
     const s = this.s; if (!s) return;
     s.tub.getWorldPosition(v1); const sy = v1.y + 0.13;
     plane.set(UP, -sy); setRay(p.x, p.y); if (!ray.ray.intersectPlane(plane, v2)) return;
@@ -170,6 +197,7 @@ const scoopSt = {
     goStation('work', { quiet: true });
   },
   up() {
+    this.sw = null;
     const s = this.s; if (!s) return; this.s = null; if (scrape) { scrape.stop(0.1); scrape = null; }
     const g = s.piece.group, s0 = g.scale.x;
     tween(0.25, (e) => g.scale.setScalar(Math.max(0.001, s0 * (1 - e))), { done: () => { T.ballHolder.remove(g); s.piece.dispose(); T.disher.visible = false; } });
@@ -331,29 +359,44 @@ function plateRecipe() {
   const lvl = blendLevel(P.cv);
   return { a, b, ratio: b ? (fa >= 0.66 ? 0 : 1) : 1, mix: b && lvl < P.var0 * 0.52 ? 1 : 0, mixins: P.mixins.slice(0, MAX_MIXINS), ribbon: P.ribbon };
 }
+import { mixTut } from './mixtut.js'; // first-time demonstration (kept next to its only caller)
 const mixSt = {
   s: null, loop: null,
   enter() {
-    ST.lastMake = 'mix'; rig.go('mix', 0.75); shop.plate.visible = true; this.tray();
+    ST.lastMake = 'mix'; rig.go('mix', 0.75); shop.plate.visible = true;
+    const w = wantMix(); if (w.m.length) ST.mixCat = 'm'; else if (w.r) ST.mixCat = 'r'; // open what the order still needs
+    if (ST.mixCat !== 'r' && ST.tool === 'ribbon') ST.tool = 'hera';
+    this.tray(true);
     const P = ST.plate; ui.setHint(P.n ? 'へらで ぐるぐる まぜよう。ディッシャーで すくう！' : 'まず「すくう」で アイスを プレートに のせよう');
+    if (!S.save.tutMix) mixTut();
   },
-  tray() {
+  // fixed bar: [へら][すくう] tools, [リボン][ぐざい] categories, [すてる]; the cards below belong to the open category
+  tray(show) {
+    const P = ST.plate, w = wantMix(), ORD = 'ちゅうもん';
     const items = [
-      { id: 't:hera', label: 'へら', color: 0xdfe6ea, sel: ST.tool === 'hera', wide: false, badge: 'まぜる', badgeK: 3 },
-      { id: 't:disher', label: 'すくう', color: 0xff8fb3, sel: ST.tool === 'disher', badge: 'すくう', badgeK: 1 },
+      { id: 't:hera', label: 'へら', ic: 'hera', pin: 'l', sel: ST.tool === 'hera' },
+      { id: 't:disher', label: 'すくう', ic: 'scoop', pin: 'l', sel: ST.tool === 'disher' },
+      { id: 't:clear', label: 'すてる', ic: 'trash', pin: 'r', gray: 1, sound: 'close' },
     ];
-    for (const r of owned('ribbon')) items.push({ id: 'r:' + r.id, label: r.name, icon: getIcon('ribbon', r.id), color: r.c, sel: ST.tool === 'ribbon' && ST.ribbonSel === r.id, neta: r.neta, badge: 'リボン', badgeK: 2 });
-    for (const m of owned('mixin')) items.push({ id: 'm:' + m.id, label: m.name, icon: getIcon('mixin', m.id), color: m.c, neta: m.neta, badge: 'ぐざい', sound: null });
-    items.push({ id: 't:clear', label: 'すてる', color: 0xcccccc, sound: 'close' });
-    ui.setTray(items, (id) => this.pick(id));
+    for (const r of owned('ribbon')) items.push({ id: 'r:' + r.id, cat: 'r', label: r.name, icon: getIcon('ribbon', r.id), color: r.c, sel: ST.tool === 'ribbon' && ST.ribbonSel === r.id, neta: r.neta, badge: w.r === r.id ? ORD : P.ribbon === r.id ? 'かけた' : '', badgeK: w.r === r.id ? 1 : 2 });
+    for (const m of owned('mixin')) items.push({ id: 'm:' + m.id, cat: 'm', label: m.name, icon: getIcon('mixin', m.id), color: m.c, neta: m.neta, badge: w.m.includes(m.id) ? ORD : P.mixCount[m.id] ? '×' + P.mixCount[m.id] : '', badgeK: w.m.includes(m.id) ? 1 : 0, sound: null });
+    ui.setTray(items, (id) => this.pick(id), {
+      cats: [{ id: 'r', label: 'リボン', dot: !!w.r }, { id: 'm', label: 'ぐざい', dot: w.m.length > 0 }], cat: ST.mixCat, onCat: (c) => this.cat(c),
+      show: show && (ST.mixCat === 'r' ? w.r && 'r:' + w.r : w.m[0] && 'm:' + w.m[0]),
+    });
+  },
+  cat(c) {
+    ST.mixCat = c;
+    if (c !== 'r' && ST.tool === 'ribbon') { ST.tool = 'hera'; ui.setHint('プレートの うえで ゆびを ぐるぐる！'); } // its card is no longer on screen: back to the paddle
+    this.tray(true);
   },
   pick(id) {
     const P = ST.plate, k = id.slice(0, 1), v = id.slice(2);
     if (k === 't') {
-      if (v === 'clear') { if (P.n) { clearPlate(); ui.toast('プレートを きれいにした'); } return; }
+      if (v === 'clear') { if (P.n) { clearPlate(); ui.toast('プレートを きれいにした'); this.tray(); } return; }
       ST.tool = v; ui.setHint(v === 'hera' ? 'プレートの うえで ゆびを ぐるぐる！' : 'アイスを こすって すくおう');
     } else if (k === 'r') { ST.tool = 'ribbon'; ST.ribbonSel = v; ui.setHint('アイスの うえに ゆびで ソースの すじを かこう'); }
-    else if (k === 'm') { this.addMixin(v); return; }
+    else if (k === 'm') this.addMixin(v);
     this.tray();
   },
   addMixin(id) {
@@ -439,7 +482,7 @@ const mixSt = {
   up() {
     const s = this.s; if (!s) return; this.s = null; this.end();
     if (s.tool === 'disher' && s.piece) { const g = s.piece.group, s0 = g.scale.x; tween(0.2, (e) => g.scale.setScalar(Math.max(0.001, s0 * (1 - e))), { done: () => { T.ballHolder.remove(g); s.piece.dispose(); T.disher.visible = false; } }); }
-    if (s.tool === 'ribbon' && s.drew && hooks.onChange) hooks.onChange();
+    if (s.tool === 'ribbon' && s.drew) { this.tray(); if (hooks.onChange) hooks.onChange(); } // tray: the ribbon's card now says かけた / the order mark goes
     if (s.tool === 'hera' && ST.plate.bases.length && new Set(ST.plate.bases).size > 1) { const rc = plateRecipe(); ui.setHint(rc.mix ? 'よく まざった！ このまま すくおう' : 'マーブルもよう。もっと まぜても OK'); }
   },
   update(dt) {
@@ -491,7 +534,7 @@ function swirlSt(kind) {
       items.push({ id: 'n0', label: a.name, icon: getIcon('base', a.id), color: a.c, neta: a.neta, sel: ST.softSel === 0, badge: 'ひだり', badgeK: 1, sound: 'lever' });
       if (hasMachine('twist')) items.push({ id: 'n1', label: 'ミックス', color: mixHex(a.c, b.c, 0.5), sel: ST.softSel === 1, badge: 'まんなか', badgeK: 2, sound: 'lever' });
       items.push({ id: 'n2', label: b.name, icon: getIcon('base', b.id), color: b.c, neta: b.neta, sel: ST.softSel === 2, badge: 'みぎ', badgeK: 1, sound: 'lever' });
-      items.push({ id: 'A', label: 'ひだりの あじ', color: a.c, wide: true, badge: 'かえる', badgeK: 3, sound: 'tap' }, { id: 'B', label: 'みぎの あじ', sound: 'tap', color: b.c, wide: true, badge: 'かえる', badgeK: 3 });
+      items.push({ id: 'A', label: 'ひだりの あじ', color: a.c, badge: 'かえる', badgeK: 3, sound: 'tap' }, { id: 'B', label: 'みぎの あじ', sound: 'tap', color: b.c, badge: 'かえる', badgeK: 3 });
       ui.setTray(items, (id) => {
         if (id[0] === 'n') { this.select(+id[1]); return; }
         if (hooks.pickSoftFlavor) hooks.pickSoftFlavor(id, () => { refreshSoftLabels(); this.tray(); });
@@ -607,25 +650,40 @@ export function refreshSoftLabels() {
 // ---------------------------------------------------------------------------
 // トッピング: sprinkle / place / stick / pour
 // ---------------------------------------------------------------------------
-const KIND_LABEL = { sprinkle: ['ふる', 0], place: ['のせる', 1], stick: ['さす', 2], pour: ['かける', 3] };
+const KIND_LABEL = { sprinkle: 'ふる', place: 'のせる', stick: 'さす', pour: 'かける' };
 const air = []; // grains in flight
 const runners = []; // sauce running down
 const topSt = {
-  s: null, loop: null, emit: 0,
+  s: null, loop: null, emit: 0, mem: {}, wantKey: '', poll: 0,
   enter() {
-    const tp = topPose(); rig.go('top', 0.75, tp); this.tray();
-    ui.setHint(ST.stack.hasContent ? 'したの トレーから えらんで、アイスに タッチ！' : 'さきに アイスを つくろう');
+    const tp = topPose(); rig.go('top', 0.75, tp);
+    const w = wantTops(); if (w.length && !w.some((id) => byId[id].kind === ST.topCat)) ST.topCat = byId[w[0]].kind; // open what the order still needs
+    this.cat(ST.topCat);
+    if (!ST.stack.hasContent) ui.setHint('さきに アイスを つくろう');
   },
-  tray() {
-    const items = [{ id: '_spin', label: 'まわす', color: 0xbfeadb, sound: 'tap', badge: 'くるっ', badgeK: 3 }];
-    for (const t of owned('topping')) items.push({ id: t.id, label: t.name, icon: getIcon('topping', t.id), color: colorOf('topping', t.id), sel: ST.topSel === t.id, neta: t.neta, badge: KIND_LABEL[t.kind][0], badgeK: KIND_LABEL[t.kind][1] });
-    ui.setTray(items, (id) => this.pick(id));
+  // fixed bar: [ふる][のせる][さす][かける] categories + [まわす]; the cards below belong to the open category
+  tray(show) {
+    const w = wantTops(); this.wantKey = w.join();
+    const items = [{ id: '_spin', label: 'まわす', ic: 'spin', pin: 'r', sound: 'tap' }];
+    for (const t of owned('topping')) items.push({ id: t.id, cat: t.kind, label: t.name, icon: getIcon('topping', t.id), color: colorOf('topping', t.id), sel: ST.topSel === t.id, neta: t.neta, badge: w.includes(t.id) ? 'ちゅうもん' : '', badgeK: 1 });
+    ui.setTray(items, (id) => this.pick(id), {
+      cats: Object.keys(KIND_LABEL).map((k) => ({ id: k, label: KIND_LABEL[k], dot: w.some((id) => byId[id].kind === k) })), cat: ST.topCat, onCat: (k) => this.cat(k),
+      show: show && (w.find((id) => byId[id].kind === ST.topCat) || ST.topSel),
+    });
+  },
+  // open a category; the selection follows it (what was last used there, or nothing) so the lit card is always on screen
+  cat(k) {
+    ST.topCat = k; let id = ST.topSel;
+    if (id && (byId[id].kind !== k || !has('topping', id))) id = ST.topSel = this.mem[k] && has('topping', this.mem[k]) ? this.mem[k] : null;
+    this.tray(true); this.hint(id);
+  },
+  hint(id) {
+    const k = id && byId[id].kind;
+    ui.setHint(!k ? 'したの トレーから えらんで、アイスに タッチ！' : k === 'sprinkle' ? 'アイスの うえで ゆびを ふりふり！' : k === 'pour' ? 'アイスの うえで ゆびを うごかして かけよう' : k === 'stick' ? 'さしたい ところに タッチ！' : 'のせたい ところに タッチして はなす');
   },
   pick(id) {
     if (id === '_spin') { const sw = ST.stack.sway, r0 = sw.rotation.y; tween(0.5, (e) => { sw.rotation.y = r0 + e * (Math.PI / 2); }, { ease: ease.outBack }); return; }
-    ST.topSel = id; ui.traySelect(id);
-    const k = byId[id].kind;
-    ui.setHint(k === 'sprinkle' ? 'アイスの うえで ゆびを ふりふり！' : k === 'pour' ? 'アイスの うえで ゆびを うごかして かけよう' : k === 'stick' ? 'さしたい ところに タッチ！' : 'のせたい ところに タッチして はなす');
+    ST.topSel = id; this.mem[byId[id].kind] = id; ui.traySelect(id); this.hint(id);
   },
   // finger -> point on the vertical plane through the stack axis
   planePt(p, out) { plane.set(v1.set(0, 0, -1), shop.WORK.z); setRay(p.x, p.y); return ray.ray.intersectPlane(plane, out); },
@@ -717,6 +775,7 @@ const topSt = {
     }
     for (let i = ST.chatter.length - 1; i >= 0; i--) { const c = ST.chatter[i]; c.t -= dt; c.jaw.rotation.x = c.t > 0 ? -0.42 * (0.5 + 0.5 * Math.sin(c.t * 46)) : -0.42; if (c.t <= 0) ST.chatter.splice(i, 1); }
     for (const fl of ST.flames) fl.scale.set(1 + Math.sin(G.time * 23) * 0.12, 1 + Math.sin(G.time * 17 + 1) * 0.18, 1);
+    if (!s && S.order && ST.cur === 'top' && (this.poll -= dt) < 0) { this.poll = 0.4; if (wantTops().join() !== this.wantKey) this.tray(); } // a wanted topping landed: update the marks
     if (!s || s.obj) return;
     s.speed = Math.max(0, s.speed - dt * 900);
     if (s.kind === 'sprinkle') {

@@ -60,14 +60,13 @@ const CSS = `
 #ti-hint{margin:0 auto 6px;width:max-content;max-width:92%;background:rgba(255,253,247,.94);border-radius:999px;padding:5px 14px;font-size:13.5px;color:#a0566f;box-shadow:0 3px 0 rgba(224,100,141,.3);text-align:center;pointer-events:none!important;transition:opacity .2s}
 #ti-tray{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:6px 10px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;background:linear-gradient(rgba(255,246,250,0),rgba(255,240,246,.92) 40%)}
 #ti-tray::-webkit-scrollbar{display:none}
-.ti-item{flex:none;width:66px;background:#fffdf7;border:3px solid #ffd3e0;border-radius:16px;padding:4px 2px 4px;display:flex!important;flex-direction:column;align-items:center;gap:1px;font-size:10px!important;line-height:1.15;position:relative;box-shadow:0 3px 0 rgba(224,150,175,.55);transition:transform .1s;color:#8a5f6a!important;min-height:72px}
-.ti-item img,.ti-item .ti-dot{width:44px;height:44px;border-radius:12px;display:block;pointer-events:none}
+.ti-item{flex:none;width:66px;background:#fffdf7;border:3px solid #ffd3e0;border-radius:16px;padding:3px 1px 3px;display:flex!important;flex-direction:column;align-items:center;gap:1px;font-size:10px!important;line-height:1.15;position:relative;box-shadow:0 3px 0 rgba(224,150,175,.55);transition:transform .1s;color:#8a5f6a!important;min-height:76px}
+.ti-item img,.ti-item .ti-dot{width:40px;height:40px;border-radius:12px;display:block;pointer-events:none}
 .ti-item .ti-dot{border-radius:50%;border:3px solid #fff;box-shadow:inset 0 -5px 8px rgba(0,0,0,.12)}
-.ti-item span{display:block;max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ti-item span{display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:center;text-align:center;width:100%;height:2.3em;overflow:hidden;text-wrap:balance;line-break:strict}.ti-item span i{font-style:normal;min-width:0}
 .ti-item.sel{border-color:#ff6f9f;background:#fff0f5;transform:translateY(-6px);box-shadow:0 8px 0 rgba(224,100,141,.5)}
 .ti-item.neta{border-color:#d3c6f2}.ti-item.neta.sel{border-color:#8f7bd6;background:#f4f0ff}
-.ti-item.wide{width:auto;min-width:86px;padding:4px 10px}.ti-item.wide span{max-width:130px}
-.ti-item b{position:absolute;left:-4px;top:-6px;background:#7fd9bd;color:#fff;border-radius:8px;font-size:9px;padding:1px 5px}
+.ti-item b{position:absolute;left:-4px;top:-6px;background:#7fd9bd;color:#fff;border-radius:8px;font-size:9px;padding:1px 5px;white-space:nowrap}
 .ti-item b.k1{background:#ffb23f}.ti-item b.k2{background:#9b8ad6}.ti-item b.k3{background:#6fb7ff}
 #ti-tabs{display:flex;align-items:stretch;gap:5px;padding:7px 8px 8px;background:#fffdf7;border-top:4px solid #ff9fc0;box-shadow:0 -4px 12px rgba(180,90,120,.16)}
 .ti-tab{flex:1;min-width:0;border-radius:14px;background:#fff0f5;padding:6px 2px 5px!important;font-size:11px!important;display:flex!important;flex-direction:column;align-items:center;gap:2px;color:#b07a8a!important;border:2px solid transparent!important;min-height:52px;position:relative}
@@ -142,6 +141,34 @@ const CSS = `
 @media (min-width:700px){.ti-grid{grid-template-columns:repeat(4,1fr)}#ti-tray{justify-content:center}#ti-tabs{justify-content:center}.ti-tab{max-width:110px}}
 @media (max-height:620px){.ti-logo b{font-size:30px}.ti-logo small{font-size:16px}.ti-tmenu .ti-btn{padding:10px 14px;font-size:17px}.ti-tmenu{gap:9px}#ti-title{padding-top:20px}}
 `;
+
+// Tray CSS (kept apart from the main sheet): a fixed bar of category tabs + pinned actions over ONE scrolling row of cards,
+// and the flavour-case pager with page chips. Top padding of the row = room for the raised selected card and its badge.
+const TRAY_CSS = `
+#ti-tray{display:block;overflow:visible;padding:0;touch-action:none}
+.ti-tbar{display:flex;gap:5px;padding:4px 8px 0;align-items:stretch;max-width:560px;margin:0 auto}
+.ti-cat{flex:1 1 0;min-width:44px;min-height:46px;border-radius:14px;background:#fff6f9;color:#b07a8a!important;font-size:13.5px!important;border:3px solid #ffd3e0!important;position:relative;white-space:nowrap;box-shadow:0 3px 0 rgba(224,150,175,.45)}
+.ti-cat.on{background:#ff8fb3;color:#fff!important;border-color:#ff8fb3!important;box-shadow:0 3px 0 #e0648d}
+.ti-cat i,.ti-pg i.m{position:absolute;right:-3px;top:-4px;width:13px;height:13px;border-radius:50%;background:#ffb23f;border:2px solid #fff}
+.ti-pin{flex:none;min-width:52px;min-height:46px;border-radius:14px;background:#fffdf7;border:3px solid #bfeadb!important;color:#3f9c80!important;font-size:10px!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1;box-shadow:0 3px 0 rgba(86,181,152,.45);white-space:nowrap}
+.ti-pin svg{width:21px;height:21px;display:block}
+.ti-pin.sel{background:#7fd9bd;color:#fff!important;border-color:#56b598!important;box-shadow:0 3px 0 #56b598}
+.ti-pin.gray{border-color:#e3dcd6!important;color:#a39a94!important;box-shadow:0 3px 0 #d9d0c9}
+.ti-pin:active,.ti-cat:active,.ti-pg:active{transform:translateY(2px)}
+.ti-trow{position:relative;display:flex;gap:7px;overflow-x:auto;overflow-y:hidden;padding:11px 8px 6px;min-height:93px;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x}
+.ti-trow::-webkit-scrollbar{display:none}
+.ti-trow:empty:after{content:"しいれで かえるよ";margin:auto;font-size:13px;color:#b08a94}
+.ti-pgr{width:100%;justify-content:center;gap:2px;padding:6px 3px 8px}
+.ti-pgr>.ti-ar{flex:none;width:44px}
+.ti-pager .ti-pg{flex:1 1 44px;min-width:36px;max-width:58px;width:auto;height:48px;border-radius:13px;background:#fff6f9;border:3px solid #ffd3e0!important;box-shadow:none;position:relative;display:flex!important;align-items:center;justify-content:center}
+.ti-pager .ti-pg.on{background:#fff;border-color:#ff6f9f!important;box-shadow:0 3px 0 #e0648d;transform:translateY(-2px)}
+.ti-pg u{display:grid;grid-template-columns:12px 12px;gap:2px;opacity:.7}.ti-pg.on u{opacity:1}
+.ti-pg u i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(120,70,95,.22)}
+.ti-trow>:first-child{margin-left:auto}.ti-trow>:last-child{margin-right:auto}
+`;
+// card labels wrap to two lines; a name like おほしさま|シュガー breaks in front of its katakana / kanji word
+const lab = (s) => esc(s).replace(/^(.*[ぁ-ん])([ァ-ヶ一-龠].*)$/, '<i>$1</i><i>$2</i>');
+const HERA = '<svg viewBox="0 0 24 24"><path d="M12 3v8M7 11h10v7a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 export const SVG = {
   cone: '<svg viewBox="0 0 48 48"><path d="M14 22l10 23 10-23z" fill="#e8b877" stroke="#c98f4a" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="15" r="11" fill="#ff9fb8" stroke="#e0648d" stroke-width="2"/><circle cx="20" cy="11" r="3" fill="#fff" opacity=".7"/></svg>',
@@ -247,23 +274,46 @@ export const ui = {
   activeTab(id) { for (const k in this.tabEls) this.tabEls[k].classList.toggle('on', k === id); },
   setBell(enabled, ring) { const b = this.els.bell; if (!b) return; b.disabled = !enabled; b.classList.toggle('ring', !!ring && enabled); },
   // ---- tray ----
-  // items: [{id,label,icon,color,badge,badgeK,sel,neta,wide}] or DOM nodes
-  setTray(items, cb) {
-    const tr = this.els['ti-tray']; const keep = tr.scrollLeft; tr.innerHTML = ''; this.trayCb = cb; this.trayEls = {};
+  // items: [{id,label,icon,color,badge,badgeK,sel,neta,sound, cat, pin,ic,gray}] or DOM nodes (put above the cards, full width)
+  //   cat: the card is shown only while that category is open.  pin: 'l' | 'r' = small button in the fixed bar (never scrolls)
+  // o: { cats:[{id,label,dot}], cat, onCat(id), show: id of a card to scroll into view }
+  setTray(items, cb, o = {}) {
+    if (!this.trayCss) { this.trayCss = el('style'); this.trayCss.textContent = TRAY_CSS; (document.head || document.documentElement).appendChild(this.trayCss); }
+    const tr = this.els['ti-tray'], keep = this.trayRow && o.cat === this.trayCat ? this.trayRow.scrollLeft : 0;
+    tr.innerHTML = ''; this.trayCb = cb; this.trayEls = {}; this.trayRow = null; this.trayCat = o.cat;
     if (!items || !items.length) { tr.style.display = 'none'; this.measure(); return; }
-    tr.style.display = 'flex';
+    tr.style.display = 'block';
+    const mk = (it, cls, html) => { const b = el('button', cls + (it.sel ? ' sel' : ''), html); press(b, () => cb && cb(it.id, it), it.sound === undefined ? 'pickup' : it.sound); this.trayEls[it.id] = b; return b; };
+    const cats = o.cats || [], bar = el('div', 'ti-tbar'), row = el('div', 'ti-trow');
+    const pins = (side) => { for (const it of items) if (it.pin === side) bar.appendChild(mk(it, 'ti-pin' + (it.gray ? ' gray' : ''), `${it.ic === 'hera' ? HERA : SVG[it.ic] || ''}<span>${esc(it.label)}</span>`)); };
+    pins('l');
+    for (const c of cats) { const b = el('button', 'ti-cat' + (c.id === o.cat ? ' on' : ''), esc(c.label) + (c.dot ? '<i></i>' : '')); press(b, () => { if (c.id !== o.cat) o.onCat(c.id); }, 'toggle'); bar.appendChild(b); }
+    pins('r');
+    if (bar.firstChild) tr.appendChild(bar);
     for (const it of items) {
       if (it instanceof HTMLElement) { tr.appendChild(it); continue; }
-      const b = el('button', 'ti-item' + (it.sel ? ' sel' : '') + (it.neta ? ' neta' : '') + (it.wide ? ' wide' : ''), `${iconHtml(it.icon, it.color)}<span>${esc(it.label)}</span>${it.badge ? `<b class="k${it.badgeK || 0}">${esc(it.badge)}</b>` : ''}`);
-      press(b, () => cb && cb(it.id, it), it.sound === undefined ? 'pickup' : it.sound); tr.appendChild(b); this.trayEls[it.id] = b;
+      if (it.pin || (it.cat && it.cat !== o.cat)) continue;
+      row.appendChild(mk(it, 'ti-item' + (it.neta ? ' neta' : ''), `${iconHtml(it.icon, it.color)}<span>${lab(it.label)}</span>${it.badge ? `<b class="k${it.badgeK || 0}">${esc(it.badge)}</b>` : ''}`));
     }
-    tr.scrollLeft = keep;
+    if (row.firstChild || cats.length) {
+      tr.appendChild(row); this.trayRow = row; const b = this.trayEls[o.show];
+      row.addEventListener('wheel', (e) => { row.scrollLeft += e.deltaY; }, { passive: true }); // mouse wheel scrolls the cards sideways
+      row.scrollLeft = b && b.parentNode === row ? b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2 : keep;
+    }
     this.measure();
   },
   traySelect(id) { for (const k in this.trayEls) this.trayEls[k].classList.toggle('sel', k === id); },
-  pager(label, onPrev, onNext) {
-    const p = el('div', 'ti-pager'); const a = el('button', '', '◀'), b = el('button', '', '▶'), s = el('span', '', esc(label));
-    press(a, onPrev, 'page'); press(b, onNext, 'page'); p.appendChild(a); p.appendChild(s); p.appendChild(b); p.label = s; return p;
+  // flavour-case pager: ◀ [one chip per page: its tubs as colour dots, same 2 x 3 layout as the case] ▶
+  // pages: [{cols:[hex,...], mark}]; go(delta, page) is called with delta ±1 (arrows) or 0 + page index (chips)
+  pager(pages, cur, go) {
+    const p = el('div', 'ti-pager ti-pgr'), a = el('button', 'ti-ar', '◀'), b = el('button', 'ti-ar', '▶');
+    a.setAttribute('aria-label', 'まえの ページ'); b.setAttribute('aria-label', 'つぎの ページ');
+    press(a, () => go(-1), 'page'); p.appendChild(a);
+    pages.forEach((pg, i) => {
+      const c = el('button', 'ti-pg' + (i === cur ? ' on' : ''), `<u>${pg.cols.map((h) => `<i style="background:#${h.toString(16).padStart(6, '0')}"></i>`).join('')}</u>${pg.mark ? '<i class="m"></i>' : ''}`);
+      c.setAttribute('aria-label', i + 1 + ' ページ'); press(c, () => go(0, i), i === cur ? null : 'page'); p.appendChild(c);
+    });
+    press(b, () => go(1), 'page'); p.appendChild(b); return p;
   },
   setHint(text) { const h = this.els['ti-hint']; h.style.opacity = text ? 1 : 0; if (text) h.textContent = text; },
   // ---- bubble ----
