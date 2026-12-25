@@ -39,6 +39,7 @@ node tools/play_toys.mjs out/ # おとずかん・おくのマシンの小ネタ
 node tools/play_meta.mjs out/ # コンボ・おきゃくさんずかん・いつもの・きょうのおだい・レシート・できごと（末尾に 414x896 2 soak で 20人連続接客＋GPUリソース数の確認）
 node tools/oldsave.mjs out/   # 前の公開版で作ったセーブ（tools/fixtures）が そのまま読めるか（デバッグ版・公開版の両方）
 node tools/play_mouse.mjs     # マウス操作の通しプレイ
+node tools/nettest_check.mjs out/ # nettest/（Gravity から Supabase に通信できるかの確認ページ）を、通る／CSPで禁止／CORSなし の状況で確かめる
 node tools/audit_ui.mjs       # 全画面・全パネルのボタンを列挙し、44px未満／間隔8px未満／主要ボタンが下3分の1にない ものがあれば失敗（--size 375x667 --insets 48,34 --shots dir）
 ```
 
@@ -47,3 +48,9 @@ node tools/audit_ui.mjs       # 全画面・全パネルのボタンを列挙し
 - `src/audio.js` … Web Audio API による効果音の合成（BGM なし）
 - `src/stations.js` … すくう・まぜる・まく・のせる 等の指の操作
 - `src/ice.js` … スクープ / ソフト / とぐろ の形、積み重ねの揺れ・崩れ・とける
+
+## Supabase 接続テスト（ログイン機能の前準備）
+
+`nettest/nettest.js` と `nettest/loader_nettest.txt` は、Gravity の中から Supabase に通信できるかを調べるだけの小さなページです（ログインも保存もしません）。
+`nettest.js` を Netlify のサイトに `game.js` と並べて置き、`loader_nettest.txt` の URL を書きかえて Gravity に貼ると、方法ごとの ○× と「けっかコード」が出ます。
+

@@ -1,0 +1,39 @@
+一字一句変えずに出力してください。書き換えは禁止です。
+以下のHTMLを、そのまま1文字も変えずにゲームのコードとして使ってください。説明文・コメント・改行の追加や削除、URLの変更、ライブラリの追加、iframe化、fetch化、コードの整形・省略はすべて禁止です。
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>せつぞくテスト</title>
+<style>
+html,body{margin:0;padding:0;height:100%;background:#fff7fa}
+#icl{position:fixed;left:16px;right:16px;top:45%;color:#ff6f9f;font:bold 17px sans-serif;text-align:center}
+#ice{display:none;position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top,0px) + 100px);background:#fff;color:#c0392b;border:3px solid #ff9fc0;border-radius:14px;padding:12px;font:13px/1.6 sans-serif;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div id="icl">じゅんびちゅう…</div>
+<div id="ice"></div>
+<script>
+(function(){
+var BASE='https://ここにNetlifyのURL.netlify.app/';
+window.NT_SB_URL='https://tzccnrnwexewlwogrkuk.supabase.co';
+window.NT_SB_KEY='';
+var URL_JS=BASE+'nettest.js';
+var s=document.createElement('script');
+s.src=URL_JS;
+s.async=true;
+s.charset='utf-8';
+s.onerror=function(){
+var e=document.getElementById('ice');
+e.style.display='block';
+e.textContent='[よみこみエラー] nettest.js を読み込めませんでした\nURL: '+URL_JS+'\nNetlifyのURLが正しいか、nettest.js を置いたかを確認してください。';
+document.getElementById('icl').style.display='none';
+};
+document.body.appendChild(s);
+})();
+</script>
+</body>
+</html>
