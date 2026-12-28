@@ -1,0 +1,298 @@
+// A resident as a 3D clay figure: builds itself from resident data, rebuilds only what
+// changed, blinks, changes expression and plays stop-motion style animations.
+import * as THREE from '../../three.js';
+import { clayMaterial } from '../clay.js';
+import { headGeometry, headBottom, shapeOf, FACE_W, FACE_H } from './head.js';
+import { paintFace, NEUTRAL } from './face.js';
+import { buildHair } from './hair.js';
+import { buildSkinParts, buildGlasses } from './parts3d.js';
+import { buildBody, buildBaseWear } from './body.js';
+import { hashStr, lerp, clamp } from '../../core/rng.js';
+import { darken } from '../../data/colors.js';
+
+export const EXPRESSIONS = {
+  neutral: {},
+  smile: { mouthCurve: 0.7, browDy: 0.25 },
+  joy: { eyeMode: 'happy', mouthCurve: 0.9, mouthOpen: 0.6, browDy: 0.45, blush: 0.45 },
+  laugh: { eyeMode: 'squeeze', mouthCurve: 0.8, mouthOpen: 0.95, browDy: 0.35 },
+  angry: { browRot: -1, browDy: -0.55, mouthCurve: -0.9 },
+  sad: { browRot: 1, browDy: 0.15, mouthCurve: -0.85, lid: 0.3, lookY: 0.5 },
+  surprised: { eyeMode: 'wide', browDy: 1, mouthMode: 'o' },
+  sleepy: { lid: 0.62, browDy: -0.25, mouthCurve: -0.1 },
+  wink: { winkR: 1, mouthCurve: 0.75, browDy: 0.3 },
+  shy: { blush: 1, lookX: 0.7, lookY: 0.6, mouthCurve: 0.35, browRot: 0.4 },
+  smug: { lid: 0.32, mouthCurve: 0.55, browRot: -0.35, browDy: 0.2 },
+  think: { lookX: -0.75, lookY: -0.7, mouthCurve: -0.25, browDy: 0.35 },
+};
+export const EXPRESSION_LABELS = {
+  neutral: 'ふつう', smile: 'にこ', joy: 'うれしい', laugh: 'わらう', angry: 'おこ', sad: 'かなしい',
+  surprised: 'びっくり', sleepy: 'ねむい', wink: 'ウインク', shy: 'てれ', smug: 'どや', think: 'かんがえ中',
+};
+
+const STOP_FPS = 12; // poses update "on twos" like stop-motion clay animation
+const WEAR_COLORS = [
+  ['#f4ede0', '#3d4f7a'], ['#e9b949', '#5a4636'], ['#9cc9d9', '#f4ede0'], ['#e07a4d', '#3f5a4a'],
+  ['#8fb58a', '#6b4a3a'], ['#f0a4b8', '#4a4a6a'], ['#c9b8e8', '#3a3a4a'], ['#f4ede0', '#b5523a'],
+];
+
+const P0 = { y: 0, rx: 0, ry: 0, rz: 0, hx: 0, hy: 0, hz: 0, aLx: 0, aLz: 0.16, aRx: 0, aRz: -0.16, lLx: 0, lRx: 0, sq: 0 };
+
+// name -> { dur (0 = loops), fn(t, P, seed) }
+const ANIMS = {
+  idle: { dur: 0, fn(t, P, s) {
+    P.y = Math.sin(t * 2.1 + s) * 0.007;
+    P.rz = Math.sin(t * 0.8 + s) * 0.022;
+    P.hz = Math.sin(t * 0.63 + s * 2) * 0.045;
+    P.hx = Math.sin(t * 0.41 + s) * 0.03;
+    P.aLz = 0.17 + Math.sin(t * 2.1 + s) * 0.025; P.aRz = -0.17 - Math.sin(t * 2.1 + s) * 0.025;
+    P.aLx = Math.sin(t * 0.8 + s) * 0.05; P.aRx = -Math.sin(t * 0.8 + s) * 0.05;
+  } },
+  wave: { dur: 1.8, fn(t, P) {
+    P.aRz = -2.55 + Math.sin(t * 11) * 0.36; P.aRx = -0.1;
+    P.hz = -0.13; P.rz = -0.04; P.y = Math.abs(Math.sin(t * 5.5)) * 0.015;
+  } },
+  happy: { dur: 1.5, fn(t, P) {
+    P.y = Math.abs(Math.sin(t * 8.4)) * 0.1;
+    P.aLz = 2.3 + Math.sin(t * 16) * 0.2; P.aRz = -2.3 - Math.sin(t * 16) * 0.2;
+    P.hx = -0.12; P.lLx = Math.sin(t * 8.4) * 0.12; P.lRx = -Math.sin(t * 8.4) * 0.12;
+  } },
+  nod: { dur: 0.9, fn(t, P) { P.hx = Math.max(0, Math.sin(t * 13)) * 0.32; } },
+  shake: { dur: 1.0, fn(t, P) { P.hy = Math.sin(t * 14) * 0.38; P.rx = 0.03; } },
+  surprise: { dur: 1.1, fn(t, P) {
+    const k = Math.exp(-t * 3);
+    P.y = Math.sin(Math.min(t * 6, Math.PI)) * 0.12; P.rx = -0.16 * k;
+    P.aLz = 0.2 + 1.2 * k; P.aRz = -0.2 - 1.2 * k; P.hx = -0.15 * k;
+  } },
+  sad: { dur: 2.2, fn(t, P) { P.hx = 0.34; P.rx = 0.1; P.aLz = 0.06; P.aRz = -0.06; P.y = -0.012; P.hz = Math.sin(t * 1.4) * 0.05; } },
+  talk: { dur: 0, fn(t, P, s) {
+    P.y = Math.sin(t * 2.1 + s) * 0.007;
+    P.hx = Math.sin(t * 5.2) * 0.045; P.hz = Math.sin(t * 2.3) * 0.06;
+    P.aLx = -0.5 + Math.sin(t * 3.1) * 0.22; P.aLz = 0.42 + Math.sin(t * 2.3) * 0.14;
+    P.aRz = -0.18; P.aRx = Math.sin(t * 1.7) * 0.08;
+  } },
+  think: { dur: 0, fn(t, P) {
+    P.aRx = -2.05; P.aRz = 0.42 + Math.sin(t * 1.5) * 0.03; P.hz = 0.14; P.hx = 0.04; P.rz = 0.03;
+    P.aLx = -0.5; P.aLz = -0.55;
+  } },
+  dance: { dur: 0, fn(t, P) {
+    const b = t * 6.2;
+    P.y = Math.abs(Math.sin(b)) * 0.06; P.rz = Math.sin(b) * 0.13; P.hz = -Math.sin(b) * 0.16;
+    P.aLz = 1.5 + Math.sin(b) * 0.9; P.aRz = -1.5 + Math.sin(b) * 0.9;
+    P.lLx = Math.max(0, Math.sin(b)) * -0.35; P.lRx = Math.max(0, -Math.sin(b)) * -0.35;
+    P.ry = Math.sin(b * 0.5) * 0.25;
+  } },
+  bow: { dur: 1.4, fn(t, P) { const k = Math.sin(Math.min(1, t / 1.3) * Math.PI); P.rx = 0.55 * k; P.hx = 0.2 * k; P.aLz = 0.08; P.aRz = -0.08; } },
+  pon: { dur: 0.45, fn(t, P, s) { ANIMS.idle.fn(t, P, s); P.sq = Math.exp(-t * 9) * Math.cos(t * 26) * 0.09; } },
+};
+export const ANIM_NAMES = Object.keys(ANIMS);
+
+let _uid = 0;
+
+export class Character {
+  // opts: detail (1 = close-up quality), headOnly, faceRes (canvas width)
+  constructor(data, opts = {}) {
+    this.opts = { detail: 1, headOnly: false, faceRes: FACE_W, ...opts };
+    this.group = new THREE.Group();
+    this.uid = ++_uid;
+    this.seed = Math.random() * 10;
+    this.sig = {};
+    this.mats = {};
+    this.rig = null;
+    this.headGroup = new THREE.Group();
+    this.ex = { ...NEUTRAL };
+    this.exBase = {};          // current expression preset values
+    this.exprName = 'neutral';
+    this.blink = 0; this.blinkT = 1 + Math.random() * 3; this.blinkPhase = -1;
+    this.look = { x: 0, y: 0, t: 2 + Math.random() * 3 };
+    this.mouth = 0;            // talking mouth openness (set by voice)
+    this.anim = 'idle'; this.animT = 0; this.prevPose = { ...P0 }; this.blend = 1;
+    this.stepAcc = 0; this.time = 0;
+    this.alive = true;         // false = no automatic blinking/glancing (static portraits)
+    this._painted = '';
+    this._initFace();
+    this.apply(data);
+  }
+
+  _initFace() {
+    const w = this.opts.faceRes, h = Math.round((w * FACE_H) / FACE_W);
+    this.faceCanvas = document.createElement('canvas');
+    this.faceCanvas.width = w; this.faceCanvas.height = h;
+    this.faceCtx = this.faceCanvas.getContext('2d');
+    this.faceTex = new THREE.CanvasTexture(this.faceCanvas);
+    this.faceTex.colorSpace = THREE.SRGBColorSpace;
+    this.faceTex.anisotropy = 4;
+    this.mats.head = clayMaterial('#ffffff', { map: this.faceTex, detail: !!this.opts.detail, mottle: 0.05 });
+    this.mats.skin = clayMaterial('#ffffff', { detail: !!this.opts.detail });
+    this.mats.skinParts = clayMaterial('#ffffff', { detail: !!this.opts.detail });
+    this.mats.skinParts.vertexColors = true;
+    this.mats.hair = clayMaterial('#333333', { detail: !!this.opts.detail, side: THREE.DoubleSide, amp: 0.005, freq: 34, rough: 0.8 });
+    this.mats.rim = clayMaterial('#222222', { detail: false, rough: 0.5 });
+    this.mats.lens = new THREE.MeshStandardMaterial({ color: '#cfe6ee', transparent: true, opacity: 0.15, roughness: 0.2, depthWrite: false, side: THREE.DoubleSide });
+    this.mats.top = clayMaterial('#f4ede0', { detail: !!this.opts.detail, side: THREE.DoubleSide });
+    this.mats.bottom = clayMaterial('#3d4f7a', { detail: !!this.opts.detail, side: THREE.DoubleSide });
+    this.mats.shoe = clayMaterial('#5a4636', { detail: !!this.opts.detail, rough: 0.7 });
+  }
+
+  // Apply (possibly changed) resident data; rebuilds only the pieces whose inputs changed.
+  apply(data) {
+    this.data = data;
+    const f = data.face, c = data.col, S = this.sig;
+    const set = (key, val, fn) => { if (S[key] !== val) { S[key] = val; fn(); return true; } return false; };
+
+    this.mats.skin.color.set(c.skin);
+    this.mats.skinParts.color.set(c.skin);
+    this.mats.hair.color.set(c.hair);
+    this.mats.rim.color.set(c.glasses || '#2a2320');
+
+    if (!this.opts.headOnly) {
+      set('body', `${data.body.h}|${data.body.w}`, () => this._buildBody());
+    } else if (!this.headGroup.parent) {
+      this.group.add(this.headGroup);
+    }
+    const headChanged = set('head', `${f.shape}|${this.opts.detail}`, () => {
+      this._swap('headMesh', new THREE.Mesh(headGeometry(f.shape, this.opts.detail), this.mats.head), false);
+      this._seatHead();
+    });
+    set('hair', `${f.shape}|${f.front}|${f.back}`, () => {
+      const g = buildHair(f.shape, f.front, f.back, this.opts.detail);
+      this._swap('hairMesh', g ? new THREE.Mesh(g, this.mats.hair) : null);
+    });
+    set('parts', `${f.shape}|${f.ear}|${f.nose}|${(f.noseT || []).join(',')}`, () => {
+      const g = buildSkinParts(f);
+      this._swap('partsMesh', g ? new THREE.Mesh(g, g.attributes.color ? this.mats.skinParts : this.mats.skin) : null);
+    });
+    set('glasses', `${f.shape}|${f.glasses}|${(f.eyeT || []).join(',')}`, () => {
+      const g = buildGlasses(f);
+      this._swap('rimMesh', g ? new THREE.Mesh(g.rim, this.mats.rim) : null);
+      this._swap('lensMesh', g ? new THREE.Mesh(g.lens, this.mats.lens) : null);
+      if (g) { this.mats.lens.color.set(g.tint); this.mats.lens.opacity = g.opacity; if (this.lensMesh) this.lensMesh.castShadow = false; }
+    });
+    if (headChanged && this.rig) this._seatHead();
+    this._painted = '';
+    this._paint();
+  }
+
+  _swap(key, mesh, disposeGeo = true) {
+    const old = this[key];
+    if (old) { this.headGroup.remove(old); if (disposeGeo) old.geometry.dispose(); }
+    this[key] = mesh;
+    if (mesh) { mesh.castShadow = true; this.headGroup.add(mesh); }
+  }
+
+  _seatHead() {
+    const sh = shapeOf(this.data.face.shape);
+    this.headGroup.position.y = this.opts.headOnly ? 0 : -headBottom(sh) - 0.05;
+  }
+
+  _buildBody() {
+    if (this.rig) {
+      this.rig.headPivot.remove(this.headGroup);
+      this.group.remove(this.rig.root);
+      this.rig.root.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
+    }
+    this.rig = buildBody(this.data.body, this.mats.skin);
+    this.group.add(this.rig.root);
+    this.rig.headPivot.add(this.headGroup);
+    const wc = WEAR_COLORS[hashStr(String(this.data.id || this.data.name || 'x')) % WEAR_COLORS.length];
+    this.mats.top.color.set(wc[0]); this.mats.bottom.color.set(wc[1]);
+    this.mats.shoe.color.set(darken(wc[1], 0.35));
+    buildBaseWear(this.rig, this.mats);
+    if (this.data.face) this._seatHead();
+  }
+
+  setExpression(name) {
+    if (!EXPRESSIONS[name]) name = 'neutral';
+    this.exprName = name;
+    this.exBase = EXPRESSIONS[name];
+  }
+
+  play(name, { hold = false } = {}) {
+    if (!ANIMS[name]) return;
+    this.prevPose = { ...this._pose };
+    this.blend = 0;
+    this.anim = name; this.animT = 0; this.animHold = hold;
+  }
+
+  setMouth(v) { this.mouth = clamp(v, 0, 1); }
+
+  get headHeight() {
+    return this.opts.headOnly ? 0 : this.rig.dims.hipY + this.rig.dims.torsoLen + 0.085 + this.headGroup.position.y;
+  }
+  get totalHeight() { return this.headHeight + shapeOf(this.data.face.shape).top * shapeOf(this.data.face.shape).h * 0.5; }
+
+  update(dt) {
+    this.time += dt;
+    // --- face life: blinking and glancing
+    if (this.alive) {
+      this.blinkT -= dt;
+      if (this.blinkT <= 0 && this.blinkPhase < 0) { this.blinkPhase = 0; this.blinkT = 1.8 + Math.random() * 3.6; }
+      this.look.t -= dt;
+      if (this.look.t <= 0) {
+        this.look.t = 1.6 + Math.random() * 4;
+        if (Math.random() < 0.45) { this.look.x = 0; this.look.y = 0; }
+        else { this.look.x = (Math.random() * 2 - 1) * 0.8; this.look.y = (Math.random() * 2 - 1) * 0.45; }
+      }
+    }
+    this.stepAcc += dt;
+    const step = 1 / STOP_FPS;
+    if (this.stepAcc < step) return;
+    const adv = Math.floor(this.stepAcc / step) * step;
+    this.stepAcc -= adv;
+
+    if (this.blinkPhase >= 0) {
+      this.blink = [0.55, 1, 0.5, 0][this.blinkPhase];
+      this.blinkPhase++;
+      if (this.blinkPhase > 3) { this.blinkPhase = -1; this.blink = 0; }
+    }
+    this.mouth = Math.max(0, this.mouth - adv * 5);
+    this._paint();
+    if (!this.rig) return;
+
+    // --- body pose
+    this.animT += adv;
+    const A = ANIMS[this.anim];
+    if (A.dur && this.animT > A.dur && !this.animHold) { this.play('idle'); }
+    const P = { ...P0 };
+    ANIMS[this.anim].fn(this.animT, P, this.seed);
+    this.blend = Math.min(1, this.blend + adv * 5.5);
+    if (this.blend < 1) for (const k in P) P[k] = lerp(this.prevPose[k], P[k], this.blend);
+    this._pose = P;
+    const r = this.rig;
+    r.hips.position.y = r.dims.hipY + P.y;
+    r.hips.rotation.y = P.ry;
+    r.torso.rotation.set(P.rx, 0, P.rz);
+    r.headPivot.rotation.set(P.hx, P.hy + this.look.x * 0.12, P.hz);
+    r.armL.rotation.set(P.aLx, 0, P.aLz);
+    r.armR.rotation.set(P.aRx, 0, P.aRz);
+    r.legL.rotation.x = P.lLx - P.rx * 0.2;
+    r.legR.rotation.x = P.lRx - P.rx * 0.2;
+    this.group.scale.set(1 + P.sq * 0.6, 1 - P.sq, 1 + P.sq * 0.6);
+  }
+  _pose = { ...P0 };
+
+  _paint() {
+    const b = this.exBase, ex = this.ex;
+    const lid = b.lid || 0;
+    ex.blinkL = Math.max(this.blink, lid);
+    ex.blinkR = Math.max(this.blink, lid, b.winkR || 0);
+    ex.eyeMode = b.eyeMode || 'open';
+    ex.lookX = b.lookX ?? this.look.x; ex.lookY = b.lookY ?? this.look.y;
+    ex.browDy = b.browDy || 0; ex.browRot = b.browRot || 0;
+    ex.mouthCurve = b.mouthCurve || 0;
+    ex.mouthOpen = Math.max(b.mouthOpen || 0, this.mouth);
+    ex.mouthMode = this.mouth > 0.1 ? null : (b.mouthMode || null);
+    ex.blush = b.blush || 0;
+    const key = `${ex.blinkL.toFixed(2)}|${ex.blinkR.toFixed(2)}|${ex.eyeMode}|${ex.lookX.toFixed(2)}|${ex.lookY.toFixed(2)}|${ex.browDy}|${ex.browRot}|${ex.mouthCurve}|${ex.mouthOpen.toFixed(2)}|${ex.mouthMode}|${ex.blush}`;
+    if (key === this._painted) return;
+    this._painted = key;
+    paintFace(this.faceCtx, this.faceCanvas.width, this.faceCanvas.height, this.data.face, this.data.col, ex);
+    this.faceTex.needsUpdate = true;
+  }
+
+  dispose() {
+    this.group.traverse((o) => { if (o.isMesh && o !== this.headMesh) o.geometry.dispose(); });
+    for (const k in this.mats) this.mats[k].dispose();
+    this.faceTex.dispose();
+    if (this.group.parent) this.group.parent.remove(this.group);
+  }
+}

@@ -1,0 +1,62 @@
+// Synthesised sound effects. Soft, round, "clay tapped with a fingertip" palette.
+import { Audio } from './engine.js';
+
+function tone(freq, dur, { type = 'sine', vol = 0.3, slide = 0, attack = 0.004, delay = 0, bus = 'sfx' } = {}) {
+  const c = Audio.ctx;
+  const t = c.currentTime + delay;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, freq * slide), t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(Audio.bus[bus]);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+
+function noise(dur, { vol = 0.2, freq = 2000, q = 1, type = 'bandpass', slide = 0, delay = 0 } = {}) {
+  const c = Audio.ctx;
+  const t = c.currentTime + delay;
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = Audio.noise();
+  f.type = type; f.frequency.setValueAtTime(freq, t); f.Q.value = q;
+  if (slide) f.frequency.exponentialRampToValueAtTime(Math.max(40, freq * slide), t + dur);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(Audio.bus.sfx);
+  s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
+}
+
+const SOUNDS = {
+  tap() { tone(520, 0.09, { slide: 0.55, vol: 0.32 }); noise(0.03, { vol: 0.1, freq: 2600, q: 0.7 }); },
+  tab() { tone(660, 0.08, { slide: 0.7, vol: 0.26 }); tone(990, 0.06, { vol: 0.1, delay: 0.02 }); },
+  select() { tone(700, 0.07, { vol: 0.24 }); tone(1050, 0.1, { vol: 0.2, delay: 0.05 }); },
+  back() { tone(480, 0.1, { slide: 0.6, vol: 0.26 }); },
+  tick() { tone(1200, 0.025, { vol: 0.07, type: 'triangle' }); },
+  toggle() { tone(600, 0.06, { vol: 0.22, type: 'triangle' }); },
+  open() { tone(400, 0.14, { slide: 1.8, vol: 0.22 }); noise(0.12, { vol: 0.06, freq: 900, slide: 3 }); },
+  close() { tone(620, 0.12, { slide: 0.5, vol: 0.2 }); },
+  pop() { tone(300, 0.12, { slide: 2.6, vol: 0.3 }); noise(0.04, { vol: 0.12, freq: 3000 }); },
+  whoosh() { noise(0.28, { vol: 0.14, freq: 500, q: 0.8, slide: 5 }); },
+  dice() { for (let i = 0; i < 5; i++) noise(0.03, { vol: 0.16, freq: 2200 + i * 300, q: 2, delay: i * 0.045 }); tone(880, 0.12, { vol: 0.2, delay: 0.26 }); },
+  error() { tone(200, 0.16, { type: 'triangle', vol: 0.28, slide: 0.8 }); tone(150, 0.2, { type: 'triangle', vol: 0.24, delay: 0.1, slide: 0.8 }); },
+  success() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, { vol: 0.24, delay: i * 0.085, type: 'triangle' })); },
+  fanfare() {
+    [[523, 0], [523, 0.12], [523, 0.24], [698, 0.36], [659, 0.62], [784, 0.74], [1047, 0.9]].forEach(([f, d]) => {
+      tone(f, 0.26, { vol: 0.22, delay: d, type: 'triangle' }); tone(f / 2, 0.26, { vol: 0.12, delay: d });
+    });
+    noise(0.5, { vol: 0.05, freq: 6000, delay: 0.9, type: 'highpass' });
+  },
+  copy() { tone(880, 0.06, { vol: 0.2 }); tone(1320, 0.09, { vol: 0.18, delay: 0.06 }); },
+  bye() { [659, 587, 494, 392].forEach((f, i) => tone(f, 0.28, { vol: 0.2, delay: i * 0.13, type: 'triangle' })); },
+};
+
+let lastTick = 0;
+export function sfx(name) {
+  if (!Audio.ensure() || !Audio.ready) return;
+  if (name === 'tick') { const n = performance.now(); if (n - lastTick < 45) return; lastTick = n; }
+  const f = SOUNDS[name];
+  if (f) { try { f(); } catch (e) { /* audio must never break the game */ } }
+}
+export const SFX_NAMES = Object.keys(SOUNDS);

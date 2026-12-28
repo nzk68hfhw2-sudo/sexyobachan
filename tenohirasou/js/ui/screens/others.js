@@ -1,0 +1,317 @@
+// Title, resident roster, resident profile, and settings.
+import { h, btn, slider, toast, dialog, confirmDialog, alertDialog, copyText } from '../dom.js';
+import { icon } from '../icons.js';
+import { registerScreen, go } from '../router.js';
+import { Stage } from '../../gfx/stage.js';
+import { Studio, renderPortrait } from '../../gfx/studio.js';
+import { EXPRESSIONS, EXPRESSION_LABELS } from '../../gfx/character/character.js';
+import { classify } from '../../data/personality.js';
+import { foodName } from '../../data/foods.js';
+import { Game, MAX_RESIDENTS } from '../../core/state.js';
+import { Save } from '../../core/save.js';
+import { randomResident, residentToCode, residentFromCode } from '../../model/resident.js';
+import { speak, stopVoice } from '../../audio/voice.js';
+import { Audio } from '../../audio/engine.js';
+import { sfx } from '../../audio/sfx.js';
+
+export const VERSION = '0.1.0';
+
+function codeErrorText(e, what) {
+  const k = e && e.kind;
+  if (k === 'empty') return 'コードを入力してください。';
+  if (k === 'prefix') return `これは${what}のコードではないようです。`;
+  return 'コードがこわれているか、とちゅうで切れています。もういちどコピーしてみてください。';
+}
+
+function fitStudio(el, topEl, bottomEl, instant) {
+  const fr = el.getBoundingClientRect();
+  const a = topEl ? topEl.getBoundingClientRect().bottom - fr.top : 0;
+  const b = bottomEl ? bottomEl.getBoundingClientRect().top - fr.top : fr.height;
+  Studio.setRect(a / fr.height, b / fr.height, instant);
+}
+
+// ------------------------------------------------------------------ title
+registerScreen('title', {
+  cls: 'title-screen',
+  mount(el) {
+    const list = Game.residents;
+    const data = list.length ? list[Math.floor(Math.random() * list.length)] : Object.assign(randomResident(), { id: 'guest' });
+    const ch = Studio.setCharacter(data);
+    Stage.setView(Studio);
+    Studio.focus(0, true); Studio.yaw = -0.25; Studio.pitch = 0.1;
+    ch.setExpression('smile');
+    const logo = h('div', { class: 'logo' },
+      h('div', { class: 'sub' }, 'ねんどの住人かんさつ'),
+      h('div', { class: 'main', 'aria-label': 'てのひら荘' }, ...'てのひら荘'.split('').map((c) => h('span', null, c))));
+    const start = btn(list.length ? 'つづきから' : 'はじめる', { cls: 'big pulse', sound: 'select', onclick: () => {
+      if (list.length) go('roster'); else go('creator');
+    } });
+    const actions = h('div', { class: 'title-actions' }, start,
+      h('div', { class: 'row' },
+        btn('せってい', { cls: 'small paper', ic: 'gear', onclick: () => go('settings', { from: 'title' }) })),
+      h('div', { class: 'ver' }, `ver ${VERSION}`));
+    const gap = h('div', { class: 'gap' });
+    el.append(logo, gap, actions);
+    fitStudio(el, logo, actions, true);
+    const t = setInterval(() => { ch.play(['wave', 'nod', 'happy', 'bow'][Math.floor(Math.random() * 4)]); }, 4200);
+    setTimeout(() => ch.play('wave'), 500);
+    const onResize = () => fitStudio(el, logo, actions, false);
+    window.addEventListener('resize', onResize);
+    return { leave() { clearInterval(t); window.removeEventListener('resize', onResize); } };
+  },
+});
+
+// ------------------------------------------------------------------ roster
+function emptyArt() {
+  // a small clay house with nobody home
+  return `<svg class="art" viewBox="0 0 150 120" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="75" cy="106" rx="62" ry="9" fill="#e0cfb4"/>
+    <path d="M34 60 75 24l41 36v40a6 6 0 0 1-6 6H40a6 6 0 0 1-6-6Z" fill="#f3a27f" stroke="#4a3628" stroke-width="4"/>
+    <path d="M26 62 75 20l49 42" stroke="#4a3628" stroke-width="6"/>
+    <rect x="64" y="72" width="22" height="34" rx="6" fill="#fff8ee" stroke="#4a3628" stroke-width="4"/>
+    <circle cx="81" cy="90" r="2" fill="#4a3628"/>
+    <rect x="44" y="66" width="14" height="14" rx="4" fill="#f2d06b" stroke="#4a3628" stroke-width="3.5"/>
+    <rect x="92" y="66" width="14" height="14" rx="4" fill="#f2d06b" stroke="#4a3628" stroke-width="3.5"/>
+    <path d="M118 30c6-8 14-6 12 2M124 16c2-5 8-5 8 0" stroke="#b39c86" stroke-width="3"/>
+  </svg>`;
+}
+
+async function importResidentFlow() {
+  if (Game.isFull()) { sfx('error'); toast(`これいじょう入居できません（${MAX_RESIDENTS}人まで）`, 'bad'); return; }
+  const ta = h('textarea', { class: 'code', placeholder: 'ここに共有コードをはりつけ', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+  const data = await dialog({
+    title: 'コードで住人を呼ぶ',
+    body: h('div', null, h('p', { class: 'note' }, 'ほかの人が作った住人の「共有コード」をはりつけると、そっくりさんが入居します。'), ta),
+    buttons: [
+      { label: 'やめる', cls: 'paper', value: null },
+      { label: '呼ぶ', cls: 'leaf', value: true, keep: true, sound: 'none', onclick: (close) => {
+        try { close(residentFromCode(ta.value)); }
+        catch (e) { sfx('error'); toast(codeErrorText(e, '住人'), 'bad'); }
+        return false;
+      } },
+    ],
+  });
+  if (!data) return;
+  if (!data.name) data.name = 'ななし';
+  sfx('select');
+  go('creator', { data });
+}
+
+registerScreen('roster', {
+  cls: 'solid',
+  mount(el) {
+    Stage.setView(null);
+    const list = Game.residents;
+    const top = h('div', { class: 'topbar' },
+      btn('', { cls: 'round paper', ic: 'home', aria: 'タイトルへ', sound: 'back', onclick: () => go('title') }),
+      h('div', { class: 'ttl' }, '住人めいぼ', h('small', null, 'てのひら荘')),
+      h('div', { class: 'count' }, `${list.length} / ${MAX_RESIDENTS}人`),
+      btn('', { cls: 'round paper', ic: 'gear', aria: 'せってい', onclick: () => go('settings', { from: 'roster' }) }));
+    const grid = h('div', { class: 'roster-list' });
+    if (!list.length) {
+      grid.appendChild(h('div', { class: 'empty' }, h('div', { html: emptyArt() }), h('b', null, 'まだ だれも住んでいません'), h('p', null, 'さいしょの住人を作って、\n部屋に入れてあげましょう。')));
+    }
+    list.forEach((r, i) => {
+      const canvas = h('canvas', { width: 192, height: 192 });
+      const card = h('button', { class: 'rcard tap', type: 'button', style: { animationDelay: Math.min(i * 0.035, 0.5) + 's' }, dataset: { sfx: 'select' } },
+        canvas, h('div', { class: 'nm' }, r.name), h('div', { class: 'ty' }, classify(r.pers).n));
+      card.addEventListener('click', () => go('profile', { id: r.id }));
+      grid.appendChild(card);
+      Stage.queue(() => { if (canvas.isConnected) renderPortrait(r, 192, { view: 'card', target: canvas, expression: 'smile' }); });
+    });
+    if (!Game.isFull()) {
+      const add = h('button', { class: 'rcard add tap', type: 'button', dataset: { sfx: 'select' } }, h('div', { class: 'plus', html: icon('plus', 28) }), h('span', null, 'あたらしい住人'));
+      add.addEventListener('click', () => go('creator'));
+      grid.appendChild(add);
+    }
+    const bottom = h('div', { class: 'bottombar' },
+      btn('コードで呼ぶ', { cls: 'paper', ic: 'download', onclick: importResidentFlow }),
+      btn('住人を作る', { ic: 'plus', sound: 'select', onclick: () => { if (Game.isFull()) { sfx('error'); toast(`これいじょう入居できません（${MAX_RESIDENTS}人まで）`, 'bad'); } else go('creator'); } }));
+    el.append(top, grid, bottom);
+    return {};
+  },
+});
+
+// ------------------------------------------------------------------ profile
+const GREETINGS = ['こんにちは！', 'やあ、かんりにんさん。', 'きょうもいい日ですね。', 'なにかごようですか？', 'ふふふ。', 'おなかすいたなあ。', 'ここ、すみやすいです。'];
+
+registerScreen('profile', {
+  mount(el, params) {
+    const r = Game.resident(params.id);
+    if (!r) { setTimeout(() => go('roster', {}, { instant: true }), 0); return {}; }
+    let alive = true;
+    const ch = Studio.setCharacter(r);
+    Stage.setView(Studio);
+    Studio.focus(0.12, true); Studio.yaw = -0.2; Studio.pitch = 0.08;
+    const type = classify(r.pers);
+    ch.setExpression(params.fresh ? 'joy' : type.ex);
+    setTimeout(() => { if (alive) ch.play(params.fresh ? 'happy' : type.anim); }, 450);
+
+    const top = h('div', { class: 'topbar' },
+      btn('', { cls: 'round paper', ic: 'back', aria: 'めいぼへ', sound: 'back', onclick: () => go('roster') }),
+      h('div', { class: 'ttl' }, '住人カード'),
+      btn('', { cls: 'round paper', ic: 'smile', aria: 'ひょうじょう', sound: 'toggle', onclick: () => {
+        const names = Object.keys(EXPRESSIONS);
+        exIdx = (exIdx + 1) % names.length;
+        ch.setExpression(names[exIdx]);
+        showSay(EXPRESSION_LABELS[names[exIdx]], 1100);
+      } }));
+    let exIdx = 0;
+    const say = h('div', { class: 'say' });
+    const gap = h('div', { class: 'gap' }, say);
+    let sayT = 0;
+    const showSay = (text, ms) => { say.textContent = text; say.classList.add('show'); clearTimeout(sayT); sayT = setTimeout(() => say.classList.remove('show'), ms); };
+    const talk = (line) => {
+      ch.play('talk', { hold: true });
+      const res = speak(line, r.voice, { onMouth: (o) => ch.setMouth(o), onEnd: () => { if (alive) ch.play('idle'); } });
+      showSay(line, Math.max(1500, (res.duration || 1) * 1000 + 700));
+    };
+    let gi = Math.floor(Math.random() * GREETINGS.length);
+    const fact = (k, v, full) => h('div', { class: 'fact' + (full ? ' full' : '') }, h('div', { class: 'k' }, k), h('div', { class: 'v' }, v));
+    const panel = h('div', { class: 'panel', style: { maxHeight: '56%' } },
+      h('div', { class: 'panel-body' },
+        h('div', { class: 'pname' }, h('div', { class: 'n' }, r.name), h('div', { class: 'k' }, r.nick && r.nick !== r.name ? `あだな：${r.nick}` : 'あだな：なし')),
+        h('div', { class: 'type-card' }, h('div', { class: 'badge', html: icon('star', 28) }), h('div', null, h('div', { class: 'tn' }, type.n), h('div', { class: 'td' }, type.d))),
+        h('div', { class: 'facts' },
+          fact('たんじょうび', `${r.bday[0]}月${r.bday[1]}日`), fact('くちぐせ', r.phrase || 'とくになし'),
+          fact('すき', foodName(r.like)), fact('きらい', foodName(r.dislike))),
+        btn('はなしかける', { cls: 'wide', ic: 'bubble', sound: 'none', onclick: () => {
+          const lines = [...(r.phrase ? [r.phrase + '。'] : []), ...GREETINGS];
+          talk(lines[gi++ % lines.length]);
+        } }),
+        h('div', { class: 'actions' },
+          btn('作り直す', { cls: 'paper small', ic: 'pencil', onclick: () => go('creator', { id: r.id }) }),
+          btn('共有コード', { cls: 'paper small', ic: 'share', onclick: () => shareFlow(r) }),
+          btn('おわかれ', { cls: 'paper small', ic: 'trash', onclick: async () => {
+            if (!(await confirmDialog(`${r.name} とおわかれする？`, 'この住人は てのひら荘から出ていきます。\nもとにはもどせません。', { ok: 'おわかれする', cancel: 'やめる', danger: true }))) return;
+            sfx('bye');
+            ch.setExpression('sad'); ch.play('wave');
+            Game.removeResident(r.id);
+            toast(`${r.name} は旅立っていきました`);
+            setTimeout(() => go('roster'), 900);
+          } }),
+          btn('ポーズ', { cls: 'paper small', ic: 'star', sound: 'pop', onclick: () => {
+            const a = ['wave', 'happy', 'nod', 'shake', 'surprise', 'bow', 'dance', 'think'][Math.floor(Math.random() * 8)];
+            ch.play(a);
+          } }))));
+    el.append(top, gap, panel);
+    fitStudio(el, top, panel, true);
+    const onResize = () => fitStudio(el, top, panel, false);
+    window.addEventListener('resize', onResize);
+    if (params.fresh) setTimeout(() => { if (alive) talk(r.phrase ? `${r.phrase}。よろしくね！` : 'よろしくおねがいします！'); }, 900);
+    return { leave() { alive = false; clearTimeout(sayT); stopVoice(); window.removeEventListener('resize', onResize); } };
+  },
+});
+
+async function shareFlow(r) {
+  const code = residentToCode(r);
+  const ta = h('textarea', { class: 'code', readonly: true });
+  ta.value = code;
+  ta.addEventListener('focus', () => ta.select());
+  await dialog({
+    title: `${r.name} の共有コード`,
+    body: h('div', null, h('p', { class: 'note' }, 'このコードをわたすと、ほかの人の「てのひら荘」にも同じ住人を呼べます。'), ta),
+    buttons: [
+      { label: 'とじる', cls: 'paper', value: null },
+      { label: 'コピー', cls: 'leaf', ic: 'copy', keep: true, sound: 'none', onclick: () => {
+        copyText(code).then((ok) => { if (ok) { sfx('copy'); toast('コピーしました'); } else { sfx('error'); ta.focus(); ta.select(); toast('コピーできませんでした。長押しでコピーしてください', 'bad'); } });
+        return false;
+      } },
+    ],
+  });
+}
+
+// ------------------------------------------------------------------ settings
+registerScreen('settings', {
+  cls: 'solid',
+  mount(el, params) {
+    Stage.setView(null);
+    const s = Game.state.settings;
+    const applyAudio = () => { Audio.setVolumes(s); Game.save(); };
+    const vol = (key, label, test) => {
+      const input = h('input', { type: 'range', min: 0, max: 1, step: 0.01, 'aria-label': label });
+      input.value = s[key];
+      input.addEventListener('input', () => { s[key] = +input.value; applyAudio(); });
+      input.addEventListener('change', () => test());
+      return h('div', { class: 'setrow' }, h('div', { class: 'lab' }, label), input);
+    };
+    const muteBtn = btn(s.mute ? '消音中' : '音あり', { cls: 'small ' + (s.mute ? 'paper' : 'leaf'), ic: s.mute ? 'mute' : 'sound', sound: 'none', onclick: () => {
+      s.mute = !s.mute; applyAudio();
+      muteBtn.className = 'btn small ' + (s.mute ? 'paper' : 'leaf');
+      muteBtn.innerHTML = icon(s.mute ? 'mute' : 'sound', 22) + `<span>${s.mute ? '消音中' : '音あり'}</span>`;
+      if (!s.mute) setTimeout(() => sfx('select'), 60);
+    } });
+    const backendNote = { idb: 'ブラウザのデータベースに保存しています。', ls: 'ブラウザの保存領域に保存しています。', mem: 'このブラウザでは保存できません。タブを閉じるとデータが消えるので、下の「書き出し」でコードを控えてください。' }[Save.backendId()];
+
+    const exportBtn = btn('セーブデータを書き出す', { cls: 'paper wide', ic: 'share', onclick: async () => {
+      const code = Game.exportCode();
+      const ta = h('textarea', { class: 'code', readonly: true });
+      ta.value = code;
+      ta.addEventListener('focus', () => ta.select());
+      await dialog({
+        title: 'セーブコード',
+        body: h('div', null, h('p', { class: 'note' }, `いまのデータまるごとのコードです（${code.length.toLocaleString()}文字）。メモ帳などに保存しておくと、機種変更や消去のあとでも読みこめます。`), ta),
+        buttons: [{ label: 'とじる', cls: 'paper', value: null }, { label: 'コピー', cls: 'leaf', ic: 'copy', keep: true, sound: 'none', onclick: () => {
+          copyText(code).then((ok) => { if (ok) { sfx('copy'); toast('コピーしました'); } else { sfx('error'); ta.focus(); ta.select(); toast('コピーできませんでした。長押しでコピーしてください', 'bad'); } });
+          return false;
+        } }],
+      });
+    } });
+    const importBtn = btn('セーブデータを読みこむ', { cls: 'paper wide', ic: 'download', onclick: async () => {
+      const ta = h('textarea', { class: 'code', placeholder: 'ここにセーブコードをはりつけ', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+      const text = await dialog({
+        title: 'セーブデータを読みこむ',
+        body: h('div', null, h('p', { class: 'note warn' }, '読みこむと、いまのデータはすべて置きかわります。'), ta),
+        buttons: [{ label: 'やめる', cls: 'paper', value: null }, { label: '読みこむ', cls: 'leaf', value: true, keep: true, sound: 'none', onclick: (close) => {
+          try { Save.importCode(ta.value); close(ta.value); }
+          catch (e) { sfx('error'); toast(codeErrorText(e, 'セーブ'), 'bad'); }
+          return false;
+        } }],
+      });
+      if (!text) return;
+      try {
+        await Game.importCode(text);
+        Audio.setVolumes(Game.state.settings);
+        sfx('success');
+        await alertDialog('読みこみました', `住人 ${Game.residents.length}人 のデータになりました。`);
+        go(Game.residents.length ? 'roster' : 'title');
+      } catch (e) { sfx('error'); toast(codeErrorText(e, 'セーブ'), 'bad'); }
+    } });
+    const wipeBtn = btn('データをぜんぶ消す', { cls: 'danger wide', ic: 'trash', onclick: async () => {
+      if (!(await confirmDialog('ほんとうに消す？', `住人 ${Game.residents.length}人 と、これまでの記録がすべて消えます。`, { ok: '消す', cancel: 'やめる', danger: true }))) return;
+      if (!(await confirmDialog('さいごの確認', '消したデータは もとにもどせません。\nほんとうによろしいですか？', { ok: 'ぜんぶ消す', cancel: 'やっぱりやめる', danger: true }))) return;
+      await Game.wipe();
+      Audio.setVolumes(Game.state.settings);
+      sfx('bye');
+      toast('データを消しました');
+      go('title');
+    } });
+
+    const top = h('div', { class: 'topbar' },
+      btn('', { cls: 'round paper', ic: 'back', aria: 'もどる', sound: 'back', onclick: () => go(params.from === 'roster' ? 'roster' : 'title') }),
+      h('div', { class: 'ttl' }, 'せってい'), h('div', { style: { width: '46px' } }));
+    const bodyEl = h('div', { class: 'panel-body', style: { padding: '6px 16px 30px' } },
+      h('div', { class: 'sec' }, 'おと'),
+      h('div', { class: 'card stack' },
+        h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'サウンド'), muteBtn),
+        vol('master', 'ぜんたい', () => sfx('select')),
+        vol('sfx', 'こうかおん', () => sfx('success')),
+        vol('voice', 'こえ', () => speak('こんにちは！', { pitch: 0.55, speed: 0.5, tone: 0.4, lilt: 0.6 }))),
+      h('div', { class: 'sec' }, 'セーブデータ'),
+      h('div', { class: 'card stack' },
+        h('div', { class: 'kv' }, h('span', null, '保存のしかた'), h('span', null, 'じどう')),
+        h('p', { class: 'note' + (Save.backendId() === 'mem' ? ' warn' : '') }, backendNote),
+        h('div', { class: 'kv' }, h('span', null, '住人'), h('span', null, `${Game.residents.length} / ${MAX_RESIDENTS}人`)),
+        exportBtn, importBtn),
+      h('div', { class: 'sec' }, 'データの消去'),
+      h('div', { class: 'card stack' }, h('p', { class: 'note' }, 'さいしょからやり直したいときに使います。'), wipeBtn),
+      h('div', { class: 'sec' }, 'このゲームについて'),
+      h('div', { class: 'card credits' },
+        h('div', null, h('b', null, 'てのひら荘'), `　ver ${VERSION}`),
+        h('div', null, 'え・おと・ことば：すべてこのゲームのためのオリジナル'),
+        h('div', null, '3D表示：three.js（MIT License）')));
+    el.append(top, bodyEl);
+    bodyEl.style.flex = '1 1 auto';
+    return {};
+  },
+});

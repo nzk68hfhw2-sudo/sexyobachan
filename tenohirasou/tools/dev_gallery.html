@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>dev gallery</title>
+<style>
+  body { margin: 0; background: #efe3cf; font-family: sans-serif; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; }
+  #grid { position: relative; display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; }
+  #grid canvas { background: #f7efe0; border-radius: 8px; }
+  #grid div { text-align: center; font-size: 11px; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="grid"></div>
+<script type="module">
+// Development helper: renders part catalogues / random residents for visual checks.
+import { Stage } from '../js/gfx/stage.js';
+import { Studio, renderPortrait } from '../js/gfx/studio.js';
+import { randomResident, defaultResident } from '../js/model/resident.js';
+import { PART_TABLES } from '../js/data/faceparts.js';
+
+const q = new URLSearchParams(location.search);
+const mode = q.get('mode') || 'random';
+Stage.init(document.getElementById('c'));
+const grid = document.getElementById('grid');
+window.__err = [];
+window.addEventListener('error', (e) => window.__err.push(String(e.message)));
+
+function add(canvas, label) {
+  const d = document.createElement('div');
+  d.appendChild(canvas);
+  d.appendChild(document.createElement('br'));
+  d.appendChild(document.createTextNode(label));
+  grid.appendChild(d);
+}
+
+if (mode === 'studio') {
+  const r = randomResident(+(q.get('seed') || 7));
+  r.id = 'r' + (q.get('seed') || 7);
+  const ch = Studio.setCharacter(r);
+  Studio.setRect(0, 1, true);
+  Studio.focus(+(q.get('zoom') || 0), true);
+  Studio.yaw = +(q.get('yaw') || 0);
+  if (q.get('anim')) ch.play(q.get('anim'), { hold: true });
+  if (q.get('ex')) ch.setExpression(q.get('ex'));
+  Stage.setView(Studio);
+  Stage.start();
+  window.__ch = ch; window.__Stage = Stage; window.__Studio = Studio;
+} else {
+  Stage.start();
+  const size = +(q.get('size') || 150);
+  if (mode === 'random') {
+    for (let i = 0; i < +(q.get('n') || 24); i++) {
+      const r = randomResident(1000 + i * 77 + +(q.get('seed') || 0));
+      r.id = 'r' + i;
+      add(renderPortrait(r, size, { view: q.get('view') || 'front', headOnly: q.get('body') ? false : true }), r.name);
+    }
+  } else {
+    // catalogue of one part
+    const part = mode;
+    const table = PART_TABLES[part];
+    const base = defaultResident();
+    if (q.get('seed')) Object.assign(base, randomResident(+q.get('seed')));
+    base.face.glasses = 0;
+    for (let i = 0; i < table.length; i++) {
+      const r = JSON.parse(JSON.stringify(base));
+      r.face[part] = i;
+      add(renderPortrait(r, size, { view: q.get('view') || 'front' }), i + ' ' + table[i].n);
+    }
+  }
+}
+window.__ready = true;
+</script>
+</body>
+</html>
