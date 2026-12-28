@@ -88,15 +88,15 @@ export const Stage = {
   clearJobs() { this.jobs.length = 0; },
 
   // Render `scene` with `camera` into a 2D canvas (transparent background).
-  snapshot(scene, camera, size, target = null) {
+  snapshot(scene, camera, size, target = null, { ss = 2, shadows = false } = {}) {
     const r = this.renderer;
-    const S = size * 2; // supersample
+    const S = Math.round(size * ss); // supersample
     const key = '_rt' + S;
     const rt = this[key] || (this[key] = new THREE.WebGLRenderTarget(S, S, { depthBuffer: true }));
     const prevTarget = r.getRenderTarget();
     const prevColor = r.getClearColor(new THREE.Color()), prevAlpha = r.getClearAlpha();
     const prevShadow = r.shadowMap.enabled;
-    r.shadowMap.enabled = false;
+    r.shadowMap.enabled = shadows;
     r.setRenderTarget(rt);
     r.setClearColor(0x000000, 0);
     r.clear();

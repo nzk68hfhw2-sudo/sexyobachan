@@ -25,7 +25,7 @@ export const Studio = {
     s.fog = new THREE.Fog(BG, 7, 15);
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 40);
     addLights(s);
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(14, 40), new THREE.MeshStandardMaterial({ color: BG, roughness: 1 }));
+    const floor = this.floor = new THREE.Mesh(new THREE.CircleGeometry(14, 40), new THREE.MeshStandardMaterial({ color: BG, roughness: 1 }));
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     s.add(floor);
@@ -47,6 +47,7 @@ export const Studio = {
     this.build();
     if (this.char) { this.char.dispose(); this.char = null; }
     if (!data) return null;
+    this.aim = null; this._y = null;
     this.char = new Character(data, { detail: 1, ...opts });
     this.spin.add(this.char.group);
     return this.char;
@@ -57,7 +58,13 @@ export const Studio = {
     this.rectTarget = { top, bottom };
     if (instant) this.rect = { top, bottom };
   },
-  focus(z, instant = false) { this.zoomTarget = clamp(z, 0, 1); if (instant) this.zoom = this.zoomTarget; },
+  focus(z, instant = false) { this.aim = null; this.zoomTarget = clamp(z, 0, 1); if (instant) { this.zoom = this.zoomTarget; this._y = null; } },
+  // look at one part of the body: 'head' | 'upper' | 'lower' | 'feet' | 'full'
+  aimAt(part) { this.aim = part && part !== 'full' ? part : null; if (!this.aim) this.zoomTarget = 0; },
+  setBackdrop(hex = BG) {
+    this.build();
+    this.scene.background.set(hex); this.scene.fog.color.set(hex); this.floor.material.color.set(hex);
+  },
   face(yaw = 0) { this.yawTarget = yaw; },
 
   resize(w, h) { this.w = w; this.h = h; },
@@ -81,27 +88,47 @@ export const Studio = {
     this.spin.rotation.y = this.yaw;
     this.table.rotation.y = this.yaw;
 
-    // frame the character inside the free rectangle
+    this._place(this.camera, this.w / this.h, this.rect, k);
+  },
+
+  // Put `cam` so the wanted part of the character fills the free rectangle of a view with this aspect.
+  _place(cam, aspect, rect, k = 1) {
+    const c = this.char;
     const total = c ? c.totalHeight + 0.115 : 2.2;
     const headY = c ? c.headHeight + 0.115 : 1.5;
     const zFull = { y: total * 0.5 + 0.02, span: total * 1.14 };
     const zFace = { y: headY + 0.02, span: 1.5 };
-    const y = lerp(zFull.y, zFace.y, this.zoom), span = lerp(zFull.span, zFace.span, this.zoom);
-    const cam = this.camera;
-    const visH = Math.max(0.2, this.rect.bottom - this.rect.top);
+    let ty = lerp(zFull.y, zFace.y, this.zoom), ts = lerp(zFull.span, zFace.span, this.zoom), tw = lerp(1.75, 1.2, this.zoom);
+    if (this.aim && c) {
+      const lift = (c.kit && c.kit.lift) || 0;
+      const hip = (c.rig ? c.rig.dims.hipY : total * 0.3) + 0.115 + lift, T = c.rig ? c.rig.dims.torsoLen : total * 0.25;
+      const A = { head: [headY + 0.1, 1.95, 1.7], upper: [hip + T * 0.56, T * 1.95, 1.3], lower: [hip * 0.62, hip * 1.9 + 0.2, 1.25], feet: [0.2 + lift, 0.62, 1.1] }[this.aim];
+      if (A) { ty = A[0]; ts = A[1]; tw = A[2]; }
+    }
+    if (this._y == null || k >= 1) { this._y = ty; this._span = ts; this._wide = tw; }
+    else { this._y = lerp(this._y, ty, k); this._span = lerp(this._span, ts, k); this._wide = lerp(this._wide, tw, k); }
+    const y = cam === this.camera ? this._y : ty, span = cam === this.camera ? this._span : ts, wide = cam === this.camera ? this._wide : tw;
+    const visH = Math.max(0.2, rect.bottom - rect.top);
     const tanH = Math.tan((cam.fov * Math.PI) / 360);
     const needV = span / (visH * 2 * tanH);
-    const needH = lerp(1.75, 1.2, this.zoom) / (2 * tanH * (this.w / this.h));
+    const needH = wide / (2 * tanH * aspect);
     const dist = Math.max(needV, needH);
     const fullH = 2 * dist * tanH;                         // world height shown by the whole canvas
-    const centre = (this.rect.top + this.rect.bottom) / 2; // 0 = top of the screen
+    const centre = (rect.top + rect.bottom) / 2;           // 0 = top of the screen
     const lookY = y + (centre - 0.5) * fullH;
-    cam.aspect = this.w / this.h;
-    this.scene.fog.near = dist + 2.5; this.scene.fog.far = dist + 11;
+    cam.aspect = aspect;
+    if (cam === this.camera) { this.scene.fog.near = dist + 2.5; this.scene.fog.far = dist + 11; }
     const p = this.pitch;
     cam.position.set(0, lookY + Math.sin(p) * dist, Math.cos(p) * dist);
     cam.lookAt(0, lookY, 0);
     cam.updateProjectionMatrix();
+  },
+
+  // A square photo of the stand as it looks right now.
+  photo(size = 900) {
+    const cam = this._photoCam || (this._photoCam = new THREE.PerspectiveCamera(30, 1, 0.1, 40));
+    this._place(cam, 1, { top: 0.03, bottom: 0.95 }, 1);
+    return Stage.snapshot(this.scene, cam, size, null, { ss: 2, shadows: true });
   },
 
   _bindPointer() {
@@ -122,7 +149,7 @@ export const Studio = {
       if (pts.size === 2) {
         const [a, b] = [...pts.values()];
         const d = Math.hypot(a.x - b.x, a.y - b.y);
-        if (pinch > 0) this.zoomTarget = clamp(this.zoomTarget + (d - pinch) / 220, 0, 1);
+        if (pinch > 0) { this.aim = null; this.zoomTarget = clamp(this.zoomTarget + (d - pinch) / 220, 0, 1); }
         pinch = d;
         return;
       }
@@ -144,6 +171,7 @@ export const Studio = {
     el.addEventListener('wheel', (e) => {
       if (!this.enabled) return;
       e.preventDefault();
+      this.aim = null;
       this.zoomTarget = clamp(this.zoomTarget - e.deltaY * 0.0016, 0, 1);
     }, { passive: false });
   },
@@ -163,9 +191,9 @@ function thumbRig() {
 }
 
 // Render a resident's head (or bust) to a canvas. view: 'front' | 'side' | 'back' | 'bust'
-export function renderPortrait(data, size, { view = 'front', target = null, headOnly = true, expression = null } = {}) {
+export function renderPortrait(data, size, { view = 'front', target = null, headOnly = true, expression = null, mannequin = false, yaw: yaw0 = null, frame = null } = {}) {
   const t = thumbRig();
-  const ch = new Character(data, { detail: 1, headOnly, faceRes: 320 });
+  const ch = new Character(data, { detail: 1, headOnly, faceRes: 320, mannequin });
   ch.alive = false;
   if (expression) { ch.setExpression(expression); ch._paint(); }
   t.holder.add(ch.group);
@@ -179,10 +207,50 @@ export function renderPortrait(data, size, { view = 'front', target = null, head
   else if (view === 'fringe') { yaw = -0.42; dist = 3.6; cy = 0.03; }
   else if (view === 'backlong') { yaw = Math.PI - 0.6; dist = 5.6; cy = -0.42; }
   else if (view === 'nose') { yaw = -0.85; dist = 2.6; cy = -0.1; }
+  if (view === 'full' || view === 'fullback' || view === 'fullside') {
+    const H = ch.totalHeight + (ch.kit ? ch.kit.lift : 0);
+    cy = H * 0.5 + 0.02; dist = (H * 0.5 + 0.16) / Math.tan((12 * Math.PI) / 180) * 1.02;
+    yaw = view === 'fullback' ? Math.PI - 0.5 : view === 'fullside' ? -1.2 : -0.32;
+  }
+  if (frame) { cy = frame[0]; dist = frame[1]; yaw = frame[2] ?? yaw; }   // [centre height, distance, yaw]
+  if (yaw0 != null) yaw = yaw0;
   ch.group.rotation.y = yaw;
   cam.position.set(0, cy + 0.12, dist);
   cam.lookAt(0, cy, 0);
   const out = Stage.snapshot(t.scene, cam, size, target);
+  t.holder.remove(ch.group);
+  ch.dispose();
+  return out;
+}
+
+// ---- wardrobe thumbnails: one design shown on a plain display dummy ----------
+const DUMMY = { face: { shape: 0, front: 0, back: 0, brow: 0, eye: 0, nose: 0, mouth: 0, ear: 0, mark: 0, makeup: 0, beard: 0, glasses: 0, eyeT: [0, 0, 0, 0, 0], browT: [0, 0, 0, 0, 0], noseT: [0, 0, 0, 0, 0], mouthT: [0, 0, 0, 0, 0] }, col: { skin: '#e4d6c0', hair: '#e4d6c0', eye: '#333333', brow: null, lip: null, glasses: '#333333' }, body: { h: 0.5, w: 0.5 } };
+// framing = [centre height, distance, yaw]; h = hip height, T = torso length, H = head centre, A = full height
+const FRAMES = {
+  top: (h, T) => [h + T * 0.5, 2.5, -0.4], outer: (h, T) => [h + T * 0.42, 2.9, -0.4], bottom: (h) => [h * 0.6, 2.4, -0.4],
+  onepiece: (h, T) => [(h + T) * 0.5, 3.5, -0.4], setup: (h, T) => [(h + T) * 0.5, 3.5, -0.4], costume: (h, T, H, A) => [A * 0.52, A * 2.9, -0.4],
+  shoes: () => [0.075, 2.0, -0.75], socks: (h) => [h * 0.42, 2.5, -0.6], hat: (h, T, H) => [H + 0.2, 4.2, -0.45], topper: (h, T, H) => [H + 0.52, 2.5, -0.45], pin: (h, T, H) => [H + 0.3, 2.9, -0.75], glasses: (h, T, H) => [H - 0.03, 3.7, -0.3],
+  face: (h, T, H) => [H - 0.12, 3.5, -0.3], ear: (h, T, H) => [H - 0.16, 2.4, -1.0], head: (h, T, H) => [H + 0.05, 4.6, -0.5], neck: (h, T) => [h + T * 0.72, 2.7, -0.25], chest: (h, T) => [h + T * 0.66, 2.7, -0.55],
+  body: (h, T) => [h + T * 0.45, 3.5, -0.35], hip: (h, T) => [h + T * 0.12, 3.0, 0.55], back: (h, T) => [h + T * 0.5, 3.7, Math.PI - 0.5], backtall: (h, T) => [h + T * 0.72, 5.2, Math.PI - 0.5],
+  tail: (h, T) => [h + T * 0.2, 3.4, Math.PI - 0.8], hand: (h, T) => [h + T * 0.3, 3.3, 0.7], handL: (h, T) => [h + T * 0.2, 2.9, -0.7], hands: (h, T) => [h + T * 0.15, 3.3, -0.3],
+  up: (h, T, H, A) => [A * 0.66, A * 3.3, 0.5],
+  tall: (h, T, H, A) => [A * 0.36, A * 2.1, 0.75],
+};
+const HEAD_FRAMES = ['hat', 'topper', 'pin', 'glasses', 'face', 'ear', 'head', 'costume', 'up'];
+export function renderItemThumb(worn, size, { frame = null, target = null } = {}) {
+  const t = thumbRig();
+  const ch = new Character({ ...DUMMY, wear: [worn] }, { detail: 1, headOnly: false, faceRes: 64, mannequin: true });
+  ch.alive = false;
+  ch.update(0.2);
+  t.holder.add(ch.group);
+  const d = ch.rig.dims;
+  const f = (FRAMES[frame] || FRAMES[worn.cat] || FRAMES.body)(d.hipY + ch.kit.lift, d.torsoLen, ch.headHeight + ch.kit.lift, ch.totalHeight + ch.kit.lift);
+  const key = FRAMES[frame] ? frame : worn.cat;
+  ch.headGroup.visible = HEAD_FRAMES.includes(key);      // a headless dress form for body items
+  ch.group.rotation.y = f[2];
+  t.camera.position.set(0, f[0] + 0.1, f[1]);
+  t.camera.lookAt(0, f[0], 0);
+  const out = Stage.snapshot(t.scene, t.camera, size, target);
   t.holder.remove(ch.group);
   ch.dispose();
   return out;

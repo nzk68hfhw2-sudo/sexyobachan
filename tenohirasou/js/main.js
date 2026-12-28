@@ -7,6 +7,7 @@ import { h, btn, installPressFeedback, toast } from './ui/dom.js';
 import { go } from './ui/router.js';
 import './ui/screens/creator.js';
 import './ui/screens/others.js';
+import './ui/screens/wardrobe.js';
 
 // roundRect is missing on older Safari: add a small stand-in so drawing code can rely on it.
 function polyfillRoundRect(proto) {

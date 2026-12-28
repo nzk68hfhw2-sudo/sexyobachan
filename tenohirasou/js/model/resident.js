@@ -5,6 +5,7 @@ import { FOODS, FOOD_BY_ID } from '../data/foods.js';
 import { NAMES, NICK_SUFFIX, PHRASES } from '../data/names.js';
 import { makeRng, clamp, round2 } from '../core/rng.js';
 import { encodeCode, decodeCode } from '../core/codec.js';
+import { normalizeOutfit, arrivalOutfit, SAVED_OUTFITS, ITEM } from './wardrobe.js';
 
 export const SHARE_PREFIX = 'TNC1';
 export const MAX_NAME = 10, MAX_PHRASE = 16;
@@ -23,6 +24,10 @@ export function defaultResident() {
     body: { h: 0.5, w: 0.5 },
     voice: { pitch: 0.5, speed: 0.5, tone: 0.4, lilt: 0.5 },
     pers: [0, 0, 0, 0, 0],
+    outfit: null,            // what they wear now (null = not dressed yet; filled in on arrival)
+    saved: [null, null, null, null], // saved outfits
+    tried: [],               // item ids they have already reacted to
+    heart: 0,                // how close they are to the manager
     created: 0,
   };
 }
@@ -60,6 +65,7 @@ export function randomResident(seed = Math.random() * 1e9) {
   r.body = { h: round2(clamp(0.5 + g.bell() * 0.6, 0, 1)), w: round2(clamp(0.45 + g.bell() * 0.6, 0, 1)) };
   r.voice = { pitch: round2(g.next()), speed: round2(clamp(0.5 + g.bell() * 0.5, 0, 1)), tone: round2(g.next()), lilt: round2(g.next()) };
   r.pers = [0, 0, 0, 0, 0].map(() => round2(clamp(g.bell() * 1.5, -1, 1)));
+  r.outfit = arrivalOutfit(seed);
   r.name = g.pick(NAMES);
   r.nick = (r.name.length > 3 ? r.name.slice(0, 2) : r.name) + g.pick(NICK_SUFFIX);
   r.bday = [g.int(1, 12), 1];
@@ -102,6 +108,10 @@ export function sanitizeResident(inp) {
   const v = r.voice || {};
   out.voice = { pitch: round2(num(v.pitch, 0, 1, 0.5)), speed: round2(num(v.speed, 0, 1, 0.5)), tone: round2(num(v.tone, 0, 1, 0.4)), lilt: round2(num(v.lilt, 0, 1, 0.5)) };
   out.pers = [0, 1, 2, 3, 4].map((i) => round2(num(Array.isArray(r.pers) ? r.pers[i] : 0, -1, 1, 0)));
+  out.outfit = r.outfit && typeof r.outfit === 'object' ? normalizeOutfit(r.outfit) : null;
+  out.saved = Array.from({ length: SAVED_OUTFITS }, (_, i) => (Array.isArray(r.saved) && r.saved[i] && typeof r.saved[i] === 'object' ? normalizeOutfit(r.saved[i]) : null));
+  out.tried = Array.isArray(r.tried) ? [...new Set(r.tried.filter((id) => typeof id === 'string' && ITEM[id]))] : [];
+  out.heart = Math.round(num(r.heart, 0, 9999, 0));
   out.created = num(r.created, 0, 1e14, 0);
   return out;
 }

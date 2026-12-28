@@ -40,7 +40,10 @@ function backEdge(b, deg) {
   return lat;
 }
 
-function capInto(g, sh, f, b, N, M) {
+// hat = { f, b: front / back latitude (deg) of the hat line, maxTh, hideTop, hideBack }
+function hatLine(hat, deg) { return lerp(hat.f, hat.b, (1 - Math.cos(deg * DEG)) / 2); }
+
+function capInto(g, sh, f, b, N, M, hat) {
   const allVol = b.all ? b.vol : null;
   const p = [0, 0, 0];
   const edgeOf = (deg) => {
@@ -68,6 +71,7 @@ function capInto(g, sh, f, b, N, M) {
       const k = allVol != null ? 1 : w;
       th += b.lump * k * (0.5 + 0.5 * Math.sin(lon * b.lumpN + latDeg * 0.11) * Math.cos(latDeg * DEG * b.lumpN * 1.25 + lon * 1.7));
     }
+    if (hat) { const m = Math.min(th, hat.maxTh ?? 0.03); th = lerp(th, m, smooth(hatLine(hat, deg) - 9, hatLine(hat, deg) - 1, latDeg)); }
     if (under) th = 0.006;
     headAt(sh, lon, latDeg * DEG, Math.max(th, 0.004), p);
     return [p[0], p[1], p[2]];
@@ -197,20 +201,23 @@ function extrasInto(list, sh, f, out) {
   }
 }
 
-// Returns a merged BufferGeometry or null (bald).
-export function buildHair(shapeIndex, frontIndex, backIndex, detail = 1) {
+// Returns a merged BufferGeometry or null (bald). `hat` flattens the hair under a hat.
+export function buildHair(shapeIndex, frontIndex, backIndex, detail = 1, hat = null) {
   const f = HAIR_FRONT[frontIndex] || HAIR_FRONT[0];
   const b = HAIR_BACK[backIndex] || HAIR_BACK[0];
   if (f.kind === 'none' && b.kind === 'none') return null;
   const sh = shapeOf(shapeIndex);
   const g = new Geo();
-  capInto(g, sh, f, b, detail ? 96 : 48, detail ? 12 : 7);
+  capInto(g, sh, f, b, detail ? 96 : 48, detail ? 12 : 7, hat);
   const vol = b.kind === 'none' ? 0.04 : b.vol;
-  if (b.drop) dropInto(g, sh, b, vol);
+  const hideBack = hat && hat.hideBack, hideTop = hat && (hat.hideTop || hideBack);
+  const covered = (at) => hat && at[1] > hatLine(hat, at[0]) + 4;
+  if (b.drop && !hideBack) dropInto(g, sh, b, vol);
   const parts = [g.build()];
-  if (b.tails) for (const t of b.tails) tailGeos(sh, t, vol, parts);
-  if (b.buns) {
+  if (b.tails && !hideBack) for (const t of b.tails) if (!(hideTop && covered(t.at))) tailGeos(sh, t, vol, parts);
+  if (b.buns && !hideBack) {
     for (const bun of b.buns) {
+      if (hideTop && covered(bun.at)) continue;
       for (const s of bun.sym ? [1, -1] : [1]) {
         const lon = bun.at[0] * DEG * s, lat = bun.at[1] * DEG;
         const A = headAt(sh, lon, lat, bun.r * 0.55, [0, 0, 0]);
@@ -218,6 +225,17 @@ export function buildHair(shapeIndex, frontIndex, backIndex, detail = 1) {
       }
     }
   }
-  if (f.extras) extrasInto(f.extras, sh, f, parts);
+  if (f.extras) extrasInto(hideTop ? f.extras.filter((e) => e[0] === 'hime' || e[0] === 'locks') : f.extras, sh, f, parts);
   return merge(parts);
+}
+
+// rough thickness of the hair at a longitude (deg), so that things can sit on top of it
+export function hairLift(frontIndex, backIndex, deg = 0, lat = 60) {
+  const f = HAIR_FRONT[frontIndex] || HAIR_FRONT[0], b = HAIR_BACK[backIndex] || HAIR_BACK[0];
+  const fv = f.kind === 'none' ? 0 : f.vol, bv = b.kind === 'none' ? 0 : b.vol;
+  const w = smooth(FRONT_A, FRONT_B, Math.abs(deg));
+  let th = b.all ? lerp(Math.max(fv, b.vol * 0.85), b.vol, w) : lerp(fv, bv, w);
+  if (f.pomp) th += f.pomp * Math.exp(-((deg / 46) ** 2)) * Math.exp(-(((lat - 52) / 26) ** 2));
+  if (b.lump && b.kind !== 'none') th += b.lump * (b.all ? 1 : w) * 0.8;
+  return th;
 }

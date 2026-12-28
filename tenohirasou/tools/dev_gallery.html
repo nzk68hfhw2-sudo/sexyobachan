@@ -57,7 +57,7 @@ if (mode === 'studio') {
       r.id = 'r' + i;
       add(renderPortrait(r, size, { view: q.get('view') || 'front', headOnly: q.get('body') ? false : true }), r.name);
     }
-  } else {
+  } else if (PART_TABLES[mode]) {
     // catalogue of one part
     const part = mode;
     const table = PART_TABLES[part];
@@ -70,6 +70,28 @@ if (mode === 'studio') {
       add(renderPortrait(r, size, { view: q.get('view') || 'front' }), i + ' ' + table[i].n);
     }
   }
+}
+// wear test: list = [{ label, wear: [{tpl, p, colors, pattern, cat, ps, flat}], seed }]
+const C6 = ['#d9604a', '#fff3e0', '#4a7fb0', '#fff8ea', '#3a3230', '#d8b25a'];
+window.__wear = (list, o = {}) => {
+  grid.innerHTML = '';
+  for (const it of list) {
+    const r = it.seed != null ? randomResident(it.seed) : defaultResident();
+    if (it.body) r.body = it.body;
+    r.wear = it.wear.map((w) => ({ colors: C6, pattern: 0, ...w }));
+    add(renderPortrait(r, o.size || 220, { view: it.view || o.view || 'full', headOnly: false, mannequin: !!(it.mannequin ?? o.mannequin), frame: it.frame || o.frame || null }), it.label || '');
+  }
+};
+// every item of one category as a thumbnail: ?mode=items&cat=top[&v=3 colour][&pat=1]
+if (mode === 'items') {
+  const W = await import('../js/model/wardrobe.js');
+  const { renderItemThumb } = await import('../js/gfx/studio.js');
+  const size = +(q.get('size') || 150);
+  const from = +(q.get('from') || 0), to = +(q.get('to') || 999);
+  W.itemsOf(q.get('cat')).slice(from, to).forEach((it, i) => {
+    const pick = [it.id, q.get('v') != null ? +q.get('v') % it.colors : (i * 3) % it.colors, q.get('pat') != null ? +q.get('pat') : (it.pf ? it.pf[0] : 0)];
+    try { add(renderItemThumb(W.wornOf(pick), size, { frame: it.fr }), it.n); } catch (e) { window.__err.push(it.id + ': ' + e.message + ' ' + (e.stack || '').split('\n')[1]); const c = document.createElement('canvas'); c.width = c.height = size; add(c, 'ERR ' + it.id); }
+  });
 }
 window.__ready = true;
 </script>

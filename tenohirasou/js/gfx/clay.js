@@ -3,7 +3,7 @@ import * as THREE from '../three.js';
 
 const CLAY_KEY = 'clay-v1';
 
-function patch(shader, amp, freq, mottle) {
+export function clayPatch(shader, amp, freq, mottle) {
   shader.uniforms.uClayAmp = { value: amp };
   shader.uniforms.uClayFreq = { value: freq };
   shader.uniforms.uClayMottle = { value: mottle };
@@ -48,7 +48,7 @@ export function clayMaterial(color, opts = {}) {
   if (opts.transparent) { m.transparent = true; m.opacity = opts.opacity ?? 1; m.depthWrite = false; }
   if (opts.detail !== false) {
     const amp = opts.amp ?? 0.0035, freq = opts.freq ?? 26, mottle = opts.mottle ?? 0.07;
-    m.onBeforeCompile = (shader) => patch(shader, amp, freq, mottle);
+    m.onBeforeCompile = (shader) => clayPatch(shader, amp, freq, mottle);
     m.customProgramCacheKey = () => `${CLAY_KEY}:${amp}:${freq}:${mottle}`;
   }
   return m;

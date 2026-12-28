@@ -48,6 +48,11 @@ const SOUNDS = {
     });
     noise(0.5, { vol: 0.05, freq: 6000, delay: 0.9, type: 'highpass' });
   },
+  coin() { tone(1175, 0.07, { vol: 0.2, type: 'triangle' }); tone(1568, 0.18, { vol: 0.22, type: 'triangle', delay: 0.06 }); noise(0.05, { vol: 0.06, freq: 5200, q: 3 }); },
+  coins() { [0, 0.07, 0.14, 0.24].forEach((d, i) => { tone(1047 + i * 130, 0.09, { vol: 0.17, type: 'triangle', delay: d }); noise(0.03, { vol: 0.05, freq: 5000, q: 3, delay: d }); }); tone(1760, 0.3, { vol: 0.16, type: 'triangle', delay: 0.32 }); },
+  cloth() { noise(0.16, { vol: 0.16, freq: 1400, q: 0.6, slide: 2.4 }); tone(440, 0.08, { vol: 0.12, slide: 1.5, delay: 0.05 }); },
+  shutter() { noise(0.035, { vol: 0.3, freq: 3200, q: 1.2 }); noise(0.05, { vol: 0.22, freq: 1800, q: 1.5, delay: 0.09 }); tone(1500, 0.03, { vol: 0.08, delay: 0.09 }); },
+  heart() { tone(784, 0.1, { vol: 0.2 }); tone(988, 0.1, { vol: 0.2, delay: 0.09 }); tone(1319, 0.26, { vol: 0.2, delay: 0.18 }); },
   copy() { tone(880, 0.06, { vol: 0.2 }); tone(1320, 0.09, { vol: 0.18, delay: 0.06 }); },
   bye() { [659, 587, 494, 392].forEach((f, i) => tone(f, 0.28, { vol: 0.2, delay: i * 0.13, type: 'triangle' })); },
 };

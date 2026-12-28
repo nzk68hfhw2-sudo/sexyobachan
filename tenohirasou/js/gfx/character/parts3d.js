@@ -77,12 +77,12 @@ function noseGeo(sh, n, L) {
 }
 
 // Ears + nose merged into one skin-coloured geometry (may be null).
-export function buildSkinParts(face) {
+export function buildSkinParts(face, { ears = true } = {}) {
   const sh = shapeOf(face.shape);
   const L = faceLayout(face);
   const list = [];
   const e = EARS[face.ear] || EARS[0];
-  if (e.s > 0) { list.push(earGeo(sh, e, 1)); list.push(earGeo(sh, e, -1)); }
+  if (e.s > 0 && ears) { list.push(earGeo(sh, e, 1)); list.push(earGeo(sh, e, -1)); }
   const n = NOSES[face.nose] || NOSES[0];
   if (!n.drawn) list.push(noseGeo(sh, n, L));
   if (!list.length) return null;
@@ -117,8 +117,9 @@ function lensOutline(t, a) {
 }
 
 // Returns { rim, lens, tint, opacity } geometries in head space, or null.
-export function buildGlasses(face, typeIndex = face.glasses) {
-  const t = GLASSES_TYPES[typeIndex];
+// `type` may be an index into GLASSES_TYPES or a type object (worn eyewear).
+export function buildGlasses(face, type = face.glasses) {
+  const t = typeof type === 'object' ? type : GLASSES_TYPES[type];
   if (!t || !t.w) return null;
   const sh = shapeOf(face.shape);
   const L = faceLayout(face);
@@ -157,7 +158,7 @@ export function buildGlasses(face, typeIndex = face.glasses) {
       for (let i = 0; i <= 30; i++) { const u = i / 30, a = u * Math.PI * 5; const X = side * cx + Math.cos(a) * u * t.w * 0.78; pts.push([X, cy + Math.sin(a) * u * t.h * 0.78, zAt(X) + 0.004]); }
       rims.push(sweep(pts, () => 0.0045, 60, 5));
     }
-    if (!t.mono) {
+    if (!t.mono && !t.strap) {
       // temple arm back to the ear
       const E = headAt(sh, 96 * DEG * side, (-2) * DEG, 0.012, [0, 0, 0]);
       const o = ring[0];
@@ -165,7 +166,14 @@ export function buildGlasses(face, typeIndex = face.glasses) {
       rims.push(sweep([[o[0], o[1], o[2]], [midX, cy + 0.004, o[2] * 0.45], [E[0], E[1] + 0.03, E[2]]], taper(Math.max(t.r * 0.8, 0.006), { start: 0.05, end: 0.1 }), 12, 5));
     }
   }
-  if (!t.mono) {
+  if (t.strap) {
+    // elastic band right round the head
+    const pts = [];
+    for (let i = 0; i < 16; i++) { const lon = (i / 16) * Math.PI * 2; pts.push(headAt(sh, lon, latE + 2 * DEG, Math.abs(Math.sin(lon / 2)) < 0.42 ? 0.05 : 0.045, [0, 0, 0])); }
+    rims.push(sweep(pts, () => [t.strap, 0.008], 40, 6, { closed: true }));
+  }
+  if (t.cord === 0) { /* a patch with no cord */ }
+  else if (!t.mono) {
     const inner = cx - t.w * (t.trap ? 1 - t.trap * 0.2 : 1);
     const y = cy + t.h * 0.28;
     rims.push(sweep([[-inner, y, zAt(inner)], [0, y + 0.018, zf + 0.012], [inner, y, zAt(inner)]], taper(Math.max(t.r * 0.9, 0.006), { start: 0.1, end: 0.1 }), 10, 5));

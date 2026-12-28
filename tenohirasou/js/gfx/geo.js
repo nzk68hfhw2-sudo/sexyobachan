@@ -244,23 +244,28 @@ export function taper(r, { start = 0.25, end = 0.25, tip = 0.02 } = {}) {
   };
 }
 
-// Merge BufferGeometries (position + normal + index, optional uv if all have it).
+// Merge BufferGeometries: position + normal + index, plus any other float attribute that
+// at least one input carries (missing ones are filled with 0, or 1 for `color`).
 export function merge(list) {
   const geos = list.filter(Boolean);
   if (!geos.length) return null;
   if (geos.length === 1) { if (!geos[0].attributes.normal) geos[0].computeVertexNormals(); return geos[0]; }
   let vCount = 0, iCount = 0;
-  for (const g of geos) { vCount += g.attributes.position.count; iCount += g.index ? g.index.count : g.attributes.position.count; }
+  const extra = {};
+  for (const g of geos) {
+    vCount += g.attributes.position.count; iCount += g.index ? g.index.count : g.attributes.position.count;
+    for (const k in g.attributes) if (k !== 'position' && k !== 'normal') extra[k] = g.attributes[k].itemSize;
+  }
   const pos = new Float32Array(vCount * 3), nor = new Float32Array(vCount * 3);
-  const hasCol = geos.some((g) => g.attributes.color);
-  const col = hasCol ? new Float32Array(vCount * 3).fill(1) : null;
+  const ext = {};
+  for (const k in extra) ext[k] = new Float32Array(vCount * extra[k]).fill(k === 'color' ? 1 : 0);
   const idx = vCount > 65535 ? new Uint32Array(iCount) : new Uint16Array(iCount);
   let vo = 0, io = 0;
   for (const g of geos) {
     if (!g.attributes.normal) g.computeVertexNormals();
     pos.set(g.attributes.position.array, vo * 3);
     nor.set(g.attributes.normal.array, vo * 3);
-    if (col && g.attributes.color) col.set(g.attributes.color.array, vo * 3);
+    for (const k in extra) if (g.attributes[k]) ext[k].set(g.attributes[k].array, vo * extra[k]);
     const n = g.attributes.position.count;
     if (g.index) { const a = g.index.array; for (let k = 0; k < a.length; k++) idx[io++] = a[k] + vo; }
     else { for (let k = 0; k < n; k++) idx[io++] = k + vo; }
@@ -270,7 +275,7 @@ export function merge(list) {
   const out = new THREE.BufferGeometry();
   out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  if (col) out.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  for (const k in extra) out.setAttribute(k, new THREE.BufferAttribute(ext[k], extra[k]));
   out.setIndex(new THREE.BufferAttribute(idx, 1));
   return out;
 }

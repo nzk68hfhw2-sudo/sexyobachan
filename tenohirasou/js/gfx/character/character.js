@@ -6,9 +6,15 @@ import { headGeometry, headBottom, shapeOf, FACE_W, FACE_H } from './head.js';
 import { paintFace, NEUTRAL } from './face.js';
 import { buildHair } from './hair.js';
 import { buildSkinParts, buildGlasses } from './parts3d.js';
-import { buildBody, buildBaseWear } from './body.js';
-import { hashStr, lerp, clamp } from '../../core/rng.js';
-import { darken } from '../../data/colors.js';
+import { buildBody, skinInto, bodyDims } from './body.js';
+import { lerp, clamp } from '../../core/rng.js';
+import { merge } from '../geo.js';
+import { fabricMaterial, setLayer, LAYERS } from '../fabric.js';
+import { Kit, TPL, BONES } from './wearkit.js';
+import './wear.js';
+import './wearhead.js';
+import './wearacc.js';
+import { resolveOutfit } from '../../model/wardrobe.js';
 
 export const EXPRESSIONS = {
   neutral: {},
@@ -30,11 +36,6 @@ export const EXPRESSION_LABELS = {
 };
 
 const STOP_FPS = 12; // poses update "on twos" like stop-motion clay animation
-const WEAR_COLORS = [
-  ['#f4ede0', '#3d4f7a'], ['#e9b949', '#5a4636'], ['#9cc9d9', '#f4ede0'], ['#e07a4d', '#3f5a4a'],
-  ['#8fb58a', '#6b4a3a'], ['#f0a4b8', '#4a4a6a'], ['#c9b8e8', '#3a3a4a'], ['#f4ede0', '#b5523a'],
-];
-
 const P0 = { y: 0, rx: 0, ry: 0, rz: 0, hx: 0, hy: 0, hz: 0, aLx: 0, aLz: 0.16, aRx: 0, aRz: -0.16, lLx: 0, lRx: 0, sq: 0 };
 
 // name -> { dur (0 = loops), fn(t, P, seed) }
@@ -128,9 +129,8 @@ export class Character {
     this.mats.hair = clayMaterial('#333333', { detail: !!this.opts.detail, side: THREE.DoubleSide, amp: 0.005, freq: 34, rough: 0.8 });
     this.mats.rim = clayMaterial('#222222', { detail: false, rough: 0.5 });
     this.mats.lens = new THREE.MeshStandardMaterial({ color: '#cfe6ee', transparent: true, opacity: 0.15, roughness: 0.2, depthWrite: false, side: THREE.DoubleSide });
-    this.mats.top = clayMaterial('#f4ede0', { detail: !!this.opts.detail, side: THREE.DoubleSide });
-    this.mats.bottom = clayMaterial('#3d4f7a', { detail: !!this.opts.detail, side: THREE.DoubleSide });
-    this.mats.shoe = clayMaterial('#5a4636', { detail: !!this.opts.detail, rough: 0.7 });
+    this.mats.wear = fabricMaterial({ detail: !!this.opts.detail });
+    this.wearMeshes = {};
   }
 
   // Apply (possibly changed) resident data; rebuilds only the pieces whose inputs changed.
@@ -145,27 +145,37 @@ export class Character {
     this.mats.rim.color.set(c.glasses || '#2a2320');
 
     if (!this.opts.headOnly) {
-      set('body', `${data.body.h}|${data.body.w}`, () => this._buildBody());
+      if (set('body', `${data.body.h}|${data.body.w}`, () => this._buildBody())) S.wear = null;
     } else if (!this.headGroup.parent) {
       this.group.add(this.headGroup);
     }
+    // everything worn (and the skin of the body) is one mesh per bone
+    setLayer(this.mats.wear, 0, [c.skin]);
+    const worn = this.opts.mannequin ? (data.wear || []) : (data.wear || resolveOutfit(data.outfit));
+    const wearKey = `${f.shape}|${this.opts.headOnly ? 'h' : ''}|${worn.map((w) => w.key || JSON.stringify([w.tpl, w.p])).join('+')}|${worn.some((w) => w.cat === 'glasses') ? (f.eyeT || []).join(',') : ''}`;
+    set('wear', wearKey, () => this._buildWear(worn));
+    worn.forEach((w, i) => { if (i + 1 < LAYERS) setLayer(this.mats.wear, i + 1, w.colors, w.pattern || 0, w.rough ?? 0.88); });
+    const kit = this.kit || {};
+
     const headChanged = set('head', `${f.shape}|${this.opts.detail}`, () => {
       this._swap('headMesh', new THREE.Mesh(headGeometry(f.shape, this.opts.detail), this.mats.head), false);
       this._seatHead();
     });
-    set('hair', `${f.shape}|${f.front}|${f.back}`, () => {
-      const g = buildHair(f.shape, f.front, f.back, this.opts.detail);
+    set('hair', `${f.shape}|${f.front}|${f.back}|${JSON.stringify(kit.hair || 0)}`, () => {
+      const g = this.opts.mannequin ? null : buildHair(f.shape, f.front, f.back, this.opts.detail, kit.hair);
       this._swap('hairMesh', g ? new THREE.Mesh(g, this.mats.hair) : null);
     });
-    set('parts', `${f.shape}|${f.ear}|${f.nose}|${(f.noseT || []).join(',')}`, () => {
-      const g = buildSkinParts(f);
+    set('parts', `${f.shape}|${f.ear}|${f.nose}|${(f.noseT || []).join(',')}|${kit.hideEars ? 1 : 0}`, () => {
+      const g = this.opts.mannequin ? null : buildSkinParts(f, { ears: !kit.hideEars });
       this._swap('partsMesh', g ? new THREE.Mesh(g, g.attributes.color ? this.mats.skinParts : this.mats.skin) : null);
     });
-    set('glasses', `${f.shape}|${f.glasses}|${(f.eyeT || []).join(',')}`, () => {
-      const g = buildGlasses(f);
-      this._swap('rimMesh', g ? new THREE.Mesh(g.rim, this.mats.rim) : null);
-      this._swap('lensMesh', g ? new THREE.Mesh(g.lens, this.mats.lens) : null);
-      if (g) { this.mats.lens.color.set(g.tint); this.mats.lens.opacity = g.opacity; if (this.lensMesh) this.lensMesh.castShadow = false; }
+    set('glasses', `${f.shape}|${f.glasses}|${(f.eyeT || []).join(',')}|${kit.lens ? S.wear : ''}|${kit.noGlasses ? 1 : 0}`, () => {
+      // worn eyewear replaces the resident's own glasses
+      const own = kit.lens || kit.noGlasses || this.opts.mannequin ? null : buildGlasses(f);
+      this._swap('rimMesh', own ? new THREE.Mesh(own.rim, this.mats.rim) : null);
+      const L = kit.lens || own;
+      this._swap('lensMesh', L && L.lens ? new THREE.Mesh(L.lens, this.mats.lens) : null);
+      if (L && L.lens) { this.mats.lens.color.set(L.tint); this.mats.lens.opacity = L.opacity; this.lensMesh.castShadow = false; }
     });
     if (headChanged && this.rig) this._seatHead();
     this._painted = '';
@@ -188,16 +198,41 @@ export class Character {
     if (this.rig) {
       this.rig.headPivot.remove(this.headGroup);
       this.group.remove(this.rig.root);
-      this.rig.root.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
+      for (const k in this.wearMeshes) if (k !== 'head' && this.wearMeshes[k]) { this.wearMeshes[k].geometry.dispose(); this.wearMeshes[k] = null; }
     }
-    this.rig = buildBody(this.data.body, this.mats.skin);
+    this.rig = buildBody(this.data.body);
     this.group.add(this.rig.root);
     this.rig.headPivot.add(this.headGroup);
-    const wc = WEAR_COLORS[hashStr(String(this.data.id || this.data.name || 'x')) % WEAR_COLORS.length];
-    this.mats.top.color.set(wc[0]); this.mats.bottom.color.set(wc[1]);
-    this.mats.shoe.color.set(darken(wc[1], 0.35));
-    buildBaseWear(this.rig, this.mats);
     if (this.data.face) this._seatHead();
+  }
+
+  _buildWear(worn) {
+    const f = this.data.face;
+    const K = new Kit(this.rig ? this.rig.dims : bodyDims({ h: 0.5, w: 0.5 }), shapeOf(f.shape), f);
+    K.mannequin = !!this.opts.mannequin;
+    K.begin(0);
+    if (this.rig) skinInto(K);
+    K.end();
+    const ctx = { under: worn.some((w) => w.cat === 'outer'), bottom: worn.some((w) => w.cat === 'bottom') };
+    worn.forEach((w, i) => {
+      if (i + 1 >= LAYERS || !TPL[w.tpl]) return;
+      K.begin(i + 1, w.ps || 14, !!w.flat);
+      K.cat = w.cat;
+      TPL[w.tpl](K, w.p || {}, ctx);
+      K.end();
+    });
+    for (const bone of BONES) {
+      const old = this.wearMeshes[bone];
+      if (old) { old.parent && old.parent.remove(old); old.geometry.dispose(); }
+      const parent = bone === 'head' ? this.headGroup : this.rig && this.rig[bone];
+      const geo = parent ? merge(K.bones[bone]) : null;
+      if (!parent) for (const g of K.bones[bone]) g.dispose();
+      let mesh = null;
+      if (geo) { mesh = new THREE.Mesh(geo, this.mats.wear); mesh.castShadow = true; parent.add(mesh); }
+      this.wearMeshes[bone] = mesh;
+    }
+    if (this.rig) this.rig.root.position.y = K.lift || 0;
+    this.kit = { hair: K.hair, lens: K.lens, hideEars: K.hideEars, noGlasses: K.noGlasses, lift: K.lift || 0 };
   }
 
   setExpression(name) {
@@ -271,6 +306,11 @@ export class Character {
   _pose = { ...P0 };
 
   _paint() {
+    if (this.opts.mannequin) {      // a plain display dummy: no face
+      const key = 'm' + this.data.col.skin;
+      if (this._painted !== key) { this._painted = key; this.faceCtx.fillStyle = this.data.col.skin; this.faceCtx.fillRect(0, 0, this.faceCanvas.width, this.faceCanvas.height); this.faceTex.needsUpdate = true; }
+      return;
+    }
     const b = this.exBase, ex = this.ex;
     const lid = b.lid || 0;
     ex.blinkL = Math.max(this.blink, lid);
@@ -291,7 +331,8 @@ export class Character {
 
   dispose() {
     this.group.traverse((o) => { if (o.isMesh && o !== this.headMesh) o.geometry.dispose(); });
-    for (const k in this.mats) this.mats[k].dispose();
+    // Materials are left to the garbage collector on purpose: disposing one releases its shader
+    // program, and the next character would have to compile the same program again.
     this.faceTex.dispose();
     if (this.group.parent) this.group.parent.remove(this.group);
   }

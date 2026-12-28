@@ -13,8 +13,10 @@ import { randomResident, residentToCode, residentFromCode } from '../../model/re
 import { speak, stopVoice } from '../../audio/voice.js';
 import { Audio } from '../../audio/engine.js';
 import { sfx } from '../../audio/sfx.js';
+import { moneyChip, navBar, yen, UNIT } from './wardrobe.js';
+import { tasteOf, rentFor, STYLE_BY_ID } from '../../model/wardrobe.js';
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 
 function codeErrorText(e, what) {
   const k = e && e.kind;
@@ -102,10 +104,11 @@ registerScreen('roster', {
   mount(el) {
     Stage.setView(null);
     const list = Game.residents;
+    const money = moneyChip();
     const top = h('div', { class: 'topbar' },
       btn('', { cls: 'round paper', ic: 'home', aria: 'タイトルへ', sound: 'back', onclick: () => go('title') }),
-      h('div', { class: 'ttl' }, '住人めいぼ', h('small', null, 'てのひら荘')),
-      h('div', { class: 'count' }, `${list.length} / ${MAX_RESIDENTS}人`),
+      h('div', { class: 'ttl' }, '住人めいぼ', h('small', null, `${list.length} / ${MAX_RESIDENTS}人`)),
+      money,
       btn('', { cls: 'round paper', ic: 'gear', aria: 'せってい', onclick: () => go('settings', { from: 'roster' }) }));
     const grid = h('div', { class: 'roster-list' });
     if (!list.length) {
@@ -122,12 +125,27 @@ registerScreen('roster', {
     if (!Game.isFull()) {
       const add = h('button', { class: 'rcard add tap', type: 'button', dataset: { sfx: 'select' } }, h('div', { class: 'plus', html: icon('plus', 28) }), h('span', null, 'あたらしい住人'));
       add.addEventListener('click', () => go('creator'));
-      grid.appendChild(add);
+      const call = h('button', { class: 'rcard add code tap', type: 'button', dataset: { sfx: 'tap' } }, h('div', { class: 'plus', html: icon('download', 26) }), h('span', null, 'コードで呼ぶ'));
+      call.addEventListener('click', importResidentFlow);
+      grid.append(add, call);
     }
-    const bottom = h('div', { class: 'bottombar' },
-      btn('コードで呼ぶ', { cls: 'paper', ic: 'download', onclick: importResidentFlow }),
-      btn('住人を作る', { ic: 'plus', sound: 'select', onclick: () => { if (Game.isFull()) { sfx('error'); toast(`これいじょう入居できません（${MAX_RESIDENTS}人まで）`, 'bad'); } else go('creator'); } }));
-    el.append(top, grid, bottom);
+    el.append(top, grid, navBar('roster'));
+    // the day's rent arrives the first time the roster is opened
+    const rent = Game.collectRent();
+    if (rent) {
+      setTimeout(() => {
+        if (!el.isConnected) return;
+        money.refresh();
+        sfx('coins');
+        const n = Game.residents.length;
+        dialog({
+          title: 'やちんが とどきました',
+          body: h('div', { class: 'rent' }, h('div', { class: 'big' }, h('span', { class: 'coin', html: icon('coin', 26) }), `+${yen(rent.amount)}`, h('small', null, UNIT)),
+            h('p', { class: 'note center' }, `かんりにん手当 100 ＋ 住人 ${n}人 × 150${rent.days > 1 ? `\n${rent.days}日ぶん まとめて` : ''}`)),
+          buttons: [{ label: 'うけとる', cls: 'leaf', value: true }],
+        });
+      }, 500);
+    }
     return {};
   },
 });
@@ -144,6 +162,7 @@ registerScreen('profile', {
     Stage.setView(Studio);
     Studio.focus(0.12, true); Studio.yaw = -0.2; Studio.pitch = 0.08;
     const type = classify(r.pers);
+    const taste = tasteOf(r);
     ch.setExpression(params.fresh ? 'joy' : type.ex);
     setTimeout(() => { if (alive) ch.play(params.fresh ? 'happy' : type.anim); }, 450);
 
@@ -170,12 +189,16 @@ registerScreen('profile', {
     const fact = (k, v, full) => h('div', { class: 'fact' + (full ? ' full' : '') }, h('div', { class: 'k' }, k), h('div', { class: 'v' }, v));
     const panel = h('div', { class: 'panel', style: { maxHeight: '56%' } },
       h('div', { class: 'panel-body' },
-        h('div', { class: 'pname' }, h('div', { class: 'n' }, r.name), h('div', { class: 'k' }, r.nick && r.nick !== r.name ? `あだな：${r.nick}` : 'あだな：なし')),
+        h('div', { class: 'pname' }, h('div', { class: 'n' }, r.name), h('div', { class: 'k' }, r.nick && r.nick !== r.name ? `あだな：${r.nick}` : 'あだな：なし'),
+          h('div', { class: 'hearts', 'aria-label': `なかよし度 ${r.heart}` }, h('span', { html: icon('heart', 16) }), `なかよし ${r.heart}`)),
         h('div', { class: 'type-card' }, h('div', { class: 'badge', html: icon('star', 28) }), h('div', null, h('div', { class: 'tn' }, type.n), h('div', { class: 'td' }, type.d))),
         h('div', { class: 'facts' },
           fact('たんじょうび', `${r.bday[0]}月${r.bday[1]}日`), fact('くちぐせ', r.phrase || 'とくになし'),
-          fact('すき', foodName(r.like)), fact('きらい', foodName(r.dislike))),
-        btn('はなしかける', { cls: 'wide', ic: 'bubble', sound: 'none', onclick: () => {
+          fact('すき', foodName(r.like)), fact('きらい', foodName(r.dislike)),
+          h('div', { class: 'fact full' }, h('div', { class: 'k' }, 'すきな服の系統'), h('div', { class: 'v tags' }, ...taste.fav.map((s) => h('span', { class: 'tg' }, h('i', { style: { background: STYLE_BY_ID[s].c } }), STYLE_BY_ID[s].n)),
+            h('span', { class: 'tg dim' }, `にがて：${STYLE_BY_ID[taste.hate].n}`)))),
+        btn('きせかえ', { cls: 'wide mustard', ic: 'hanger', sound: 'select', onclick: () => go('dressup', { id: r.id }) }),
+        btn('はなしかける', { cls: 'wide gapt', ic: 'bubble', sound: 'none', onclick: () => {
           const lines = [...(r.phrase ? [r.phrase + '。'] : []), ...GREETINGS];
           talk(lines[gi++ % lines.length]);
         } }),
