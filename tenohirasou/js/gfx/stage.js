@@ -19,6 +19,10 @@ export const Stage = {
   fps: 60, _fpsAcc: 0, _fpsN: 0,
   running: false,
   failed: false,
+  quality: 'auto',   // 'auto' | 'high' | 'light'
+  ratio: 0,          // pixel ratio in use (auto mode lowers it when frames get slow)
+  _slow: 0, _errs: 0,
+  onProblem: null,   // (kind, error) => void : 'lost' | 'restored' | 'render'
 
   init(canvas) {
     this.canvas = canvas;
@@ -33,8 +37,8 @@ export const Stage = {
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFShadowMap;
     r.setClearColor('#efe3cf', 1);
-    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.contextLost = true; });
-    canvas.addEventListener('webglcontextrestored', () => { this.contextLost = false; });
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.contextLost = true; if (this.onProblem) this.onProblem('lost'); });
+    canvas.addEventListener('webglcontextrestored', () => { this.contextLost = false; this.resize(); if (this.onProblem) this.onProblem('restored'); });
     this.resize();
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 250));
@@ -47,9 +51,23 @@ export const Stage = {
     const r = this.canvas.getBoundingClientRect();
     const w = Math.max(1, Math.round(r.width) || window.innerWidth), h = Math.max(1, Math.round(r.height) || window.innerHeight);
     this.width = w; this.height = h;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    if (!this.ratio) this.ratio = this._topRatio();
+    this.renderer.setPixelRatio(Math.min(this.ratio, this._topRatio()));
     this.renderer.setSize(w, h, false);
     if (this.view && this.view.resize) this.view.resize(w, h);
+  },
+
+  _topRatio() { return Math.min(window.devicePixelRatio || 1, this.quality === 'light' ? 1.25 : 2); },
+  setQuality(q) {
+    this.quality = ['auto', 'high', 'light'].includes(q) ? q : 'auto';
+    this.ratio = this._topRatio(); this._slow = 0;
+    if (this.renderer) { this.renderer.shadowMap.type = this.quality === 'light' ? THREE.BasicShadowMap : THREE.PCFShadowMap; this.renderer.shadowMap.needsUpdate = true; this.resize(); }
+  },
+  // auto mode: three slow seconds in a row -> draw fewer pixels (never below 1x)
+  _watch() {
+    if (this.quality !== 'auto' || !this.view || document.hidden) { this._slow = 0; return; }
+    this._slow = this.fps < 27 ? this._slow + 1 : 0;
+    if (this._slow >= 3 && this.ratio > 1) { this.ratio = Math.max(1, this.ratio > 1.5 ? 1.5 : this.ratio > 1.25 ? 1.25 : 1); this._slow = 0; this.resize(); }
   },
 
   setView(view) {
@@ -68,7 +86,7 @@ export const Stage = {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       this._fpsAcc += dt; this._fpsN++;
-      if (this._fpsAcc >= 1) { this.fps = this._fpsN / this._fpsAcc; this._fpsAcc = 0; this._fpsN = 0; }
+      if (this._fpsAcc >= 1) { this.fps = this._fpsN / this._fpsAcc; this._fpsAcc = 0; this._fpsN = 0; this._watch(); }
       if (document.hidden || this.contextLost) return;
       // a couple of snapshot jobs per frame keeps the UI smooth
       let budget = 2;
@@ -77,8 +95,15 @@ export const Stage = {
         try { job(); } catch (e) { console.error(e); }
       }
       if (this.view) {
-        if (this.view.update) this.view.update(dt);
-        this.renderer.render(this.view.scene, this.view.camera);
+        try {
+          if (this.view.update) this.view.update(dt);
+          this.renderer.render(this.view.scene, this.view.camera);
+          this._errs = 0;
+        } catch (e) {
+          // one broken frame is forgiven; a view that keeps failing is taken off the stage
+          console.error(e);
+          if (++this._errs >= 5) { const v = this.view; this.view = null; this._errs = 0; try { if (v.leave) v.leave(); } catch (e2) { /* already broken */ } if (this.onProblem) this.onProblem('render', e); }
+        }
       }
     };
     requestAnimationFrame(tick);

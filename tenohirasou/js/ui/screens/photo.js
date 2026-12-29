@@ -94,7 +94,7 @@ registerScreen('photo', {
     let floor = null;
     // a pattern is drawn square inside the finder (the screen is tall, the picture is not)
     const mapPattern = (square = false) => { const t = dio.scene.background; if (!t || !t.isTexture) return; if (square) { t.repeat.set(1, 1); t.offset.set(0, 0); } else { t.repeat.set(map.rx, map.ry); t.offset.set(map.ox, map.oy); } };
-    const back = () => go(params.from === 'room' ? 'room' : params.from === 'profile' ? 'profile' : 'games', { id: first.id });
+    const back = () => go(['room', 'profile', 'dressup'].includes(params.from) ? params.from : 'games', { id: first.id });
 
     // ---- the 3D set
     const frameFor = () => {
@@ -118,7 +118,10 @@ registerScreen('photo', {
       dio.clear(); floor = null;
       dio.scene.background = new THREE.Color('#efe3cf');       // setPhase paints a colour, so never leave a texture here
       if (bg.mode === 'place') {
-        const L = dio.setPhase(bg.time); void L;
+        dio.setPhase(bg.time);
+        // a photographer's lamp: night scenes keep their mood but faces stay readable
+        if (bg.time === 0) { dio.lights.hemi.intensity *= 2.1; dio.lights.key.intensity *= 1.8; dio.lights.key.color.set('#e6dcff'); dio.lights.rim.intensity += 0.6; }
+        else if (bg.time === 3) dio.lights.hemi.intensity *= 1.15;
         dio.scene.background = new THREE.Color(['#3f4266', '', '#cfe6ee', '#f2cfa6'][bg.time]);
         buildPlace(dio, bg.place, bg.time, seasonIndex(), bg.decor);
         dio.yawRange = [-0.6, 0.6];

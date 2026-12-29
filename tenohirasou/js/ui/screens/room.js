@@ -2,6 +2,7 @@
 import { h, btn, toast, dialog, confirmDialog, confetti } from '../dom.js';
 import { icon } from '../icons.js';
 import { registerScreen, go } from '../router.js';
+import { guidePill, guideNext } from '../guide.js';
 import { Stage } from '../../gfx/stage.js';
 import { RoomView } from '../../gfx/roomview.js';
 import { Game } from '../../core/state.js';
@@ -137,6 +138,15 @@ registerScreen('room', {
     const abtn = (label, ic, fn, cls = '') => { const b = h('button', { class: 'abtn tap ' + cls, type: 'button', dataset: { sfx: 'select' } }, h('span', { class: 'bub', html: icon(ic, 24) }), h('span', null, label)); b.addEventListener('click', fn); return b; };
     const bar = h('div', { class: 'actbar' });
     el.append(top, meters, gap, reqBox, bar, layer);
+    // the caretaker's very first wish: say what to look out for
+    let pill = null;
+    const drawPill = () => {
+      if (pill) { pill.remove(); pill = null; }
+      const next = guideNext(); if (!next || next.id !== 'wish' || away || Game.state.stats.solved > 0) return;
+      pill = guidePill(r.life.req ? 'おねがいが きました。下の カードを タップ！' : 'もうすぐ おねがいを 言いだします…');
+      if (pill) gap.appendChild(pill);
+    };
+    drawPill(); window.addEventListener('life:requests', drawPill); window.addEventListener('guide:step', drawPill);
 
     const headPt = () => RoomView.headPoint();
     const say = (line, { ms = 0, voice = true, cls = '', tap = null } = {}) => {
@@ -426,7 +436,8 @@ registerScreen('room', {
     const onResize = () => refresh();
     window.addEventListener('life:requests', onReq); window.addEventListener('life:tick', onTick); window.addEventListener('resize', onResize);
     return { leave() { alive = false; clearTimeout(t0); clearInterval(chat); stopVoice(); bub.dispose(); fbub.dispose(); RoomView.onActor = RoomView.onFurni = null;
-      window.removeEventListener('life:requests', onReq); window.removeEventListener('life:tick', onTick); window.removeEventListener('resize', onResize); } };
+      window.removeEventListener('life:requests', onReq); window.removeEventListener('life:tick', onTick); window.removeEventListener('resize', onResize);
+      window.removeEventListener('life:requests', drawPill); window.removeEventListener('guide:step', drawPill); } };
   },
 });
 

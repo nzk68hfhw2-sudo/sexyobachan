@@ -27,6 +27,7 @@ function freshState() {
     own: sanitizeOwn(null),                 // wardrobe: { itemId: [variant codes] }
     shop: { day: 0, bought: [], seen: false },           // what was bought from today's shelves
     interior: sanitizeInterior(null),       // furniture and surfaces: { f: { id: [colours] }, s: [ids] }
+    eaten: {},                              // food log for the catalogue: { id: times }
     pantry: { onigiri: 2, banana: 1 },      // food in stock: { id: count }
     ishop: { day: 0, bought: [] },          // interior shop purchases today
     rentDay: dayKey(),                      // last day the rent was collected
@@ -39,7 +40,7 @@ function freshState() {
     stamps: {},                             // events joined so far: { id: times }
     chat: { topics: [], lines: [] },        // what was said lately, so talk does not repeat
     games: { best: {}, plays: {}, medal: {}, day: 0, earned: 0, first: {}, partner: '', photos: 0 },   // the play corner
-    settings: { master: 0.8, sfx: 0.8, voice: 0.9, bgm: 0.6, mute: false },
+    settings: { master: 0.8, sfx: 0.8, voice: 0.9, bgm: 0.6, mute: false, quality: 'auto', beat: 0 },
     flags: {},
   };
 }
@@ -62,6 +63,7 @@ function migrate(raw) {
   s.stats = { bought: Math.floor(n(stt.bought, 0, 0)), spent: Math.floor(n(stt.spent, 0, 0)), photos: Math.floor(n(stt.photos, 0, 0)), fed: Math.floor(n(stt.fed, 0, 0)), solved: Math.floor(n(stt.solved, 0, 0)), furni: Math.floor(n(stt.furni, 0, 0)), chats: Math.floor(n(stt.chats, 0, 0)) };
   s.interior = sanitizeInterior(raw.interior);
   s.pantry = v < 3 ? { onigiri: 2, banana: 1 } : sanitizePantry(raw.pantry);
+  if (raw.eaten && typeof raw.eaten === 'object') for (const k of Object.keys(raw.eaten)) if (FOOD_BY_ID[k]) { const c = Math.floor(n(raw.eaten[k], 0, 0, 99999)); if (c > 0) s.eaten[k] = c; }
   const ish = raw.ishop || {};
   s.ishop = { day: Math.floor(n(ish.day, 0, 0)), bought: Array.isArray(ish.bought) ? ish.bought.filter((k) => typeof k === 'string').slice(0, 40) : [] };
   const list = Array.isArray(raw.residents) ? raw.residents.slice(0, MAX_RESIDENTS) : [];
@@ -85,6 +87,8 @@ function migrate(raw) {
   }
   s.nextId = Math.max(n(raw.nextId, 1, 1), maxId + 1);
   // ---- relations, news, events (v4)
+  // saves from before the food log: rebuild what can be known from what residents remember eating
+  if (!raw.eaten && Array.isArray(s.residents)) for (const r of s.residents) for (const m of (r.life && r.life.mem) || []) if (m && m.k === 'ate' && FOOD_BY_ID[m.x]) s.eaten[m.x] = (s.eaten[m.x] || 0) + 1;
   const ids = s.residents.map((r) => r.id), names = Object.fromEntries(s.residents.map((r) => [r.id, r.name]));
   s.rel = sanitizeRels(raw.rel, ids);
   s.soc = v < 4 ? Date.now() : Math.min(Date.now(), n(raw.soc, Date.now(), 0));
@@ -105,7 +109,8 @@ function migrate(raw) {
   // a request about somebody who is gone (or about feelings that changed) is dropped
   for (const r of s.residents) { const q = r.life.req; if (q && SOCIAL_REQ.includes(q.type) && q.type !== 'friend') { if (!names[q.with]) r.life.req = null; else q.wn = names[q.with]; } }
   const st = raw.settings || {};
-  s.settings = { master: n(st.master, 0.8, 0, 1), sfx: n(st.sfx, 0.8, 0, 1), voice: n(st.voice, 0.9, 0, 1), bgm: n(st.bgm, 0.6, 0, 1), mute: !!st.mute };
+  s.settings = { master: n(st.master, 0.8, 0, 1), sfx: n(st.sfx, 0.8, 0, 1), voice: n(st.voice, 0.9, 0, 1), bgm: n(st.bgm, 0.6, 0, 1), mute: !!st.mute,
+    quality: ['auto', 'high', 'light'].includes(st.quality) ? st.quality : 'auto', beat: Math.round(n(st.beat, 0, -200, 200)) };
   if (raw.flags && typeof raw.flags === 'object') {
     for (const k of Object.keys(raw.flags).slice(0, 200)) if (typeof raw.flags[k] === 'boolean' || typeof raw.flags[k] === 'number') s.flags[k] = raw.flags[k];
   }
@@ -147,6 +152,7 @@ export const Game = {
     r.room = arrivalRoom(Math.random() * 1e9);
     addRoomToOwn(this.state.interior, r.room);
     r.life = freshLife();
+    if (!this.state.residents.length && !this.state.stats.solved) r.life.next = Date.now() + 25000;   // the very first wish comes quickly, so a new caretaker has something to do
     this.state.residents.push(r);
     this.save();
     return r;
@@ -357,6 +363,7 @@ export const Game = {
     l.mood = clamp(l.mood + info.mood, 0, 100);
     r.heart = clamp(r.heart + (l.req ? 0 : Math.min(1, info.heart)), 0, 9999);
     this.state.stats.fed++;
+    this.state.eaten[food] = (this.state.eaten[food] || 0) + 1;
     remember(r, 'ate', food);
     let reward = null, wrong = false;
     const q = l.req;

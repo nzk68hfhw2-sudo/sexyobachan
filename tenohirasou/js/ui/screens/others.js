@@ -19,8 +19,9 @@ import { tasteOf, rentFor, STYLE_BY_ID } from '../../model/wardrobe.js';
 import { roomTasteOf, MOOD_BY_ID } from '../../model/home.js';
 import { statusOf, REQ_INFO } from '../../model/life.js';
 import { statusChip, rentCheck } from '../lifeui.js';
+import { guideSheet } from '../guide.js';
 
-export const VERSION = '0.3.0';
+export const VERSION = '1.0.0';
 
 function codeErrorText(e, what) {
   const k = e && e.kind;
@@ -50,11 +51,13 @@ registerScreen('title', {
       h('div', { class: 'sub' }, 'ねんどの住人かんさつ'),
       h('div', { class: 'main', 'aria-label': 'てのひら荘' }, ...'てのひら荘'.split('').map((c) => h('span', null, c))));
     const start = btn(list.length ? 'つづきから' : 'はじめる', { cls: 'big pulse', sound: 'select', onclick: () => {
-      if (list.length) go('island'); else go('creator');
+      if (list.length) go('island'); else if (!Game.state.flags.intro) go('intro'); else go('creator', { first: true });
     } });
     const actions = h('div', { class: 'title-actions' }, start,
       h('div', { class: 'row' },
-        btn('せってい', { cls: 'small paper', ic: 'gear', onclick: () => go('settings', { from: 'title' }) })),
+        btn('せってい', { cls: 'small paper', ic: 'gear', onclick: () => go('settings', { from: 'title' }) }),
+        btn('あそびかた', { cls: 'small paper', ic: 'book', onclick: () => go('help', { from: 'title' }) }),
+        btn('クレジット', { cls: 'small paper', ic: 'star', onclick: () => go('credits', { from: 'title' }) })),
       h('div', { class: 'ver' }, `ver ${VERSION}`));
     const gap = h('div', { class: 'gap' });
     el.append(logo, gap, actions);
@@ -280,6 +283,21 @@ registerScreen('settings', {
       muteBtn.innerHTML = icon(s.mute ? 'mute' : 'sound', 22) + `<span>${s.mute ? '消音中' : '音あり'}</span>`;
       if (!s.mute) setTimeout(() => sfx('select'), 60);
     } });
+    // rhythm game: shift the notes for headphones that play late
+    const beatVal = h('span', { class: 'val' }), beatIn = h('input', { type: 'range', min: -200, max: 200, step: 10, 'aria-label': 'リズムの タイミング' });
+    const beatText = () => { beatVal.textContent = s.beat === 0 ? 'ふつう' : `${s.beat > 0 ? 'おそく' : 'はやく'} ${Math.abs(s.beat)}`; };
+    beatIn.value = s.beat; beatText();
+    beatIn.addEventListener('input', () => { s.beat = +beatIn.value; beatText(); Game.save(); });
+    const beatRow = h('div', null, h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'リズム'), beatIn, beatVal), h('p', { class: 'note' }, 'ひろばステップで おとが おくれて きこえるとき（ワイヤレスの イヤホンなど）は「おそく」に。'));
+    const qualRow = h('div', { class: 'segrow' });
+    const drawQual = () => { qualRow.textContent = ''; for (const [id, label] of [['auto', 'じどう'], ['high', 'きれい'], ['light', 'かるい']]) { const b = h('button', { class: 'chip tap' + (s.quality === id ? ' on' : ''), type: 'button', dataset: { sfx: 'toggle' }, 'aria-pressed': s.quality === id ? 'true' : 'false' }, label); b.addEventListener('click', () => { s.quality = id; Stage.setQuality(id); Game.save(); drawQual(); }); qualRow.appendChild(b); } };
+    drawQual();
+    const gf = Game.state.flags;
+    const guideBtn = btn(gf.g_done ? 'はじめてガイドは おわりました' : gf.g_off ? 'はじめてガイドを 出す' : 'はじめてガイドを 見る', { cls: 'paper wide', ic: 'flag', onclick: () => {
+      if (gf.g_done) { toast('ガイドは ぜんぶ おわっています'); return; }
+      if (gf.g_off) { delete gf.g_off; Game.save(); toast('ガイドを 出しました（しまの 画面に 出ます）'); guideBtn.querySelector('span:last-child').textContent = 'はじめてガイドを 見る'; return; }
+      guideSheet();
+    } });
     const backendNote = { idb: 'ブラウザのデータベースに保存しています。', ls: 'ブラウザの保存領域に保存しています。', mem: 'このブラウザでは保存できません。タブを閉じるとデータが消えるので、下の「書き出し」でコードを控えてください。' }[Save.backendId()];
 
     const exportBtn = btn('セーブデータを書き出す', { cls: 'paper wide', ic: 'share', onclick: async () => {
@@ -336,7 +354,14 @@ registerScreen('settings', {
         vol('master', 'ぜんたい', () => sfx('select')),
         vol('bgm', 'おんがく', () => {}),
         vol('sfx', 'こうかおん', () => sfx('success')),
-        vol('voice', 'こえ', () => speak('こんにちは！', { pitch: 0.55, speed: 0.5, tone: 0.4, lilt: 0.6 }))),
+        vol('voice', 'こえ', () => speak('こんにちは！', { pitch: 0.55, speed: 0.5, tone: 0.4, lilt: 0.6 })),
+        beatRow),
+      h('div', { class: 'sec' }, 'がめん'),
+      h('div', { class: 'card stack' },
+        h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'がしつ'), qualRow),
+        h('p', { class: 'note' }, '「じどう」は うごきが おもいとき、じどうで かるくします。')),
+      h('div', { class: 'sec' }, 'ガイド'),
+      h('div', { class: 'card stack' }, btn('あそびかたを 見る', { cls: 'paper wide', ic: 'book', onclick: () => go('help', { back: params.from }) }), guideBtn),
       h('div', { class: 'sec' }, 'セーブデータ'),
       h('div', { class: 'card stack' },
         h('div', { class: 'kv' }, h('span', null, '保存のしかた'), h('span', null, 'じどう')),
@@ -346,10 +371,9 @@ registerScreen('settings', {
       h('div', { class: 'sec' }, 'データの消去'),
       h('div', { class: 'card stack' }, h('p', { class: 'note' }, 'さいしょからやり直したいときに使います。'), wipeBtn),
       h('div', { class: 'sec' }, 'このゲームについて'),
-      h('div', { class: 'card credits' },
-        h('div', null, h('b', null, 'てのひら荘'), `　ver ${VERSION}`),
-        h('div', null, 'え・おと・ことば：すべてこのゲームのためのオリジナル'),
-        h('div', null, '3D表示：three.js（MIT License）')));
+      h('div', { class: 'card stack' },
+        h('div', { class: 'kv' }, h('span', null, 'てのひら荘'), h('span', null, `ver ${VERSION}`)),
+        btn('クレジット・おんがくしつ', { cls: 'paper wide', ic: 'star', onclick: () => go('credits', { back: params.from }) })));
     el.append(top, bodyEl);
     bodyEl.style.flex = '1 1 auto';
     return {};

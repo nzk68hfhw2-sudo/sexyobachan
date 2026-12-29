@@ -6,6 +6,7 @@ import { Diorama, Actor } from '../gfx/diorama.js';
 import { buildPlace } from '../gfx/islandscene.js';
 import { seasonIndex } from '../gfx/outdoor.js';
 import { Audio } from '../audio/engine.js';
+import { Game } from '../core/state.js';
 import { Music, trackInfo } from '../audio/music.js';
 
 export const ownMusic = true;
@@ -27,7 +28,8 @@ export function create(ctx) {
     side = lane; prev = o.midi;
     notes.push({ t: o.t * info.stepDur, lane, state: 0 });
   }
-  const songT = () => (t0 != null && Audio.ready ? Audio.ctx.currentTime - t0 - (Audio.ctx.outputLatency || 0) : (performance.now() - start) / 1000 - LEAD);
+  const lag = (Game.state.settings.beat || 0) / 1000;       // the caretaker's own timing correction (settings)
+  const songT = () => (t0 != null && Audio.ready ? Audio.ctx.currentTime - t0 - (Audio.ctx.outputLatency || 0) : (performance.now() - start) / 1000 - LEAD) - lag;
   const feed = (text, cls) => { fb.textContent = text; fb.className = 'dfeed ' + cls; fb.getBoundingClientRect(); fb.classList.add('go'); };
   const press = (lane) => {
     if (!on) return;

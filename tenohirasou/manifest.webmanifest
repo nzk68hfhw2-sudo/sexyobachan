@@ -1,0 +1,13 @@
+{
+  "name": "てのひら荘",
+  "short_name": "てのひら荘",
+  "description": "ねんどの住人かんさつ。じぶんで作った住人が、小さな島のアパートで かってに くらします。",
+  "lang": "ja",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#efe3cf",
+  "theme_color": "#efe3cf",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

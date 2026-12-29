@@ -193,6 +193,27 @@ rows.push(['  bars written / length of all loops', `${bars} / ${Math.floor(secs 
 rows.push(['  instruments / drum sounds', `${MU.INSTRUMENTS.length} / ${MU.DRUMS.length}`]);
 need('ambience layers', MU.AMBIENCE_KINDS.length, 4);
 need('sound effects', SX.SFX_NAMES.length, 30);
+// ---- finishing (phase 6)
+const GD = await import('../js/data/guide.js');
+const { readFileSync: rf, readdirSync: rd, statSync: stt } = await import('node:fs');
+const base = new URL('..', import.meta.url).pathname;
+rows.push(['---', '']);
+need('guide steps', GD.GUIDE.length, 5);
+need('opening cards', GD.INTRO.length, 3);
+need('how-to-play pages', GD.HELP.length, 5);
+rows.push(['  how-to-play paragraphs', GD.HELP.reduce((a, p) => a + p.d.length, 0)]);
+const ICONS = rf(base + 'js/ui/icons.js', 'utf8');
+for (const x of [...GD.GUIDE, ...GD.HELP]) if (!new RegExp('\\b' + x.ic + ':').test(ICONS)) { bad++; rows.push([`  !! icon ${x.ic}`, 'missing']); }
+const scr = new Set(); for (const f of rd(base + 'js/ui/screens')) for (const m of rf(base + 'js/ui/screens/' + f, 'utf8').matchAll(/registerScreen\('([a-z]+)'/g)) scr.add(m[1]);
+rows.push(['screens', scr.size]);
+for (const id of ['title', 'intro', 'settings', 'credits', 'help']) if (!scr.has(id)) { bad++; rows.push([`  !! screen ${id}`, 'missing']); }
+// nothing provisional may be left in what ships
+let left = 0, bytes = 0, files = 0;
+(function walk(d) { for (const f of rd(d)) { const p = d + '/' + f, st = stt(p); if (st.isDirectory()) { if (f !== 'tools') walk(p); continue; } if (f === 'dev_gallery.html') continue; files++; bytes += st.size; if (/[^\x00-\x7f]/.test(f)) { bad++; rows.push([`  !! non-ASCII file name`, f]); }
+  if (/\.(js|css|html)$/.test(f) && !p.includes('/lib/')) { const t = rf(p, 'utf8'); const m = t.match(/準備中|じゅんびちゅう|近日|coming soon|TODO|FIXME|placeholder text|仮置き/gi); if (m) { left += m.length; rows.push([`  !! leftover in ${f}`, m.join(',')]); } } } })(base.replace(/\/$/, ''));
+rows.push(['leftover "coming soon" / TODO marks', left || 'none']); if (left) bad++;
+rows.push(['files shipped / total size', `${files} / ${(bytes / 1048576).toFixed(2)} MB (limit 5 MB)`]);
+if (bytes > 5 * 1048576) { bad++; rows.push(['  !! over 5 MB', '']); }
 for (const [a, b] of rows) console.log(a === '---' ? '' : `${String(a).padEnd(34)} ${b}`);
 if (SKIN.length < 20) bad++;
 console.log(bad ? `\nNG: ${bad} problem(s)` : '\nOK: every count is inside its target');

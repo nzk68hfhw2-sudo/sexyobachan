@@ -4,7 +4,7 @@ import { Game } from './core/state.js';
 import { Save } from './core/save.js';
 import { Audio } from './audio/engine.js';
 import { h, btn, installPressFeedback, toast } from './ui/dom.js';
-import { go } from './ui/router.js';
+import { go, currentScreen, beforeMount } from './ui/router.js';
 import './ui/screens/creator.js';
 import './ui/screens/others.js';
 import './ui/screens/wardrobe.js';
@@ -14,6 +14,8 @@ import './ui/screens/shops.js';
 import './ui/screens/social.js';
 import './ui/screens/games.js';
 import './ui/screens/photo.js';
+import './ui/screens/extras.js';
+import { guideCheck, guideMark } from './ui/guide.js';
 import { startLifeClock } from './ui/lifeui.js';
 
 // roundRect is missing on older Safari: add a small stand-in so drawing code can rely on it.
@@ -60,7 +62,24 @@ async function boot() {
     fatal('3Dの画面を表示できません', 'このブラウザでは WebGL が使えないようです。\nブラウザを最新にするか、ほかのブラウザでおためしください。');
     return;
   }
+  Stage.setQuality(Game.state.settings.quality);
+  // home-screen icon for iOS (it wants a PNG): drawn from the same vector as the tab icon
+  try {
+    const im = new Image();
+    im.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 180; const x = c.getContext('2d'); x.fillStyle = '#efe3cf'; x.fillRect(0, 0, 180, 180); x.drawImage(im, 0, 0, 180, 180); const l = document.createElement('link'); l.rel = 'apple-touch-icon'; l.href = c.toDataURL('image/png'); document.head.appendChild(l); };
+    im.src = 'icon.svg';
+  } catch (e) { /* the icon is a nicety */ }
   Stage.start();
+  // the 3D picture can be taken away by the system (memory pressure, a long sleep): say so, and recover
+  let lostBox = null, lostTimer = 0;
+  Stage.onProblem = (kind, err) => {
+    if (kind === 'lost') {
+      lostBox = h('div', { class: 'fatal soft' }, h('div', { class: 'b-dots' }, h('i'), h('i'), h('i')), h('b', null, 'え を かきなおしています…'));
+      document.getElementById('frame').appendChild(lostBox);
+      lostTimer = setTimeout(() => { if (!lostBox) return; lostBox.appendChild(h('p', null, 'もどらないときは ひらきなおしてください。\nきろくは 保存してあります。')); lostBox.appendChild(btn('ひらきなおす', { cls: 'leaf', onclick: () => location.reload() })); }, 4000);
+    } else if (kind === 'restored') { clearTimeout(lostTimer); if (lostBox) { lostBox.remove(); lostBox = null; } go(currentScreen() || 'title', {}, { instant: true }); }
+    else { problem(err); go('title', {}, { instant: true }); }
+  };
 
   Save.onChange((ev) => {
     if (ev.type === 'fallback') toast(ev.backend === 'mem' ? '保存できなくなりました。せっていからコードを書き出してください' : '保存のしかたを切りかえました', ev.backend === 'mem' ? 'bad' : '');
@@ -70,6 +89,11 @@ async function boot() {
   try { Game.catchUp(); } catch (e) { console.error(e); }
   startLifeClock();
 
+  beforeMount((id) => {
+    if (id === 'room') guideMark('g_seenroom');
+    if (['shops', 'shop', 'grocer', 'ishop'].includes(id)) guideMark('g_seenshop');
+    if (id !== 'title' && id !== 'intro' && id !== 'game' && id !== 'creator') guideCheck();
+  });
   await go('title', {}, { instant: true });
   window.__booted = true;
   const bootEl = document.getElementById('boot');
@@ -81,8 +105,24 @@ async function boot() {
   else if (Save.backendId() === 'mem') toast('このブラウザでは保存ができません（せっていを見てね）', 'bad');
 }
 
-window.addEventListener('error', (e) => { if (!window.__booted) fatal('うまく起動できませんでした', 'ページを開きなおしてみてください。\n（' + (e.message || 'エラー') + '）'); });
-window.addEventListener('unhandledrejection', (e) => { console.error(e.reason); });
+// ---- when something goes wrong while playing
+let lastNote = 0; const recent = [];
+function problem(err) {
+  if (!window.__booted) return;
+  const now = Date.now(); recent.push(now); while (recent.length && recent[0] < now - 12000) recent.shift();
+  try { Game.save(); } catch (e) { /* the store reports its own trouble */ }
+  if (recent.length >= 4 && !document.querySelector('.fatal')) {      // it keeps happening: offer a clean restart
+    const box = h('div', { class: 'fatal' }, h('b', null, 'ちょうしが わるいようです'), h('p', null, 'ここまでの きろくは 保存してあります。\nひらきなおすと なおることが 多いです。'),
+      h('div', { class: 'row' }, btn('このまま つづける', { cls: 'paper', onclick: () => { recent.length = 0; box.remove(); } }), btn('ひらきなおす', { cls: 'leaf', onclick: () => location.reload() })));
+    document.getElementById('frame').appendChild(box);
+  } else if (now - lastNote > 30000) { lastNote = now; toast('うまく いかない ことが ありました。おかしいときは タイトルに もどってね', 'bad'); }
+  void err;
+}
+window.addEventListener('error', (e) => {
+  if (!window.__booted) fatal('うまく起動できませんでした', 'ページを開きなおしてみてください。\n（' + (e.message || 'エラー') + '）');
+  else if (e.error || e.message) problem(e.error || e.message);
+});
+window.addEventListener('unhandledrejection', (e) => { console.error(e.reason); problem(e.reason); });
 
 boot();
 

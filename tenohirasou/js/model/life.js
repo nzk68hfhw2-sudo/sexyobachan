@@ -99,7 +99,7 @@ export function whereNow(r, now = Date.now()) {
   if (h < 8 || h > 21) pOut *= 0.4;
   if (l && l.full < 25) pOut *= 0.3;
   const fest = eventOn(new Date(now)), on = fest && eventActive(fest, new Date(now));
-  if (on) pOut = Math.min(0.9, pOut + 0.42);              // something is on: people come out
+  if (on) pOut = Math.min(0.95, pOut + 0.55);              // something is on: people come out
   if (g.next() > pOut) return 'home';
   const w = { park: 3 - p[1], plaza: 2.4 + p[1] * 1.5, cafe: 2 + ((h > 11 && h < 14) || (h > 15 && h < 17) ? 2 : 0), boutique: 0.8, hatter: 0.5, grocer: 0.9, interior: 0.6 };
   if (on) w[fest.place] += 14;

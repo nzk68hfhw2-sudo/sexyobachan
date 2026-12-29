@@ -1,6 +1,7 @@
 // The island (home screen) and the three places residents hang out in.
 import { h, btn, toast, dialog, confetti } from '../dom.js';
 import { icon } from '../icons.js';
+import { guideCard } from '../guide.js';
 import { registerScreen, go } from '../router.js';
 import { Stage } from '../../gfx/stage.js';
 import { IslandView, PlaceView, SITES } from '../../gfx/islandscene.js';
@@ -73,6 +74,7 @@ registerScreen('island', {
       b.classList.add('fest'); if (fest.active) b.classList.add('on');
     }
     strip.appendChild(quick);
+    const gcard = guideCard(); if (gcard) strip.appendChild(gcard);
     if (bdays.length) {
       const r = bdays[0];
       const card = h('button', { class: 'reqcard bday tap', type: 'button', dataset: { sfx: 'select' } }, h('span', { class: 'faces' }, faceDot(r, 40)),

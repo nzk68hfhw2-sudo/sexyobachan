@@ -2,6 +2,7 @@
 import { h, btn, toast, dialog, confirmDialog, confetti } from '../dom.js';
 import { icon } from '../icons.js';
 import { registerScreen, go } from '../router.js';
+import { BOOKS, BOOK_PAGES } from '../book.js';
 import { rewardDialog } from '../lifeui.js';
 import { pickFrom } from '../../model/life.js';
 import { THANKS } from '../../data/requests.js';
@@ -28,6 +29,8 @@ export function moneyChip() {
   const num = h('b', null, yen(Game.money));
   const el = h('div', { class: 'money', 'aria-label': `所持金 ${yen(Game.money)} ${UNIT}` }, h('span', { class: 'coin', html: icon('coin', 18) }), num, h('small', null, UNIT));
   let shown = Game.money, raf = 0;
+  const onGuide = () => { if (el.isConnected) el.refresh(); else window.removeEventListener('guide:step', onGuide); };
+  window.addEventListener('guide:step', onGuide);
   el.refresh = () => {
     const to = Game.money, from = shown, t0 = performance.now();
     cancelAnimationFrame(raf);
@@ -288,13 +291,16 @@ function mysterySheet(it) {
 }
 
 let lastCat = 'top';
+let lastBook = 'wear';
 registerScreen('catalog', {
   cls: 'solid',
   mount(el, params) {
     Stage.setView(null);
     let cat = params.cat || lastCat;
+    if (params.book) lastBook = params.book;
     const money = moneyChip();
-    const top = h('div', { class: 'topbar' }, h('div', { class: 'tbadge', html: icon('book', 24) }), h('div', { class: 'ttl' }, 'ふくずかん', h('small', null, 'あつめた服のきろく')), money);
+    const top = h('div', { class: 'topbar' }, h('div', { class: 'tbadge', html: icon('book', 24) }), h('div', { class: 'ttl' }, 'ずかん', h('small', null, 'あつめたものと これまでのきろく')), money);
+    const books = h('div', { class: 'booktabs' });
     const pct = h('b'), bar = h('i'), line1 = h('span'), line2 = h('span');
     const prog = h('div', { class: 'prog' }, h('div', { class: 'ring' }, pct, h('small', null, 'コンプ')), h('div', { class: 'pinfo' }, line1, h('div', { class: 'pbar' }, bar), line2));
     const chips = h('div', { class: 'chips' });
@@ -309,7 +315,15 @@ registerScreen('catalog', {
       line2.textContent = `デザイン ${yen(s.designs)} / ${yen(total)} 通り`;
       return s;
     };
-    const draw = () => {
+    const head = (p, frac, a, b2) => { pct.textContent = p + '%'; bar.style.width = Math.max(2, frac * 100) + '%'; line1.textContent = a; line2.textContent = b2; };
+    const draw = (top0) => {
+      books.textContent = '';
+      for (const [id, label, ic] of BOOKS) { const b = h('button', { class: 'booktab tap' + (id === lastBook ? ' on' : ''), type: 'button', dataset: { sfx: 'tab' }, 'aria-pressed': id === lastBook ? 'true' : 'false' }, h('span', { html: icon(ic, 18) }), label); b.addEventListener('click', () => { if (lastBook === id) return; lastBook = id; draw(true); }); books.appendChild(b); }
+      if (top0) body.scrollTop = 0;
+      body.querySelectorAll('.emptybox').forEach((n) => n.remove());
+      grid.className = 'cgrid';
+      chips.style.display = lastBook === 'log' ? 'none' : '';
+      if (lastBook !== 'wear') { chips.textContent = ''; grid.textContent = ''; BOOK_PAGES[lastBook]({ chips, grid, head, redraw: draw }); return; }
       const s = stats();
       chips.textContent = '';
       for (const c of CATS) {
@@ -331,7 +345,7 @@ registerScreen('catalog', {
       });
     };
     draw();
-    el.append(top, chips, body, navBar('catalog'));
+    el.append(top, books, chips, body, navBar('catalog'));
     return {};
   },
 });
@@ -615,7 +629,8 @@ registerScreen('dressup', {
         setTimeout(() => { const p = showPhoto(framePhoto(shot, r), r); if (rw) Promise.resolve(p).then(() => { if (alive) rewardDialog(r, rw, { line: pickFrom(THANKS, r, r.life.done) }); }); }, 260);
       });
       photo = h('div', { class: 'photo-ui' },
-        h('div', { class: 'ptop' }, btn('', { cls: 'round paper', ic: 'close', aria: 'さつえいをおわる', sound: 'back', onclick: () => exitPhoto() }), h('div', { class: 'phint' }, 'ドラッグで回転・ピンチでズーム')),
+        h('div', { class: 'ptop' }, btn('', { cls: 'round paper', ic: 'close', aria: 'さつえいをおわる', sound: 'back', onclick: () => exitPhoto() }), h('div', { class: 'phint' }, 'ドラッグで まわす'),
+          btn('スタジオ', { cls: 'small paper', ic: 'camera', aria: 'しゃしんスタジオへ', onclick: () => go('photo', { id: r.id, from: 'dressup' }) })),
         h('div', { class: 'gap' }), flash,
         h('div', { class: 'pbottom' }, sw, h('div', { class: 'prow' },
           btn('ポーズ', { cls: 'paper small', ic: 'star', sound: 'pop', onclick: () => ch.play(POSES[pi++ % POSES.length], { hold: true }) }),

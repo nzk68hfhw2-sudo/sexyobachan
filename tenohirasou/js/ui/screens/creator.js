@@ -1,6 +1,7 @@
 // Character creator: the face of the game.
 import { h, btn, slider, swatches, toast, dialog, confirmDialog, confetti, $layer } from '../dom.js';
 import { icon } from '../icons.js';
+import { NAMES } from '../../data/names.js';
 import { registerScreen, go } from '../router.js';
 import { Stage } from '../../gfx/stage.js';
 import { Studio, renderPortrait } from '../../gfx/studio.js';
@@ -83,6 +84,14 @@ registerScreen('creator', {
     const body = h('div', { class: 'panel-body' });
     const panel = h('div', { class: 'panel', style: { height: '54%' } }, tabs, chips, body);
     el.append(top, gap, panel);
+    // first visit: one line of coaching under the buttons it talks about
+    if (params.first && !editing) {
+      const coach = h('div', { class: 'coach up' }, h('b', null, 'すきなように つくろう'), h('span', null, 'できたら 右上の「できた」。', h('br'), 'サイコロは ぜんぶ おまかせ。'));
+      el.appendChild(coach);
+      const bye = () => { coach.classList.add('bye'); setTimeout(() => coach.remove(), 300); panel.removeEventListener('pointerdown', bye, true); top.removeEventListener('pointerdown', bye, true); };
+      panel.addEventListener('pointerdown', bye, true); top.addEventListener('pointerdown', bye, true);
+      setTimeout(() => { if (coach.isConnected) bye(); }, 9000);
+    }
     setTimeout(() => hint.classList.add('gone'), 4500);
 
     // ---- 3D
@@ -308,6 +317,11 @@ registerScreen('creator', {
         inp.addEventListener('input', () => { draft[key] = inp.value.slice(0, max); dirty = true; f.classList.remove('bad'); });
         inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') inp.blur(); });
         const f = h('div', { class: 'field' }, h('label', null, label, req ? h('b', null, 'ひつよう') : null), inp);
+        if (key === 'name') {          // no idea for a name? roll one
+          const roll = h('button', { class: 'namedice tap', type: 'button', 'aria-label': 'なまえを おまかせ', dataset: { sfx: 'dice' }, html: icon('dice', 20) });
+          roll.addEventListener('click', () => { let nm = draft.name; for (let i = 0; i < 8 && nm === draft.name; i++) nm = NAMES[Math.floor(Math.random() * NAMES.length)]; inp.value = draft.name = nm.slice(0, max); dirty = true; f.classList.remove('bad', 'ask'); });
+          f.classList.add('withdice'); f.appendChild(roll);
+        }
         return f;
       };
       nameField = text('name', 'なまえ', MAX_NAME, 'れい：はるか', true);
@@ -376,11 +390,12 @@ registerScreen('creator', {
     done.addEventListener('click', () => {
       draft.name = draft.name.trim();
       if (!draft.name) {
-        sfx('error');
+        // not a mistake, just the last step: bring the name field up
+        sfx('pop');
         if (tab !== 'prof') setTab('prof');
-        nameField.classList.remove('bad'); void nameField.offsetWidth; nameField.classList.add('bad');
-        nameField.querySelector('input').focus({ preventScroll: true });
-        toast('なまえをつけてあげてください', 'bad');
+        nameField.classList.remove('ask'); void nameField.offsetWidth; nameField.classList.add('ask');
+        if (!matchMedia('(pointer: coarse)').matches) nameField.querySelector('input').focus({ preventScroll: true });
+        toast('さいごに なまえを つけてあげよう（サイコロで おまかせも できます）');
         return;
       }
       if (!draft.nick.trim()) draft.nick = draft.name;

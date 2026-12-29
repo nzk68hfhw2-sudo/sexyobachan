@@ -122,6 +122,7 @@ export class Actor {
     this.data = data; this.scale = scale;
     this.char = new Character(data, { detail, faceRes });
     this.root = new THREE.Group(); this.root.scale.setScalar(scale);
+    this.scale0 = scale; this._br = Math.random() * 6;   // breathing phase: nobody ever stands perfectly still
     this.tilt = new THREE.Group();           // lying down happens here
     this.root.add(this.tilt); this.tilt.add(this.char.group);
     const H = this.char.totalHeight;
@@ -209,6 +210,7 @@ export class Actor {
     let dy = this.yawTarget - this.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
     this.yaw += dy * (1 - Math.exp(-dt * 10));
     this._sync();
+    this._br += dt; { const b = Math.sin(this._br * 2.1) * 0.009; this.root.scale.set(this.scale0 * (1 - b * 0.5), this.scale0 * (1 + b), this.scale0 * (1 - b * 0.5)); }
     this.char.update(dt);
   }
   // top of the head in world space (for speech bubbles)

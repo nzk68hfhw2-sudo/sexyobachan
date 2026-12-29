@@ -10,6 +10,9 @@ let busy = false;
 let lastPoint = { x: 0.5, y: 0.5 };
 
 export function registerScreen(id, def) { screens[id] = def; }
+const after = [];
+// run fn(id, params) just before each screen is built (so the screen already shows what the hook changed)
+export function beforeMount(fn) { after.push(fn); }
 
 document.addEventListener('pointerdown', (e) => {
   const f = document.getElementById('frame');
@@ -48,6 +51,21 @@ function wipe(mid) {
   });
 }
 
+// what is shown instead of a screen that failed to open
+function oops(el, id) {
+  const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+  const box = mk('div', 'oops');
+  box.innerHTML = '<svg viewBox="0 0 120 96" class="art" fill="none" stroke="#4a3628" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="60" cy="86" rx="46" ry="7" fill="#e0cfb4" stroke="none"/><path d="M22 70c0-26 16-46 38-46s38 20 38 46c0 8-76 8-76 0Z" fill="#f3a27f"/><path d="M44 50l8 8m0-8-8 8M68 50l8 8m0-8-8 8"/><path d="M50 70c6-5 14-5 20 0"/></svg>';
+  box.append(mk('b', '', 'この画面を ひらけませんでした'), mk('p', '', 'ごめんなさい、なにかが うまく いきませんでした。\nセーブデータは そのまま のこっています。'));
+  const row = mk('div', 'row');
+  const again = mk('button', 'btn paper', 'もういちど'), home = mk('button', 'btn leaf', id === 'title' ? 'ひらきなおす' : 'タイトルへ');
+  again.type = home.type = 'button';
+  again.addEventListener('click', () => go(id, current && current.params));
+  home.addEventListener('click', () => (id === 'title' ? location.reload() : go('title')));
+  row.append(again, home); box.appendChild(row); el.appendChild(box);
+  return {};
+}
+
 function mount(id, params) {
   const def = screens[id];
   const app = document.getElementById('app');
@@ -61,7 +79,16 @@ function mount(id, params) {
   el.className = 'screen ' + (def.cls || '');
   app.appendChild(el);
   try { applySound(id, params || {}); } catch (e) { /* sound never blocks a screen */ }
-  const api = def.mount(el, params || {}) || {};
+  for (const f of after) { try { f(id, params || {}); } catch (e) { console.error(e); } }
+  let api;
+  try { api = def.mount(el, params || {}) || {}; }
+  catch (e) {
+    // a screen that cannot open must never leave the player staring at nothing
+    console.error(e);
+    try { Stage.setView(null); } catch (e2) { /* nothing to clear */ }
+    el.className = 'screen solid'; el.textContent = '';
+    api = oops(el, id);
+  }
   current = { id, el, api, params };
 }
 
