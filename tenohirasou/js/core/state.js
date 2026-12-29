@@ -8,8 +8,9 @@ import { freshLife, sanitizeLife, advance, makeRequest, requestCap, rewardFor, t
 import { sanitizeRels, dropResident, socialIndex, relationsOf, relOf, interact, confess, mediate, socialStep, compat, STEP, NEWS_WEIGHT, FRIEND_AT } from '../model/relations.js';
 import { eventOn, eventActive, isBirthday, EVENT_BY_ID } from '../data/events.js';
 import { FOOD_BY_ID } from '../data/foods.js';
+import { GAME_BY_ID, GAME_COINS, FIRST_BONUS, DAILY_COIN_CAP } from '../data/games.js';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 export const NEWS_MAX = 80;
 export const START_MONEY = 3000;
 export const MAX_MONEY = 9999999;
@@ -37,7 +38,8 @@ function freshState() {
     fest: { day: 0, joined: false },        // today's island event
     stamps: {},                             // events joined so far: { id: times }
     chat: { topics: [], lines: [] },        // what was said lately, so talk does not repeat
-    settings: { master: 0.8, sfx: 0.8, voice: 0.9, mute: false },
+    games: { best: {}, plays: {}, medal: {}, day: 0, earned: 0, first: {}, partner: '', photos: 0 },   // the play corner
+    settings: { master: 0.8, sfx: 0.8, voice: 0.9, bgm: 0.6, mute: false },
     flags: {},
   };
 }
@@ -97,10 +99,13 @@ function migrate(raw) {
   if (raw.stamps && typeof raw.stamps === 'object') for (const k of Object.keys(raw.stamps)) if (EVENT_BY_ID[k] || k === 'bday') s.stamps[k] = Math.floor(n(raw.stamps[k], 0, 0, 9999));
   const ch = raw.chat || {};
   s.chat = { topics: Array.isArray(ch.topics) ? ch.topics.filter((x) => typeof x === 'string').slice(-40) : [], lines: Array.isArray(ch.lines) ? ch.lines.filter((x) => typeof x === 'number').slice(-260) : [] };
+  const gm = raw.games || {}, numMap = (o, max) => { const out = {}; if (o && typeof o === 'object') for (const k of Object.keys(o)) if (GAME_BY_ID[k]) out[k] = Math.floor(n(o[k], 0, 0, max)); return out; };
+  s.games = { best: numMap(gm.best, 999999), plays: numMap(gm.plays, 999999), medal: numMap(gm.medal, 3), day: Math.floor(n(gm.day, 0, 0)), earned: Math.floor(n(gm.earned, 0, 0, 99999)), first: numMap(gm.first, 1),
+    partner: typeof gm.partner === 'string' ? gm.partner : '', photos: Math.floor(n(gm.photos, 0, 0)) };
   // a request about somebody who is gone (or about feelings that changed) is dropped
   for (const r of s.residents) { const q = r.life.req; if (q && SOCIAL_REQ.includes(q.type) && q.type !== 'friend') { if (!names[q.with]) r.life.req = null; else q.wn = names[q.with]; } }
   const st = raw.settings || {};
-  s.settings = { master: n(st.master, 0.8, 0, 1), sfx: n(st.sfx, 0.8, 0, 1), voice: n(st.voice, 0.9, 0, 1), mute: !!st.mute };
+  s.settings = { master: n(st.master, 0.8, 0, 1), sfx: n(st.sfx, 0.8, 0, 1), voice: n(st.voice, 0.9, 0, 1), bgm: n(st.bgm, 0.6, 0, 1), mute: !!st.mute };
   if (raw.flags && typeof raw.flags === 'object') {
     for (const k of Object.keys(raw.flags).slice(0, 200)) if (typeof raw.flags[k] === 'boolean' || typeof raw.flags[k] === 'number') s.flags[k] = raw.flags[k];
   }
@@ -622,6 +627,28 @@ export const Game = {
     remember(r, 'bday');
     this.pushNews('bday', r);
     return { money, heart, mood: 40, gift: false, present: null, type: 'bday' };
+  },
+
+  // ---- the play corner
+  gamesToday() { const g = this.state.games, key = dayKey(); if (g.day !== key) { g.day = key; g.earned = 0; g.first = {}; } return g; },
+  gameInfo(id) { const g = this.gamesToday(); return { best: g.best[id] || 0, plays: g.plays[id] || 0, medal: g.medal[id] || 0, firstLeft: !g.first[id] }; },
+  medalCount() { return Object.values(this.state.games.medal).reduce((a, b) => a + b, 0); },
+  // A game ended with `score`. Coins by the medal reached, a bonus for the day's first play, a daily cap.
+  finishGame(id, score, partnerId = '') {
+    const def = GAME_BY_ID[id]; if (!def) return null;
+    const g = this.gamesToday(), st = this.state;
+    score = Math.max(0, Math.floor(score));
+    const tier = score >= def.tiers[2] ? 3 : score >= def.tiers[1] ? 2 : score >= def.tiers[0] ? 1 : 0;
+    const first = !g.first[id], newBest = score > (g.best[id] || 0), newMedal = tier > (g.medal[id] || 0);
+    const want = GAME_COINS[tier] + (first ? FIRST_BONUS : 0), coins = Math.max(0, Math.min(want, DAILY_COIN_CAP - g.earned));
+    g.first[id] = 1; g.plays[id] = (g.plays[id] || 0) + 1; g.earned += coins;
+    if (newBest) g.best[id] = score;
+    if (newMedal) g.medal[id] = tier;
+    st.money = clamp(st.money + coins, 0, MAX_MONEY);
+    const r = this.resident(partnerId); let heart = 0;
+    if (r) { r.life.mood = clamp(r.life.mood + 5 + tier * 2, 0, 100); if (tier >= 2 && first) { heart = 1; r.heart = clamp(r.heart + 1, 0, 9999); } remember(r, 'game', id); }
+    this.save();
+    return { score, tier, coins, capped: coins < want, first, newBest, newMedal, best: g.best[id] || 0, heart };
   },
 
   exportCode() { return Save.exportCode(this.state); },

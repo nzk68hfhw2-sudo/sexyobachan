@@ -334,6 +334,7 @@ registerScreen('settings', {
       h('div', { class: 'card stack' },
         h('div', { class: 'setrow' }, h('div', { class: 'lab' }, 'サウンド'), muteBtn),
         vol('master', 'ぜんたい', () => sfx('select')),
+        vol('bgm', 'おんがく', () => {}),
         vol('sfx', 'こうかおん', () => sfx('success')),
         vol('voice', 'こえ', () => speak('こんにちは！', { pitch: 0.55, speed: 0.5, tone: 0.4, lilt: 0.6 }))),
       h('div', { class: 'sec' }, 'セーブデータ'),

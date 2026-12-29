@@ -46,7 +46,7 @@ export function sanitizeLife(inp, now = Date.now()) {
 
 // ---- what happened to them lately (conversations pick these up)
 export const SOCIAL_REQ = ['friend', 'fight', 'love', 'date'];
-export const MEM_KINDS = ['ate', 'wore', 'room', 'out', 'photo', 'lost', 'pet', 'fight', 'madeup', 'friend', 'lover', 'rejected', 'heartbreak', 'date', 'bday', 'event'];
+export const MEM_KINDS = ['ate', 'wore', 'room', 'out', 'photo', 'lost', 'pet', 'fight', 'madeup', 'friend', 'lover', 'rejected', 'heartbreak', 'date', 'bday', 'event', 'game'];
 const MEM_MAX = 8;
 export function remember(r, k, x = '', t = Date.now()) {
   const l = r.life; if (!l) return;

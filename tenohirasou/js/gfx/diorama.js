@@ -107,7 +107,7 @@ export class Diorama {
     for (const p of this.picks) { const h = _ray.intersectObject(p.object, true)[0]; if (h && h.distance < bd - 0.05) { bd = h.distance; best = { kind: 'pick', data: p.data, point: h.point.clone() }; } }
     this.onTap(best, { x: cx - r.left, y: cy - r.top });
   }
-  dispose() { this.clear(); dioramas.delete(this); }
+  dispose() { this.clear(); dioramas.delete(this); for (const k in this.lights) { const l = this.lights[k]; if (l && l.dispose) l.dispose(); } }   // the lights own the shadow maps
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -388,7 +388,7 @@ registerScreen('room', {
       const t = q.type;
       if (t === 'hungry' || t === 'crave') feed();
       else if (t === 'clothes' || t === 'hat' || t === 'goods') dress();
-      else if (t === 'photo') dress(true);
+      else if (t === 'photo') { if (!busy) go('photo', { id: r.id, from: 'room' }); }
       else if (t === 'room') decor(q.slot);
       else if (t === 'talk') talk();
       else if (t === 'outing') outing(q.place);

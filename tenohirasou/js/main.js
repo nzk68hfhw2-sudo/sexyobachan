@@ -12,6 +12,8 @@ import './ui/screens/room.js';
 import './ui/screens/island.js';
 import './ui/screens/shops.js';
 import './ui/screens/social.js';
+import './ui/screens/games.js';
+import './ui/screens/photo.js';
 import { startLifeClock } from './ui/lifeui.js';
 
 // roundRect is missing on older Safari: add a small stand-in so drawing code can rely on it.

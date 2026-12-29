@@ -2,6 +2,7 @@
 import { Stage } from '../gfx/stage.js';
 import { sfx } from '../audio/sfx.js';
 import { stopVoice } from '../audio/voice.js';
+import { applySound } from './soundscape.js';
 
 const screens = {};
 let current = null;   // { id, el, api }
@@ -59,6 +60,7 @@ function mount(id, params) {
   const el = document.createElement('div');
   el.className = 'screen ' + (def.cls || '');
   app.appendChild(el);
+  try { applySound(id, params || {}); } catch (e) { /* sound never blocks a screen */ }
   const api = def.mount(el, params || {}) || {};
   current = { id, el, api, params };
 }

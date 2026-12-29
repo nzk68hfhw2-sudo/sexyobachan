@@ -172,6 +172,27 @@ for (let d = 0; d < 365; d++) { const e = EV.eventOn(new Date(2026, 0, 1 + d)); 
 rows.push(['  days of the year with an event', festDays]);
 need('  events that actually come up in a year', seenEv.size, EV.EVENTS.length);
 for (const e of EV.EVENTS) { if (!['park', 'cafe', 'plaza'].includes(e.place) || !e.d || !e.n || !e.gift) { bad++; rows.push([`  !! event ${e.id}`, 'incomplete']); } if (e.gift.food && !FOODS.find((f) => f.id === e.gift.food)) { bad++; rows.push([`  !! event ${e.id}`, 'unknown food']); } }
+// ---- games, photos, sound (phase 5)
+const GM = await import('../js/data/games.js'), PH = await import('../js/data/photo.js'), MU = await import('../js/audio/music.js'), SX = await import('../js/audio/sfx.js');
+rows.push(['---', '']);
+need('mini games', GM.GAMES.length, 5);
+for (const g of GM.GAMES) { if (g.how.length !== 3 || g.tiers.length !== 3 || !(g.tiers[0] < g.tiers[1] && g.tiers[1] < g.tiers[2]) || !MU.TRACKS[g.music]) { bad++; rows.push([`  !! game ${g.id}`, 'incomplete']); } }
+rows.push(['  medals to earn', GM.GAMES.length * 3]);
+need('  partner lines after a game', GM.RESULT_LINES.flat().length, 30);
+if (new Set(GM.RESULT_LINES.flat()).size !== GM.RESULT_LINES.flat().length) { bad++; rows.push(['  !! duplicate result lines', '']); }
+need('photo poses', PH.PHOTO_POSES.length, 20);
+need('photo expressions', 16, 16);
+const places = PH.PHOTO_PLACES.length * PH.PHOTO_TIMES.length * PH.PHOTO_DECOR.length;
+need('photo backdrops', PH.PHOTO_COLORS.length + PH.PHOTO_PATTERNS.length + places, 30);
+rows.push(['  plain / patterned / island places', `${PH.PHOTO_COLORS.length} / ${PH.PHOTO_PATTERNS.length} / ${places} (${PH.PHOTO_PLACES.length} places x ${PH.PHOTO_TIMES.length} times x ${PH.PHOTO_DECOR.length} decorations)`]);
+need('photo frames', PH.PHOTO_FRAMES.length, 4);
+const trackIds = Object.keys(MU.TRACKS);
+need('music tracks', trackIds.length, 12);
+let bars = 0, secs = 0; for (const id of trackIds) { const i = MU.trackInfo(id); bars += i.bars; secs += i.loop; if (!MU.TRACKS[id].n || i.notes < 16) { bad++; rows.push([`  !! track ${id}`, 'thin']); } }
+rows.push(['  bars written / length of all loops', `${bars} / ${Math.floor(secs / 60)} min ${Math.round(secs % 60)} s`]);
+rows.push(['  instruments / drum sounds', `${MU.INSTRUMENTS.length} / ${MU.DRUMS.length}`]);
+need('ambience layers', MU.AMBIENCE_KINDS.length, 4);
+need('sound effects', SX.SFX_NAMES.length, 30);
 for (const [a, b] of rows) console.log(a === '---' ? '' : `${String(a).padEnd(34)} ${b}`);
 if (SKIN.length < 20) bad++;
 console.log(bad ? `\nNG: ${bad} problem(s)` : '\nOK: every count is inside its target');

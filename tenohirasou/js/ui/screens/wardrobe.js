@@ -53,7 +53,7 @@ export function navBar(active) {
     return b;
   };
   return h('nav', { class: 'navbar' }, item('island', 'しま', 'island'), item('roster', 'アパート', 'door', asks && active !== 'roster', 'おねがいあり'),
-    item('shops', 'おみせ', 'shop', fresh && active !== 'shops', 'あたらしい品'), item('catalog', 'ずかん', 'book'));
+    item('shops', 'おみせ', 'shop', fresh && active !== 'shops', 'あたらしい品'), item('games', 'あそび', 'dice'), item('catalog', 'ずかん', 'book'));
 }
 
 function price(n, { was = 0 } = {}) {
@@ -370,7 +370,7 @@ function framePhoto(shot, r) {
   return c;
 }
 
-async function showPhoto(canvas, r) {
+export async function showPhoto(canvas, r) {
   const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
   if (!blob) { toast('写真を作れませんでした', 'bad'); return; }
   const url = URL.createObjectURL(blob);

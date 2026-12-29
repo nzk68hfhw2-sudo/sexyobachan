@@ -54,6 +54,23 @@ const SOUNDS = {
   shutter() { noise(0.035, { vol: 0.3, freq: 3200, q: 1.2 }); noise(0.05, { vol: 0.22, freq: 1800, q: 1.5, delay: 0.09 }); tone(1500, 0.03, { vol: 0.08, delay: 0.09 }); },
   heart() { tone(784, 0.1, { vol: 0.2 }); tone(988, 0.1, { vol: 0.2, delay: 0.09 }); tone(1319, 0.26, { vol: 0.2, delay: 0.18 }); },
   copy() { tone(880, 0.06, { vol: 0.2 }); tone(1320, 0.09, { vol: 0.18, delay: 0.06 }); },
+  // play corner
+  count() { tone(660, 0.12, { vol: 0.22, type: 'triangle' }); },
+  start() { tone(880, 0.3, { vol: 0.24, type: 'triangle' }); tone(1320, 0.3, { vol: 0.14, delay: 0.02 }); },
+  hit() { tone(880, 0.07, { vol: 0.2, type: 'triangle' }); tone(1320, 0.1, { vol: 0.16, delay: 0.04 }); },
+  great() { tone(988, 0.06, { vol: 0.2, type: 'triangle' }); tone(1319, 0.06, { vol: 0.2, type: 'triangle', delay: 0.05 }); tone(1976, 0.16, { vol: 0.16, delay: 0.1 }); },
+  miss() { tone(240, 0.14, { type: 'triangle', vol: 0.24, slide: 0.6 }); noise(0.06, { vol: 0.08, freq: 500 }); },
+  flip() { noise(0.05, { vol: 0.16, freq: 1800, q: 0.8, slide: 2 }); tone(500, 0.05, { vol: 0.1, slide: 1.4 }); },
+  match() { tone(784, 0.09, { vol: 0.2, type: 'triangle' }); tone(1175, 0.18, { vol: 0.2, type: 'triangle', delay: 0.08 }); },
+  catch() { tone(420, 0.09, { slide: 2.2, vol: 0.24 }); noise(0.03, { vol: 0.08, freq: 2400 }); },
+  yuck() { tone(300, 0.2, { type: 'sawtooth', vol: 0.1, slide: 0.5 }); tone(180, 0.22, { type: 'triangle', vol: 0.2, slide: 0.7, delay: 0.05 }); },
+  drop() { tone(180, 0.12, { vol: 0.3, slide: 0.5 }); noise(0.06, { vol: 0.12, freq: 300, type: 'lowpass' }); },
+  bonk() { tone(150, 0.1, { type: 'triangle', vol: 0.3, slide: 0.7 }); noise(0.04, { vol: 0.1, freq: 900 }); },
+  timeup() { [784, 659, 523].forEach((f, i) => tone(f, 0.2, { vol: 0.22, delay: i * 0.14, type: 'triangle' })); },
+  medal() { [659, 784, 988, 1319].forEach((f, i) => tone(f, 0.3, { vol: 0.2, delay: i * 0.07, type: 'triangle' })); noise(0.4, { vol: 0.04, freq: 7000, delay: 0.25, type: 'highpass' }); },
+  stamp() { tone(140, 0.1, { vol: 0.3, slide: 0.6 }); noise(0.05, { vol: 0.16, freq: 600, type: 'lowpass' }); },
+  drum() { tone(100, 0.26, { vol: 0.34, slide: 0.55 }); noise(0.04, { vol: 0.1, freq: 400, type: 'lowpass' }); },
+  timer() { tone(1568, 0.04, { vol: 0.1, type: 'triangle' }); },
   bye() { [659, 587, 494, 392].forEach((f, i) => tone(f, 0.28, { vol: 0.2, delay: i * 0.13, type: 'triangle' })); },
 };
 
