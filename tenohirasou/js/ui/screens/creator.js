@@ -393,7 +393,7 @@ registerScreen('creator', {
       ch.setExpression('joy'); ch.play('happy', { hold: true });
       Studio.focus(0.15); Studio.face(0);
       const ov = h('div', { class: 'celebrate' });
-      const ok = btn(editing ? 'OK' : 'よろしくね', { cls: 'big leaf', sound: 'select', onclick: () => { ov.remove(); go('profile', { id: saved.id, fresh: !editing }); } });
+      const ok = btn(editing ? 'OK' : 'よろしくね', { cls: 'big leaf', sound: 'select', onclick: () => { ov.remove(); if (editing) go('profile', { id: saved.id }); else go('room', { id: saved.id, fresh: true }); } });
       ov.append(h('div', { class: 'ribbon' }, h('small', null, editing ? 'イメージチェンジ' : 'てのひら荘へようこそ'), editing ? `${saved.name} が変身！` : `${saved.name} がやってきた！`), ok);
       $layer().appendChild(ov);
       confetti(ov, 44);

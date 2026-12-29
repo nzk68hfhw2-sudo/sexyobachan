@@ -25,7 +25,7 @@ export const TYPES = [
   { id: 'kaikei', n: '現実派の会計係', c: [0.5, -0.2, -0.8, -0.9, 0.5], tone: 'polite', d: '夢の話にも見積もりを出す。レシートは捨てない。', anim: 'nod', ex: 'neutral' },
   { id: 'denpa', n: 'ふしぎ電波塔', c: [-0.7, 0.5, -0.5, 0.9, 0.2], tone: 'odd', d: 'どこかと交信している。たまに天気を当てる。', anim: 'idle', ex: 'surprised' },
   { id: 'tereya', n: 'まじめな照れ屋', c: [-0.5, -0.4, 0.5, -0.4, 0.7], tone: 'polite', d: 'ほめられると壁のほうを向く。お礼状は三度書きなおす。', anim: 'bow', ex: 'shy' },
-  { id: 'omatsuri', n: 'お祭り隊長', c: [0.9, 0.9, 0.3, 0.5, -0.8], tone: 'energetic', d: '理由がなくても祝う。なんでもない日おめでとう。', anim: 'dance', ex: 'laugh' },
+  { id: 'omatsuri', n: 'お祭り隊長', c: [0.9, 0.9, 0.3, 0.5, -0.8], tone: 'energetic', d: '理由がなくても祝う。きのうは「火曜日おめでとう会」だった。', anim: 'dance', ex: 'laugh' },
 ];
 
 export function classify(p) {

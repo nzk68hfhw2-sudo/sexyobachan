@@ -29,10 +29,15 @@ export const EXPRESSIONS = {
   shy: { blush: 1, lookX: 0.7, lookY: 0.6, mouthCurve: 0.35, browRot: 0.4 },
   smug: { lid: 0.32, mouthCurve: 0.55, browRot: -0.35, browDy: 0.2 },
   think: { lookX: -0.75, lookY: -0.7, mouthCurve: -0.25, browDy: 0.35 },
+  asleep: { lid: 1, mouthCurve: 0.2, browDy: 0.15 },
+  yum: { eyeMode: 'happy', mouthCurve: 0.6, browDy: 0.3, blush: 0.3 },
+  yuck: { eyeMode: 'squeeze', mouthCurve: -0.9, browRot: 0.7, browDy: -0.2 },
+  hungry: { lid: 0.25, mouthCurve: -0.55, browRot: 0.8, lookY: 0.4 },
 };
 export const EXPRESSION_LABELS = {
   neutral: 'ふつう', smile: 'にこ', joy: 'うれしい', laugh: 'わらう', angry: 'おこ', sad: 'かなしい',
   surprised: 'びっくり', sleepy: 'ねむい', wink: 'ウインク', shy: 'てれ', smug: 'どや', think: 'かんがえ中',
+  asleep: 'すやすや', yum: 'おいしい', yuck: 'うえっ', hungry: 'はらぺこ',
 };
 
 const STOP_FPS = 12; // poses update "on twos" like stop-motion clay animation
@@ -84,6 +89,105 @@ const ANIMS = {
   } },
   bow: { dur: 1.4, fn(t, P) { const k = Math.sin(Math.min(1, t / 1.3) * Math.PI); P.rx = 0.55 * k; P.hx = 0.2 * k; P.aLz = 0.08; P.aRz = -0.08; } },
   pon: { dur: 0.45, fn(t, P, s) { ANIMS.idle.fn(t, P, s); P.sq = Math.exp(-t * 9) * Math.cos(t * 26) * 0.09; } },
+  // ---- everyday life (used by actors in rooms and around the island)
+  walk: { dur: 0, fn(t, P, s) {
+    const b = t * 9.5;
+    P.lLx = Math.sin(b) * 0.62; P.lRx = -Math.sin(b) * 0.62;
+    P.aLx = -Math.sin(b) * 0.5; P.aRx = Math.sin(b) * 0.5; P.aLz = 0.14; P.aRz = -0.14;
+    P.y = Math.abs(Math.sin(b)) * 0.035; P.rz = Math.sin(b) * 0.035; P.hz = -Math.sin(b) * 0.03; P.rx = 0.04;
+  } },
+  trudge: { dur: 0, fn(t, P) {            // low spirits or an empty stomach
+    const b = t * 5.5;
+    P.lLx = Math.sin(b) * 0.36; P.lRx = -Math.sin(b) * 0.36; P.aLx = -Math.sin(b) * 0.12; P.aRx = Math.sin(b) * 0.12;
+    P.aLz = 0.06; P.aRz = -0.06; P.rx = 0.16; P.hx = 0.3; P.y = Math.abs(Math.sin(b)) * 0.012;
+  } },
+  skip: { dur: 0, fn(t, P) {              // a very good mood
+    const b = t * 8;
+    P.lLx = Math.sin(b) * 0.7; P.lRx = -Math.sin(b) * 0.7; P.y = Math.abs(Math.sin(b)) * 0.11;
+    P.aLz = 0.9 + Math.sin(b) * 0.5; P.aRz = -0.9 + Math.sin(b) * 0.5; P.hz = Math.sin(b * 0.5) * 0.12;
+  } },
+  sit: { dur: 0, fn(t, P, s) {
+    P.lLx = -1.5; P.lRx = -1.5; P.aLx = -0.35; P.aRx = -0.35; P.aLz = 0.1; P.aRz = -0.1;
+    P.hz = Math.sin(t * 0.7 + s) * 0.05; P.hx = Math.sin(t * 0.45 + s) * 0.04; P.rx = 0.03;
+    P.lLx += Math.sin(t * 2.2 + s) * 0.05; P.lRx -= Math.sin(t * 2.2 + s) * 0.05;
+  } },
+  sitEat: { dur: 0, fn(t, P) {
+    const k = Math.max(0, Math.sin(t * 3.4));
+    P.lLx = -1.5; P.lRx = -1.5; P.aLx = -0.75; P.aLz = -0.12;
+    P.aRx = -0.9 - k * 1.15; P.aRz = 0.2 + k * 0.3; P.hx = 0.16 - k * 0.12; P.rx = 0.1;
+  } },
+  sitRead: { dur: 0, fn(t, P, s) {
+    P.lLx = -1.5; P.lRx = -1.5; P.aLx = -1.25; P.aRx = -1.25; P.aLz = -0.32; P.aRz = 0.32;
+    P.hx = 0.26 + Math.sin(t * 0.5 + s) * 0.03; P.hy = Math.sin(t * 0.33) * 0.1;
+  } },
+  sitNod: { dur: 0, fn(t, P) {            // dozing off in a seat
+    const k = (t % 3.2) / 3.2;
+    P.lLx = -1.5; P.lRx = -1.5; P.aLx = -0.3; P.aRx = -0.3;
+    P.hx = k < 0.8 ? 0.1 + k * 0.5 : 0.5 - (k - 0.8) * 2.4; P.hz = 0.08; P.rx = 0.08;
+  } },
+  sitTalk: { dur: 0, fn(t, P) {
+    P.lLx = -1.5; P.lRx = -1.5; P.aRx = -0.3; P.aRz = -0.1;
+    P.aLx = -0.9 + Math.sin(t * 3.1) * 0.25; P.aLz = 0.3 + Math.sin(t * 2.3) * 0.15; P.hx = Math.sin(t * 5.2) * 0.04; P.hz = Math.sin(t * 2.3) * 0.06;
+  } },
+  sitCheer: { dur: 0, fn(t, P) {          // watching something exciting
+    const k = Math.sin(t * 7);
+    P.lLx = -1.5 + k * 0.1; P.lRx = -1.5 - k * 0.1; P.aLz = 1.9 + k * 0.3; P.aRz = -1.9 - k * 0.3; P.y = Math.abs(k) * 0.02; P.hx = -0.08;
+  } },
+  sleep: { dur: 0, fn(t, P) { P.aLz = 0.3; P.aRz = -0.3; P.lLx = 0.04; P.lRx = -0.04; P.sq = Math.sin(t * 1.5) * 0.012; P.hz = 0.1; P.hx = 0.42; } },
+  eat: { dur: 0, fn(t, P) {
+    const k = Math.max(0, Math.sin(t * 3.4));
+    P.aRx = -0.9 - k * 1.15; P.aRz = 0.2 + k * 0.3; P.aLx = -0.7; P.aLz = -0.15; P.hx = 0.12 - k * 0.1;
+  } },
+  drink: { dur: 0, fn(t, P) {
+    const k = Math.max(0, Math.sin(t * 1.6));
+    P.aRx = -1.0 - k * 1.1; P.aRz = 0.25 + k * 0.25; P.hx = -k * 0.22; P.aLz = 0.14;
+  } },
+  stretch: { dur: 0, fn(t, P) {
+    const k = Math.sin(t * 1.5);
+    P.aLz = 2.85; P.aRz = -2.85; P.rz = k * 0.24; P.hz = k * 0.1; P.y = 0.01; P.lLx = 0.02;
+  } },
+  jump: { dur: 0, fn(t, P) {              // jumping jacks
+    const b = t * 7, k = Math.sin(b) * 0.5 + 0.5;
+    P.y = Math.abs(Math.sin(b * 0.5)) * 0.13; P.aLz = 0.3 + k * 2.4; P.aRz = -0.3 - k * 2.4; P.lLx = k * 0.12; P.lRx = -k * 0.12;
+  } },
+  zone: { dur: 0, fn(t, P, s) {           // staring into space
+    P.hx = -0.2 + Math.sin(t * 0.3 + s) * 0.04; P.hz = 0.12 + Math.sin(t * 0.21) * 0.05; P.rz = Math.sin(t * 0.4 + s) * 0.03;
+    P.aLz = 0.08; P.aRz = -0.08; P.rx = -0.03;
+  } },
+  fiddle: { dur: 0, fn(t, P) {            // busy with something in front of them
+    P.aLx = -1.25 + Math.sin(t * 5.2) * 0.22; P.aRx = -1.25 - Math.sin(t * 5.2) * 0.22; P.aLz = -0.22; P.aRz = 0.22;
+    P.hx = 0.18; P.rx = 0.07; P.hz = Math.sin(t * 1.3) * 0.05;
+  } },
+  strum: { dur: 0, fn(t, P) {
+    P.aLx = -1.1; P.aLz = 0.5; P.aRx = -0.9 + Math.sin(t * 9) * 0.3; P.aRz = 0.35; P.hz = Math.sin(t * 2.2) * 0.14; P.rz = Math.sin(t * 2.2) * 0.05;
+    P.lRx = Math.max(0, Math.sin(t * 4.4)) * -0.18;
+  } },
+  water: { dur: 0, fn(t, P) { P.aRx = -1.25; P.aRz = 0.1 + Math.sin(t * 2) * 0.06; P.rx = 0.2; P.hx = 0.22; P.aLz = 0.3; } },
+  peer: { dur: 0, fn(t, P) {              // looking at something far away
+    P.aLx = 0.35; P.aRx = 0.35; P.aLz = -0.25; P.aRz = 0.25; P.hy = Math.sin(t * 0.5) * 0.3; P.hx = -0.06; P.y = Math.max(0, Math.sin(t * 0.8)) * 0.03;
+  } },
+  sweep: { dur: 0, fn(t, P) {
+    const k = Math.sin(t * 3.6);
+    P.aLx = -1.0 + k * 0.25; P.aRx = -0.8 + k * 0.25; P.aLz = -0.3; P.aRz = 0.3; P.ry = k * 0.3; P.rx = 0.16; P.hx = 0.16;
+  } },
+  cheer: { dur: 0, fn(t, P) {
+    P.y = Math.abs(Math.sin(t * 8.4)) * 0.09; P.aLz = 2.3 + Math.sin(t * 16) * 0.2; P.aRz = -2.3 - Math.sin(t * 16) * 0.2; P.hx = -0.12;
+  } },
+  clap: { dur: 0, fn(t, P) {
+    const k = Math.abs(Math.sin(t * 9));
+    P.aLx = -1.3; P.aRx = -1.3; P.aLz = -0.55 + k * 0.4; P.aRz = 0.55 - k * 0.4; P.y = k * 0.012; P.hz = Math.sin(t * 2) * 0.06;
+  } },
+  mope: { dur: 0, fn(t, P) { P.hx = 0.36; P.rx = 0.12; P.aLz = 0.05; P.aRz = -0.05; P.hz = Math.sin(t * 1.2) * 0.05; P.y = -0.012; } },
+  hungry: { dur: 0, fn(t, P) {            // both hands on the stomach
+    P.aLx = -0.7; P.aRx = -0.7; P.aLz = -0.75; P.aRz = 0.75; P.rx = 0.14; P.hx = 0.2; P.sq = Math.max(0, Math.sin(t * 2.5)) * 0.02;
+  } },
+  search: { dur: 0, fn(t, P) {            // looking for something on the floor
+    P.rx = 0.5; P.hx = 0.1; P.hy = Math.sin(t * 2.4) * 0.5; P.aLx = -0.6; P.aRx = -0.6; P.aLz = 0.3; P.aRz = -0.3;
+  } },
+  swing: { dur: 0, fn(t, P) {             // legs pumping on a swing
+    const k = Math.sin(t * 2.4);
+    P.lLx = -1.2 - k * 0.5; P.lRx = -1.2 - k * 0.5; P.aLz = 0.9; P.aRz = -0.9; P.aLx = -0.4; P.aRx = -0.4; P.rx = -k * 0.2; P.hx = k * 0.1;
+  } },
 };
 export const ANIM_NAMES = Object.keys(ANIMS);
 
@@ -293,7 +397,7 @@ export class Character {
     if (this.blend < 1) for (const k in P) P[k] = lerp(this.prevPose[k], P[k], this.blend);
     this._pose = P;
     const r = this.rig;
-    r.hips.position.y = r.dims.hipY + P.y;
+    r.hips.position.y = r.dims.hipY + P.y + (this.seat || 0);   // seat: raise or lower the hips to sit on something
     r.hips.rotation.y = P.ry;
     r.torso.rotation.set(P.rx, 0, P.rz);
     r.headPivot.rotation.set(P.hx, P.hy + this.look.x * 0.12, P.hz);

@@ -255,3 +255,27 @@ export function renderItemThumb(worn, size, { frame = null, target = null } = {}
   ch.dispose();
   return out;
 }
+
+// ---- furniture / food / prop thumbnails: any vertex-coloured clay geometry, framed automatically ----
+let _propMat = null;
+export function propMaterial() {
+  if (!_propMat) { _propMat = clayMaterial('#ffffff', { amp: 0.003 }); _propMat.vertexColors = true; }
+  return _propMat;
+}
+export function renderPropThumb(geo, size, { yaw = -0.5, pitch = 0.42, target = null, pad = 1.12 } = {}) {
+  const t = thumbRig();
+  const mesh = new THREE.Mesh(geo, propMaterial());
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox, c = bb.getCenter(new THREE.Vector3()), s = bb.getSize(new THREE.Vector3());
+  mesh.position.set(-c.x, -c.y, -c.z);
+  const pivot = new THREE.Group();
+  pivot.add(mesh); pivot.rotation.y = yaw;
+  t.holder.add(pivot);
+  const r = Math.max(0.12, Math.hypot(s.x, s.y, s.z) * 0.5) * pad;
+  const dist = r / Math.sin((12 * Math.PI) / 180);
+  t.camera.position.set(0, Math.sin(pitch) * dist, Math.cos(pitch) * dist);
+  t.camera.lookAt(0, 0, 0);
+  const out = Stage.snapshot(t.scene, t.camera, size, target);
+  t.holder.remove(pivot);
+  return out;
+}

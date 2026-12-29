@@ -8,6 +8,10 @@ import { go } from './ui/router.js';
 import './ui/screens/creator.js';
 import './ui/screens/others.js';
 import './ui/screens/wardrobe.js';
+import './ui/screens/room.js';
+import './ui/screens/island.js';
+import './ui/screens/shops.js';
+import { startLifeClock } from './ui/lifeui.js';
 
 // roundRect is missing on older Safari: add a small stand-in so drawing code can rely on it.
 function polyfillRoundRect(proto) {
@@ -59,6 +63,9 @@ async function boot() {
     if (ev.type === 'fallback') toast(ev.backend === 'mem' ? '保存できなくなりました。せっていからコードを書き出してください' : '保存のしかたを切りかえました', ev.backend === 'mem' ? 'bad' : '');
     if (ev.type === 'error') toast('保存に失敗しました', 'bad');
   });
+
+  try { Game.catchUp(); } catch (e) { console.error(e); }
+  startLifeClock();
 
   await go('title', {}, { instant: true });
   window.__booted = true;

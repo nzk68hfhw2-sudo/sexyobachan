@@ -3,9 +3,11 @@ import { PART_TABLES } from '../data/faceparts.js';
 import { SKIN, HAIR, EYE, LIP, GLASSES, isHex } from '../data/colors.js';
 import { FOODS, FOOD_BY_ID } from '../data/foods.js';
 import { NAMES, NICK_SUFFIX, PHRASES } from '../data/names.js';
-import { makeRng, clamp, round2 } from '../core/rng.js';
+import { makeRng, clamp, round2, hashStr } from '../core/rng.js';
 import { encodeCode, decodeCode } from '../core/codec.js';
 import { normalizeOutfit, arrivalOutfit, SAVED_OUTFITS, ITEM } from './wardrobe.js';
+import { normalizeRoom } from './home.js';
+import { sanitizeLife } from './life.js';
 
 export const SHARE_PREFIX = 'TNC1';
 export const MAX_NAME = 10, MAX_PHRASE = 16;
@@ -28,6 +30,8 @@ export function defaultResident() {
     saved: [null, null, null, null], // saved outfits
     tried: [],               // item ids they have already reacted to
     heart: 0,                // how close they are to the manager
+    room: null,              // their room (filled in on arrival)
+    life: null,              // needs, requests, where they are (see model/life.js)
     created: 0,
   };
 }
@@ -112,6 +116,8 @@ export function sanitizeResident(inp) {
   out.saved = Array.from({ length: SAVED_OUTFITS }, (_, i) => (Array.isArray(r.saved) && r.saved[i] && typeof r.saved[i] === 'object' ? normalizeOutfit(r.saved[i]) : null));
   out.tried = Array.isArray(r.tried) ? [...new Set(r.tried.filter((id) => typeof id === 'string' && ITEM[id]))] : [];
   out.heart = Math.round(num(r.heart, 0, 9999, 0));
+  out.room = r.room && typeof r.room === 'object' ? normalizeRoom(r.room, hashStr(out.id + out.name)) : null;
+  out.life = r.life && typeof r.life === 'object' ? sanitizeLife(r.life) : null;
   out.created = num(r.created, 0, 1e14, 0);
   return out;
 }

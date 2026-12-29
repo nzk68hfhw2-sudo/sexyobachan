@@ -15,8 +15,11 @@ import { Audio } from '../../audio/engine.js';
 import { sfx } from '../../audio/sfx.js';
 import { moneyChip, navBar, yen, UNIT } from './wardrobe.js';
 import { tasteOf, rentFor, STYLE_BY_ID } from '../../model/wardrobe.js';
+import { roomTasteOf, MOOD_BY_ID } from '../../model/home.js';
+import { statusOf, REQ_INFO } from '../../model/life.js';
+import { statusChip, rentCheck } from '../lifeui.js';
 
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 
 function codeErrorText(e, what) {
   const k = e && e.kind;
@@ -46,7 +49,7 @@ registerScreen('title', {
       h('div', { class: 'sub' }, 'ねんどの住人かんさつ'),
       h('div', { class: 'main', 'aria-label': 'てのひら荘' }, ...'てのひら荘'.split('').map((c) => h('span', null, c))));
     const start = btn(list.length ? 'つづきから' : 'はじめる', { cls: 'big pulse', sound: 'select', onclick: () => {
-      if (list.length) go('roster'); else go('creator');
+      if (list.length) go('island'); else go('creator');
     } });
     const actions = h('div', { class: 'title-actions' }, start,
       h('div', { class: 'row' },
@@ -103,24 +106,38 @@ registerScreen('roster', {
   cls: 'solid',
   mount(el) {
     Stage.setView(null);
+    let alive = true;
     const list = Game.residents;
     const money = moneyChip();
     const top = h('div', { class: 'topbar' },
-      btn('', { cls: 'round paper', ic: 'home', aria: 'タイトルへ', sound: 'back', onclick: () => go('title') }),
-      h('div', { class: 'ttl' }, '住人めいぼ', h('small', null, `${list.length} / ${MAX_RESIDENTS}人`)),
+      h('div', { class: 'tbadge', html: icon('door', 24) }),
+      h('div', { class: 'ttl' }, 'てのひら荘', h('small', null, `入居 ${list.length} / ${MAX_RESIDENTS}人`)),
       money,
       btn('', { cls: 'round paper', ic: 'gear', aria: 'せってい', onclick: () => go('settings', { from: 'roster' }) }));
     const grid = h('div', { class: 'roster-list' });
     if (!list.length) {
       grid.appendChild(h('div', { class: 'empty' }, h('div', { html: emptyArt() }), h('b', null, 'まだ だれも住んでいません'), h('p', null, 'さいしょの住人を作って、\n部屋に入れてあげましょう。')));
     }
-    list.forEach((r, i) => {
+    // residents with something to ask come first
+    const order = list.map((r, i) => ({ r, i, q: r.life && r.life.req ? 0 : 1 })).sort((a, b) => a.q - b.q || a.i - b.i);
+    const chips = [];
+    order.forEach(({ r, i: no }, i) => {
       const canvas = h('canvas', { width: 192, height: 192 });
+      const st = h('div', { class: 'st' }), badge = h('span', { class: 'rbadge' });
       const card = h('button', { class: 'rcard tap', type: 'button', style: { animationDelay: Math.min(i * 0.035, 0.5) + 's' }, dataset: { sfx: 'select' } },
-        canvas, h('div', { class: 'nm' }, r.name), h('div', { class: 'ty' }, classify(r.pers).n));
-      card.addEventListener('click', () => go('profile', { id: r.id }));
+        h('span', { class: 'rno' }, `${101 + no + Math.floor(no / 5) * 95}`), canvas, badge, h('div', { class: 'nm' }, r.name), st);
+      card.addEventListener('click', () => go('room', { id: r.id }));
       grid.appendChild(card);
-      Stage.queue(() => { if (canvas.isConnected) renderPortrait(r, 192, { view: 'card', target: canvas, expression: 'smile' }); });
+      const sync = () => {
+        const s2 = statusOf(r), q = r.life && r.life.req;
+        st.textContent = ''; st.appendChild(statusChip(r, Date.now(), true));
+        badge.innerHTML = q && s2.where === 'home' ? icon(REQ_INFO[q.type].ic, 16) : '';
+        badge.classList.toggle('on', !!(q && s2.where === 'home'));
+        card.classList.toggle('asks', !!(q && s2.where === 'home'));
+        canvas.classList.toggle('dim', s2.key === 'out' || s2.key === 'sleep');
+      };
+      sync(); chips.push(sync);
+      Stage.queue(() => { if (canvas.isConnected) renderPortrait(r, 192, { view: 'card', target: canvas, expression: r.life && r.life.req ? 'neutral' : 'smile' }); });
     });
     if (!Game.isFull()) {
       const add = h('button', { class: 'rcard add tap', type: 'button', dataset: { sfx: 'select' } }, h('div', { class: 'plus', html: icon('plus', 28) }), h('span', null, 'あたらしい住人'));
@@ -130,23 +147,10 @@ registerScreen('roster', {
       grid.append(add, call);
     }
     el.append(top, grid, navBar('roster'));
-    // the day's rent arrives the first time the roster is opened
-    const rent = Game.collectRent();
-    if (rent) {
-      setTimeout(() => {
-        if (!el.isConnected) return;
-        money.refresh();
-        sfx('coins');
-        const n = Game.residents.length;
-        dialog({
-          title: 'やちんが とどきました',
-          body: h('div', { class: 'rent' }, h('div', { class: 'big' }, h('span', { class: 'coin', html: icon('coin', 26) }), `+${yen(rent.amount)}`, h('small', null, UNIT)),
-            h('p', { class: 'note center' }, `かんりにん手当 100 ＋ 住人 ${n}人 × 150${rent.days > 1 ? `\n${rent.days}日ぶん まとめて` : ''}`)),
-          buttons: [{ label: 'うけとる', cls: 'leaf', value: true }],
-        });
-      }, 500);
-    }
-    return {};
+    rentCheck(el, money);
+    const onTick = () => { if (alive) for (const f of chips) f(); };
+    window.addEventListener('life:tick', onTick); window.addEventListener('life:requests', onTick);
+    return { leave() { alive = false; window.removeEventListener('life:tick', onTick); window.removeEventListener('life:requests', onTick); } };
   },
 });
 
@@ -162,12 +166,12 @@ registerScreen('profile', {
     Stage.setView(Studio);
     Studio.focus(0.12, true); Studio.yaw = -0.2; Studio.pitch = 0.08;
     const type = classify(r.pers);
-    const taste = tasteOf(r);
+    const taste = tasteOf(r), rtaste = roomTasteOf(r);
     ch.setExpression(params.fresh ? 'joy' : type.ex);
     setTimeout(() => { if (alive) ch.play(params.fresh ? 'happy' : type.anim); }, 450);
 
     const top = h('div', { class: 'topbar' },
-      btn('', { cls: 'round paper', ic: 'back', aria: 'めいぼへ', sound: 'back', onclick: () => go('roster') }),
+      btn('', { cls: 'round paper', ic: 'back', aria: 'へやへ', sound: 'back', onclick: () => go('room', { id: r.id }) }),
       h('div', { class: 'ttl' }, '住人カード'),
       btn('', { cls: 'round paper', ic: 'smile', aria: 'ひょうじょう', sound: 'toggle', onclick: () => {
         const names = Object.keys(EXPRESSIONS);
@@ -196,8 +200,10 @@ registerScreen('profile', {
           fact('たんじょうび', `${r.bday[0]}月${r.bday[1]}日`), fact('くちぐせ', r.phrase || 'とくになし'),
           fact('すき', foodName(r.like)), fact('きらい', foodName(r.dislike)),
           h('div', { class: 'fact full' }, h('div', { class: 'k' }, 'すきな服の系統'), h('div', { class: 'v tags' }, ...taste.fav.map((s) => h('span', { class: 'tg' }, h('i', { style: { background: STYLE_BY_ID[s].c } }), STYLE_BY_ID[s].n)),
-            h('span', { class: 'tg dim' }, `にがて：${STYLE_BY_ID[taste.hate].n}`)))),
-        btn('きせかえ', { cls: 'wide mustard', ic: 'hanger', sound: 'select', onclick: () => go('dressup', { id: r.id }) }),
+            h('span', { class: 'tg dim' }, `にがて：${STYLE_BY_ID[taste.hate].n}`))),
+          h('div', { class: 'fact full' }, h('div', { class: 'k' }, 'すきな部屋のふんいき'), h('div', { class: 'v tags' }, ...rtaste.fav.map((m) => h('span', { class: 'tg' }, h('i', { style: { background: MOOD_BY_ID[m].c } }), MOOD_BY_ID[m].n)),
+            h('span', { class: 'tg dim' }, `にがて：${MOOD_BY_ID[rtaste.hate].n}`)))),
+        btn('きせかえ', { cls: 'wide mustard', ic: 'hanger', sound: 'select', onclick: () => go('dressup', { id: r.id, from: 'profile' }) }),
         btn('はなしかける', { cls: 'wide gapt', ic: 'bubble', sound: 'none', onclick: () => {
           const lines = [...(r.phrase ? [r.phrase + '。'] : []), ...GREETINGS];
           talk(lines[gi++ % lines.length]);
@@ -311,7 +317,7 @@ registerScreen('settings', {
     } });
 
     const top = h('div', { class: 'topbar' },
-      btn('', { cls: 'round paper', ic: 'back', aria: 'もどる', sound: 'back', onclick: () => go(params.from === 'roster' ? 'roster' : 'title') }),
+      btn('', { cls: 'round paper', ic: 'back', aria: 'もどる', sound: 'back', onclick: () => go(['roster', 'island'].includes(params.from) ? params.from : 'title') }),
       h('div', { class: 'ttl' }, 'せってい'), h('div', { style: { width: '46px' } }));
     const bodyEl = h('div', { class: 'panel-body', style: { padding: '6px 16px 30px' } },
       h('div', { class: 'sec' }, 'おと'),

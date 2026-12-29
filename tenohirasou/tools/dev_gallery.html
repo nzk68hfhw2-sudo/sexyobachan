@@ -36,7 +36,39 @@ function add(canvas, label) {
   grid.appendChild(d);
 }
 
-if (mode === 'studio') {
+if (mode === 'island' || mode === 'place') {
+  // ?mode=island&n=12&hour=13[&month=4]  |  ?mode=place&kind=park&n=4
+  const { IslandView, PlaceView } = await import('../js/gfx/islandscene.js');
+  const places = ['park', 'cafe', 'plaza', 'boutique', 'hatter', 'grocer', 'interior', 'apartment'];
+  const d0 = new Date(); if (q.get('hour')) d0.setHours(+q.get('hour'), 0, 0, 0); if (q.get('month')) d0.setMonth(+q.get('month') - 1);
+  const n = +(q.get('n') || 8), list = [];
+  for (let i = 0; i < n; i++) { const r = randomResident(100 + i * 13); r.id = 'r' + i; list.push({ r, where: i % 3 === 2 ? 'home' : places[i % places.length], lit: i % 3 === 2 ? 1 : 2 }); }
+  const dio = mode === 'island' ? IslandView.open(list, d0.getTime()) : PlaceView.open(q.get('kind') || 'park', list.slice(0, +(q.get('n') || 4)).map((e) => e.r), d0.getTime());
+  dio.setRect(+(q.get('top') || 0.05), +(q.get('bottom') || 0.95));
+  if (q.get('yaw')) dio.yaw = dio.yawTarget = +q.get('yaw');
+  Stage.setView(dio); Stage.start();
+  window.__dio = dio; window.__Stage = Stage;
+} else if (mode === 'room') {
+  // a room with its resident: ?mode=room&seed=7[&rs=3 room seed][&phase=0-3][&spot=sofa&anim=sit][&full=20][&mood=90][&rich=1]
+  const { RoomView } = await import('../js/gfx/roomview.js');
+  const H = await import('../js/model/home.js');
+  const L = await import('../js/model/life.js');
+  const r = randomResident(+(q.get('seed') || 7));
+  r.id = 'r' + (q.get('seed') || 7); r.created = 1;
+  r.room = H.arrivalRoom(+(q.get('rs') || 3));
+  if (q.get('rich')) { const g = +(q.get('rich')); for (const s of H.FSLOTS) { const l = H.furniOf(s.id); const it = l[(g * 7 + s.id.length * 3 + s.id.charCodeAt(0)) % l.length]; r.room.f[s.id] = [it.id, g % 8]; } r.room.wall = H.WALLS[(g * 5) % H.WALLS.length].id; r.room.floor = H.FLOORS[(g * 3) % H.FLOORS.length].id; }
+  r.life = L.freshLife(); r.life.full = +(q.get('full') || 70); r.life.mood = +(q.get('mood') || 60); r.life.next = 1e15;
+  let now = Date.now();
+  if (q.get('hour')) { const d = new Date(); d.setHours(+q.get('hour'), 0, 0, 0); now = d.getTime(); }
+  const dio = RoomView.open(r, now);
+  if (q.get('phase')) { dio.setPhase(+q.get('phase')); RoomView.room.setPhase(+q.get('phase')); }
+  if (q.get('spot') && RoomView.actor) { const S = RoomView.S[q.get('spot')]; RoomView.actor.next = null; RoomView.actor.place({ ...S, anim: q.get('anim') || 'idle', ex: q.get('ex') || 'neutral', dur: [999, 999] }); }
+  dio.setRect(+(q.get('top') || 0.05), +(q.get('bottom') || 0.95));
+  if (q.get('yaw')) dio.yaw = dio.yawTarget = +q.get('yaw');
+  Stage.setView(dio);
+  Stage.start();
+  window.__rv = RoomView; window.__Stage = Stage;
+} else if (mode === 'studio') {
   const r = randomResident(+(q.get('seed') || 7));
   r.id = 'r' + (q.get('seed') || 7);
   const ch = Studio.setCharacter(r);
@@ -91,6 +123,31 @@ if (mode === 'items') {
   W.itemsOf(q.get('cat')).slice(from, to).forEach((it, i) => {
     const pick = [it.id, q.get('v') != null ? +q.get('v') % it.colors : (i * 3) % it.colors, q.get('pat') != null ? +q.get('pat') : (it.pf ? it.pf[0] : 0)];
     try { add(renderItemThumb(W.wornOf(pick), size, { frame: it.fr }), it.n); } catch (e) { window.__err.push(it.id + ': ' + e.message + ' ' + (e.stack || '').split('\n')[1]); const c = document.createElement('canvas'); c.width = c.height = size; add(c, 'ERR ' + it.id); }
+  });
+}
+// every furniture piece of one slot: ?mode=furni&slot=bed[&v=2]
+if (mode === 'furni') {
+  const I = await import('../js/data/interior.js');
+  const { buildFurniture } = await import('../js/gfx/props2.js');
+  const { renderPropThumb } = await import('../js/gfx/studio.js');
+  const size = +(q.get('size') || 170);
+  I.furniOf(q.get('slot')).forEach((it, i) => {
+    try {
+      const v = q.get('v') != null ? +q.get('v') : i;
+      const { geo } = buildFurniture(it.tpl, it.p, I.fcolors(it.pal, v), { night: q.get('night') === '1' });
+      add(renderPropThumb(geo, size, { yaw: it.slot === 'wall' || it.slot === 'window' ? -0.3 : it.slot === 'rug' ? -0.3 : -0.55, pitch: it.slot === 'rug' ? 0.9 : it.slot === 'wall' || it.slot === 'window' ? 0.12 : 0.42 }), it.n);
+      geo.dispose();
+    } catch (e) { window.__err.push(it.id + ': ' + e.message + ' ' + (e.stack || '').split('\n')[1]); const c = document.createElement('canvas'); c.width = c.height = size; add(c, 'ERR ' + it.id); }
+  });
+}
+if (mode === 'food') {
+  const { FOODS } = await import('../js/data/foods.js');
+  const { buildFood, FOOD_MODEL_IDS } = await import('../js/gfx/foodmodels.js');
+  const { renderPropThumb } = await import('../js/gfx/studio.js');
+  const size = +(q.get('size') || 120);
+  FOODS.forEach((f) => {
+    try { if (!FOOD_MODEL_IDS.includes(f.id)) window.__err.push('no model ' + f.id); const geo = buildFood(f.id); add(renderPropThumb(geo, size, { yaw: -0.4, pitch: 0.55 }), f.n); geo.dispose(); }
+    catch (e) { window.__err.push(f.id + ': ' + e.message + ' ' + (e.stack || '').split('\n')[1]); const c = document.createElement('canvas'); c.width = c.height = size; add(c, 'ERR ' + f.id); }
   });
 }
 window.__ready = true;

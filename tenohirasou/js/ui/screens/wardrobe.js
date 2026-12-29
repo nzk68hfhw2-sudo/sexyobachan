@@ -2,6 +2,9 @@
 import { h, btn, toast, dialog, confirmDialog, confetti } from '../dom.js';
 import { icon } from '../icons.js';
 import { registerScreen, go } from '../router.js';
+import { rewardDialog } from '../lifeui.js';
+import { pickFrom } from '../../model/life.js';
+import { THANKS } from '../../data/requests.js';
 import { itemThumb, setThumb, drawItem } from '../thumbs.js';
 import { Stage } from '../../gfx/stage.js';
 import { Studio, renderPortrait } from '../../gfx/studio.js';
@@ -42,13 +45,15 @@ export function moneyChip() {
 
 export function navBar(active) {
   const fresh = Game.state.shop.day !== dayKey() || !Game.state.shop.seen;
-  const item = (id, label, ic, dot) => {
+  const asks = Game.residents.some((r) => r.life && r.life.req);
+  const item = (id, label, ic, dot, what) => {
     const b = h('button', { class: 'navi tap' + (active === id ? ' on' : ''), type: 'button', dataset: { sfx: 'tab' }, 'aria-current': active === id ? 'page' : null },
-      h('span', { class: 'bub', html: icon(ic, 24) }), h('span', null, label), dot ? h('i', { class: 'dot', 'aria-label': 'あたらしい品' }) : null);
+      h('span', { class: 'bub', html: icon(ic, 24) }), h('span', null, label), dot ? h('i', { class: 'dot', 'aria-label': what }) : null);
     b.addEventListener('click', () => { if (active !== id) go(id); });
     return b;
   };
-  return h('nav', { class: 'navbar' }, item('roster', 'めいぼ', 'people'), item('shop', 'ショップ', 'bag', fresh && active !== 'shop'), item('catalog', 'ずかん', 'book'));
+  return h('nav', { class: 'navbar' }, item('island', 'しま', 'island'), item('roster', 'アパート', 'door', asks && active !== 'roster', 'おねがいあり'),
+    item('shops', 'おみせ', 'shop', fresh && active !== 'shops', 'あたらしい品'), item('catalog', 'ずかん', 'book'));
 }
 
 function price(n, { was = 0 } = {}) {
@@ -96,7 +101,7 @@ function pickResident(title, it) {
 
 async function dressWith(pick) {
   const it = ITEM[pick[0]];
-  if (!Game.residents.length) { toast('まだ住人がいません。めいぼから住人を作りましょう'); return; }
+  if (!Game.residents.length) { toast('まだ住人がいません。アパートから住人を作りましょう'); return; }
   const id = Game.residents.length === 1 ? Game.residents[0].id : await pickResident('だれに着せる？', it);
   if (id) go('dressup', { id, wear: pick, from: 'shop' });
 }
@@ -153,22 +158,24 @@ function buySheet(pick, opts) {
 
 registerScreen('shop', {
   cls: 'solid',
-  mount(el) {
+  mount(el, params) {
     Stage.setView(null);
+    const kind = params.kind === 'hatter' ? 'hatter' : 'boutique';
+    const mine = kind === 'hatter' ? ['hats', 'goods'] : ['clothes', 'season', 'rare'];
     const shop = Game.shopToday();
     Game.state.shop.seen = true; Game.save();
     const money = moneyChip();
     const now = new Date();
     const left = h('b', null, untilMidnight());
     const top = h('div', { class: 'topbar' },
-      h('div', { class: 'tbadge', html: icon('bag', 24) }),
-      h('div', { class: 'ttl' }, 'ショップ', h('small', null, `${now.getMonth() + 1}月${now.getDate()}日のしなぞろえ`)), money);
+      btn('', { cls: 'round paper', ic: 'back', aria: 'もどる', sound: 'back', onclick: () => go(params.from === 'island' ? 'island' : 'shops') }),
+      h('div', { class: 'ttl' }, kind === 'hatter' ? '帽子屋 つばひろ' : '服屋 いとへん', h('small', null, `${now.getMonth() + 1}月${now.getDate()}日のしなぞろえ`)), money);
     const body = h('div', { class: 'hub-body' });
     body.appendChild(h('div', { class: 'shopnote' }, h('span', { html: icon('clock', 16) }), 'いれかえまで ', left, h('i', null, `きせつ：${SEASONS[shop.season]}`)));
     const cards = [];
     const refresh = () => { money.refresh(); for (const c of cards) c.sync(); };
     SHOP_SECTIONS.forEach((sec) => {
-      const list = shop.sections[sec.id] || [];
+      const list = mine.includes(sec.id) ? shop.sections[sec.id] || [] : [];
       if (!list.length) return;
       const name = sec.id === 'season' ? `${SEASONS[shop.season]}の限定` : sec.n;
       body.appendChild(h('div', { class: 'sec' + (sec.id === 'rare' ? ' gold' : '') }, name, sec.id === 'rare' ? h('span', { class: 'mini' }, 'めったに出ない') : sec.id === 'season' ? h('span', { class: 'mini' }, 'いまだけ') : null));
@@ -194,10 +201,10 @@ registerScreen('shop', {
       body.appendChild(grid);
     });
     body.appendChild(h('p', { class: 'note center' }, 'しなぞろえは 毎日 0時に入れかわります。\nもっている形の色ちがい・柄ちがいは「ずかん」から取りよせできます。'));
-    el.append(top, body, navBar('shop'));
+    el.append(top, body, navBar('shops'));
     const day = dayKey();
     const t = setInterval(() => {
-      if (dayKey() !== day) { clearInterval(t); toast('日付がかわって、しなぞろえが新しくなりました'); go('shop', {}, { instant: true }); return; }
+      if (dayKey() !== day) { clearInterval(t); toast('日付がかわって、しなぞろえが新しくなりました'); go('shop', { kind, from: params.from }, { instant: true }); return; }
       left.textContent = untilMidnight();
     }, 20000);
     return { leave() { clearInterval(t); } };
@@ -277,7 +284,7 @@ function mysterySheet(it) {
     body: h('div', { class: 'sheet' }, img, h('div', { class: 'tags' }, h('span', { class: 'tg cat' }, CAT_BY_ID[it.cat].n), it.rare > 1 ? h('span', { class: 'tg rare r' + it.rare }, `${RARITY[it.rare].mark} ${RARITY[it.rare].n}`) : null),
       h('p', { class: 'note center' }, `まだ手に入れていない形です。\n${where}`)),
     buttons: [{ label: 'とじる', cls: 'paper', value: null }, { label: 'ショップへ', cls: 'leaf', ic: 'bag', value: 'shop' }],
-  }).then((v) => { if (v === 'shop') go('shop'); });
+  }).then((v) => { if (v === 'shop') go('shops'); });
 }
 
 let lastCat = 'top';
@@ -511,6 +518,7 @@ registerScreen('dressup', {
       if (!changed()) { sfx('tick'); showSay(PLAIN_LINES[Math.floor(Math.random() * PLAIN_LINES.length)], 1500); return; }
       const fresh = Game.setOutfit(r.id, work);
       base = JSON.stringify(normalizeOutfit(work));
+      const wish = r.life && r.life.req && ['clothes', 'hat', 'goods'].includes(r.life.req.type);
       let kind = null, hearts = 0;
       // the strongest feeling wins; a grumble only shows when nothing new pleased them
       const order = ['love', 'funny', 'like', 'meh', 'ok'];
@@ -542,12 +550,17 @@ registerScreen('dressup', {
       const res = speak(line, r.voice, { onMouth: (o) => ch.setMouth(o), onEnd: () => {} });
       showSay(line, Math.max(2200, (res.duration || 1) * 1000 + 1200));
       apply(true);
+      if (wish) {
+        const rw = Game.wearRequest(r.id, fresh, kind === 'love' ? 2 : kind === 'meh' ? 0 : 1);
+        if (rw) setTimeout(() => { if (alive) rewardDialog(r, rw, { line: pickFrom(THANKS, r, r.life.done) }); }, 1500);
+        else if (fresh.length) setTimeout(() => { if (alive) toast('おねがいとは ちがったみたい…'); }, 1600);
+      }
     };
     okBtn.addEventListener('click', react);
 
     const leaveTo = async (dest) => {
       if (changed() && !(await confirmDialog('きがえをやめる？', 'まだきめていない きがえは、もとにもどります。', { ok: 'やめる', cancel: 'つづける' }))) return;
-      if (dest === 'shop') go('shop'); else go('profile', { id: r.id });
+      if (dest === 'shop') go('shops'); else go(params.from === 'profile' ? 'profile' : 'room', { id: r.id });
     };
 
     // saved outfits
@@ -598,7 +611,8 @@ registerScreen('dressup', {
         flash.classList.remove('go'); flash.getBoundingClientRect(); flash.classList.add('go');
         const shot = Studio.photo(900);
         Game.state.stats.photos++; Game.save();
-        setTimeout(() => showPhoto(framePhoto(shot, r), r), 260);
+        const rw = Game.photoRequest(r.id);
+        setTimeout(() => { const p = showPhoto(framePhoto(shot, r), r); if (rw) Promise.resolve(p).then(() => { if (alive) rewardDialog(r, rw, { line: pickFrom(THANKS, r, r.life.done) }); }); }, 260);
       });
       photo = h('div', { class: 'photo-ui' },
         h('div', { class: 'ptop' }, btn('', { cls: 'round paper', ic: 'close', aria: 'さつえいをおわる', sound: 'back', onclick: () => exitPhoto() }), h('div', { class: 'phint' }, 'ドラッグで回転・ピンチでズーム')),
@@ -634,6 +648,7 @@ registerScreen('dressup', {
     apply(true);
     fit(true);
     Studio.aimAt(AIM[cat] || 'full');
+    if (params.photo) setTimeout(() => { if (alive) enterPhoto(); }, 350);
     const onResize = () => { if (!photo) fit(false); };
     window.addEventListener('resize', onResize);
     return { leave() { alive = false; clearTimeout(sayT); stopVoice(); Studio.setBackdrop(); Studio.aimAt('full'); window.removeEventListener('resize', onResize); } };
