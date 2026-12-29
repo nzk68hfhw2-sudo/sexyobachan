@@ -4,10 +4,13 @@ import { sanitizeResident } from '../model/resident.js';
 import { clamp, hashStr } from './rng.js';
 import { sanitizeOwn, addOwn, owns, ownsShape, addOutfitToOwn, outfitPicks, arrivalOutfit, normalizeOutfit, dailyShop, dayKey, rentFor, ITEM, ITEMS, SAVED_OUTFITS } from '../model/wardrobe.js';
 import { sanitizeInterior, sanitizePantry, arrivalRoom, normalizeRoom, addRoomToOwn, addFurni, ownsFurni, ownsSurf, dailyInterior, dailyGrocery, foodReaction, FOOD_REACT, FOOD_CAT, furniReaction, FURNI, FURNI_BY_ID, SURF_BY_ID, fcolorCount } from '../model/home.js';
-import { freshLife, sanitizeLife, advance, makeRequest, requestCap, rewardFor, talkBest, isAsleep, TRIP_PLACES } from '../model/life.js';
+import { freshLife, sanitizeLife, advance, makeRequest, requestCap, rewardFor, talkBest, isAsleep, TRIP_PLACES, remember, SOCIAL_REQ } from '../model/life.js';
+import { sanitizeRels, dropResident, socialIndex, relationsOf, relOf, interact, confess, mediate, socialStep, compat, STEP, NEWS_WEIGHT, FRIEND_AT } from '../model/relations.js';
+import { eventOn, eventActive, isBirthday, EVENT_BY_ID } from '../data/events.js';
 import { FOOD_BY_ID } from '../data/foods.js';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
+export const NEWS_MAX = 80;
 export const START_MONEY = 3000;
 export const MAX_MONEY = 9999999;
 export const MAX_RESIDENTS = 30;
@@ -26,7 +29,14 @@ function freshState() {
     pantry: { onigiri: 2, banana: 1 },      // food in stock: { id: count }
     ishop: { day: 0, bought: [] },          // interior shop purchases today
     rentDay: dayKey(),                      // last day the rent was collected
-    stats: { bought: 0, spent: 0, photos: 0, fed: 0, solved: 0, furni: 0 },
+    stats: { bought: 0, spent: 0, photos: 0, fed: 0, solved: 0, furni: 0, chats: 0 },
+    rel: {},                                // how residents feel about each other (see model/relations.js)
+    news: [],                               // island news, oldest first
+    newsSeen: Date.now(),                   // everything newer than this is unread
+    soc: Date.now(),                        // the social clock: island life is simulated up to here
+    fest: { day: 0, joined: false },        // today's island event
+    stamps: {},                             // events joined so far: { id: times }
+    chat: { topics: [], lines: [] },        // what was said lately, so talk does not repeat
     settings: { master: 0.8, sfx: 0.8, voice: 0.9, mute: false },
     flags: {},
   };
@@ -47,7 +57,7 @@ function migrate(raw) {
   s.shop = { day: Math.floor(n(sh.day, 0, 0)), bought: Array.isArray(sh.bought) ? sh.bought.filter((k) => typeof k === 'string').slice(0, 60) : [], seen: !!sh.seen };
   s.rentDay = v < 2 ? dayKey() : Math.floor(n(raw.rentDay, dayKey(), 0));
   const stt = raw.stats || {};
-  s.stats = { bought: Math.floor(n(stt.bought, 0, 0)), spent: Math.floor(n(stt.spent, 0, 0)), photos: Math.floor(n(stt.photos, 0, 0)), fed: Math.floor(n(stt.fed, 0, 0)), solved: Math.floor(n(stt.solved, 0, 0)), furni: Math.floor(n(stt.furni, 0, 0)) };
+  s.stats = { bought: Math.floor(n(stt.bought, 0, 0)), spent: Math.floor(n(stt.spent, 0, 0)), photos: Math.floor(n(stt.photos, 0, 0)), fed: Math.floor(n(stt.fed, 0, 0)), solved: Math.floor(n(stt.solved, 0, 0)), furni: Math.floor(n(stt.furni, 0, 0)), chats: Math.floor(n(stt.chats, 0, 0)) };
   s.interior = sanitizeInterior(raw.interior);
   s.pantry = v < 3 ? { onigiri: 2, banana: 1 } : sanitizePantry(raw.pantry);
   const ish = raw.ishop || {};
@@ -72,6 +82,23 @@ function migrate(raw) {
     s.residents.push(c);
   }
   s.nextId = Math.max(n(raw.nextId, 1, 1), maxId + 1);
+  // ---- relations, news, events (v4)
+  const ids = s.residents.map((r) => r.id), names = Object.fromEntries(s.residents.map((r) => [r.id, r.name]));
+  s.rel = sanitizeRels(raw.rel, ids);
+  s.soc = v < 4 ? Date.now() : Math.min(Date.now(), n(raw.soc, Date.now(), 0));
+  s.newsSeen = n(raw.newsSeen, Date.now(), 0);
+  if (Array.isArray(raw.news)) for (const it of raw.news.slice(-NEWS_MAX)) {
+    if (!it || typeof it.k !== 'string' || !(it.k in NEWS_WEIGHT)) continue;
+    const t = (x) => (typeof x === 'string' ? x.replace(/[\u0000-\u001f]/g, '').slice(0, 24) : '');
+    s.news.push({ t: n(it.t, Date.now(), 0, 1e14), k: it.k, a: t(it.a), b: t(it.b), c: t(it.c), ai: t(it.ai), bi: t(it.bi), p: t(it.p), x: Math.floor(n(it.x, 0, 0, 1e6)), auto: it.auto ? 1 : 0 });
+  }
+  const fe = raw.fest || {};
+  s.fest = { day: Math.floor(n(fe.day, 0, 0)), joined: !!fe.joined };
+  if (raw.stamps && typeof raw.stamps === 'object') for (const k of Object.keys(raw.stamps)) if (EVENT_BY_ID[k] || k === 'bday') s.stamps[k] = Math.floor(n(raw.stamps[k], 0, 0, 9999));
+  const ch = raw.chat || {};
+  s.chat = { topics: Array.isArray(ch.topics) ? ch.topics.filter((x) => typeof x === 'string').slice(-40) : [], lines: Array.isArray(ch.lines) ? ch.lines.filter((x) => typeof x === 'number').slice(-260) : [] };
+  // a request about somebody who is gone (or about feelings that changed) is dropped
+  for (const r of s.residents) { const q = r.life.req; if (q && SOCIAL_REQ.includes(q.type) && q.type !== 'friend') { if (!names[q.with]) r.life.req = null; else q.wn = names[q.with]; } }
   const st = raw.settings || {};
   s.settings = { master: n(st.master, 0.8, 0, 1), sfx: n(st.sfx, 0.8, 0, 1), voice: n(st.voice, 0.9, 0, 1), mute: !!st.mute };
   if (raw.flags && typeof raw.flags === 'object') {
@@ -138,6 +165,8 @@ export const Game = {
     const i = this.state.residents.findIndex((r) => r.id === id);
     if (i < 0) return false;
     this.state.residents.splice(i, 1);
+    dropResident(this.state.rel, id);
+    for (const r of this.state.residents) { const q = r.life && r.life.req; if (q && q.with === id) { r.life.req = null; r.life.next = Date.now() + 5 * 60000; } }
     this.save();
     return true;
   },
@@ -192,6 +221,7 @@ export const Game = {
       const list = s === 'acc' ? r.outfit.acc : r.outfit[s] ? [r.outfit[s]] : [];
       for (const p of list) if (!r.tried.includes(p[0])) { r.tried.push(p[0]); fresh.push(p[0]); }
     }
+    if (fresh.length && r.life) remember(r, 'wore', fresh[0]);
     this.save();
     return fresh;
   },
@@ -217,11 +247,29 @@ export const Game = {
       else if (['glasses', 'acc', 'bag'].includes(it.cat)) canGoods = true;
       else for (const t of it.tags) styles.add(t);
     }
-    return { foods, styles: [...styles], canHat, canGoods };
+    return { foods, styles: [...styles], canHat, canGoods, soc: this._socCtx(r) };
+  },
+  // What this resident could ask about other people right now.
+  _socCtx(r, now = Date.now()) {
+    const all = this.state.residents; if (all.length < 2) return null;
+    const idx = this._idx || socialIndex(this.state.rel), rs = relationsOf(this.state.rel, r.id, idx);
+    const by = (id) => all.find((x) => x.id === id) || null;
+    const f = rs.find((e) => e.fight && now - e.rel.f > 4 * 60000), crush = idx.crush[r.id], cr = crush && relOf(this.state.rel, r.id, crush);
+    const lover = idx.lover[r.id], lr = lover && relOf(this.state.rel, r.id, lover);
+    const taken = (id, type) => all.some((x) => x !== r && x.life.req && x.life.req.type === type && x.life.req.with === r.id && x.id === id);
+    return {
+      fight: f && !taken(f.id, 'fight') ? by(f.id) : null,
+      love: cr && now >= cr.cd && now - cr.ct > 20 * 60000 && !idx.lover[crush] && !cr.f ? by(crush) : null,
+      lover: lr && !lr.f && !taken(lover, 'date') ? by(lover) : null,
+      lonely: rs.filter((e) => e.stage >= 1).length === 0,
+      canMeet: rs.filter((e) => e.stage >= 1).length < Math.min(3, all.length - 1),
+    };
   },
   // Move everybody's clock forward and let new requests come up. Returns ids with a new request.
   tickLife(now = Date.now()) {
     const fresh = [], list = this.state.residents;
+    this.tickSocial(now);
+    this._idx = socialIndex(this.state.rel);
     let active = 0;
     for (const r of list) { if (!r.life) r.life = sanitizeLife(null, now); advance(r, now); if (r.life.req) active++; }
     const cap = requestCap(list.length);
@@ -232,12 +280,16 @@ export const Game = {
       l.req = makeRequest(r, now, this._reqCtx(r), l.first ? 'hungry' : null);
       l.first = false; active++; fresh.push(r.id);
     }
+    this._idx = null;
     if (fresh.length) this.save();
     return fresh;
   },
   // After the game was closed for a while: some residents have something to ask as soon as it opens.
   catchUp(now = Date.now()) {
-    const away = now - this.state.lastSeen;
+    const away = now - this.state.lastSeen, before = this.state.news.length ? this.state.news[this.state.news.length - 1].t : 0;
+    this.tickSocial(now);
+    const got = this.state.news.filter((it) => it.t > before);
+    this.digest = away > 30 * 60000 && got.length ? { away, items: got } : null;
     for (const r of this.state.residents) { if (!r.life) r.life = sanitizeLife(null, now); if (away > 20 * 60000 && !r.life.req) r.life.next = Math.min(r.life.next, now - 1 + (hashStr(r.id + now) % 3) * 240000); }
     return this.tickLife(now);
   },
@@ -300,6 +352,7 @@ export const Game = {
     l.mood = clamp(l.mood + info.mood, 0, 100);
     r.heart = clamp(r.heart + (l.req ? 0 : Math.min(1, info.heart)), 0, 9999);
     this.state.stats.fed++;
+    remember(r, 'ate', food);
     let reward = null, wrong = false;
     const q = l.req;
     if (q && q.type === 'hungry') reward = this._reward(r, reaction === 'love' ? 2 : reaction === 'hate' || reaction === 'meh' ? 0 : 1);
@@ -351,6 +404,7 @@ export const Game = {
         if (!reaction || order.indexOf(re) > order.indexOf(reaction)) reaction = re;
       }
       r.life.mood = clamp(r.life.mood + { love: 16, like: 9, ok: 3, meh: -5 }[reaction], 0, 100);
+      remember(r, 'room', changed[0]);
       const q = r.life.req;
       if (q && q.type === 'room' && changed.includes(q.slot) && old.f[q.slot][0] !== next.f[q.slot][0]) reward = this._reward(r, { love: 2, like: 2, ok: 1, meh: 0 }[reaction]);
     }
@@ -369,7 +423,7 @@ export const Game = {
     if (q.type === 'goods') ok = cats.some((it) => ['glasses', 'acc', 'bag'].includes(it.cat));
     return ok ? this._reward(r, quality) : null;
   },
-  photoRequest(id) { const r = this.resident(id), q = r && r.life.req; return q && q.type === 'photo' ? this._reward(r, 1) : null; },
+  photoRequest(id) { const r = this.resident(id), q = r && r.life.req; if (r && r.life) remember(r, 'photo'); return q && q.type === 'photo' ? this._reward(r, 1) : null; },
   answerTalk(id, choice) {
     const r = this.resident(id), q = r && r.life.req; if (!q || q.type !== 'talk') return null;
     const hit = talkBest(r, q.topic) === choice;
@@ -377,7 +431,7 @@ export const Game = {
   },
   searchLost(id, slot) {
     const r = this.resident(id), q = r && r.life.req; if (!q || q.type !== 'lost') return null;
-    if (q.slot === slot) { const tries = q.tries.length; return { hit: true, reward: this._reward(r, tries <= 1 ? 2 : tries <= 4 ? 1 : 0) }; }
+    if (q.slot === slot) { const tries = q.tries.length; remember(r, 'lost', String(q.thing)); return { hit: true, reward: this._reward(r, tries <= 1 ? 2 : tries <= 4 ? 1 : 0) }; }
     if (!q.tries.includes(slot)) q.tries.push(slot);
     this.save();
     return { hit: false, n: q.tries.length };
@@ -395,8 +449,179 @@ export const Game = {
     let reward = null;
     if (q && q.type === 'outing') reward = this._reward(r, 1);
     r.life.out = { place: dest, until: Date.now() + 30 * 60000 }; r.life.stay = 0;
+    remember(r, 'out', dest);
     this.save();
     return { place: dest, reward };
+  },
+
+
+  // ---- other people -----------------------------------------------------------
+  get rels() { return this.state.rel; },
+  _G() { return { rels: this.state.rel, residents: this.state.residents }; },
+  relation(a, b) { return relOf(this.state.rel, a, b); },
+  relationsOf(id) { return relationsOf(this.state.rel, id); },
+  socialIndex() { return socialIndex(this.state.rel); },
+  // Run island life up to `now` (ten-minute steps; three days at most are replayed).
+  tickSocial(now = Date.now()) {
+    const st = this.state;
+    if (!(st.soc <= now)) st.soc = now;
+    let t = Math.max(st.soc, now - 72 * 3600000), steps = 0;
+    const evs = [];
+    while (t + STEP <= now && steps < 440) { t += STEP; steps++; for (const e of socialStep(this._G(), t)) evs.push(e); }
+    if (steps) st.soc = t;
+    if (now - st.soc > STEP * 2) st.soc = now;
+    return this._absorb(evs, steps > 6);
+  },
+  // Turn what happened into memories, requests and news. Returns the news items.
+  _absorb(evs, bulk = false) {
+    if (!evs.length) return [];
+    const st = this.state, by = Object.fromEntries(st.residents.map((r) => [r.id, r])), items = [];
+    for (const e of evs) {
+      const A = by[e.a], B = by[e.b];
+      if (!A || (e.b && !B)) continue;
+      if (e.k === 'fight') { remember(A, 'fight', B.id, e.t); remember(B, 'fight', A.id, e.t); for (const r of [A, B]) if (!r.life.req) r.life.next = Math.min(r.life.next, e.t + 4 * 60000); }
+      if (e.k === 'makeup') { remember(A, 'madeup', B.id, e.t); remember(B, 'madeup', A.id, e.t); }
+      if (e.k === 'friend' || e.k === 'best') { remember(A, 'friend', B.id, e.t); remember(B, 'friend', A.id, e.t); }
+      if (e.k === 'couple') { remember(A, 'lover', B.id, e.t); remember(B, 'lover', A.id, e.t); }
+      if (e.k === 'rejected') remember(A, 'rejected', B.id, e.t);
+      if (e.k === 'heartbreak') remember(A, 'heartbreak', B.id, e.t);
+      if (e.k === 'date') { remember(A, 'date', e.p, e.t); remember(B, 'date', e.p, e.t); }
+      if (e.k === 'crush' && !A.life.req) A.life.next = Math.min(A.life.next, e.t + 40 * 60000);
+      if (e.k === 'meet' && st.residents.length > 8) continue;             // big islands: first hellos are not news
+      items.push({ t: e.t, k: e.k, a: A.name, b: B ? B.name : '', c: e.c && by[e.c] ? by[e.c].name : '', ai: A.id, bi: B ? B.id : '', p: e.p || '', x: e.x || 0, auto: e.auto ? 1 : 0 });
+    }
+    // after a long absence only the best stories stay
+    let keep = items;
+    if (bulk && items.length > 14) {
+      const small = items.filter((it) => NEWS_WEIGHT[it.k] < 4), big = items.filter((it) => NEWS_WEIGHT[it.k] >= 4);
+      keep = [...big.slice(-22), ...small.slice(-5)].sort((x, y) => x.t - y.t);
+    }
+    st.news.push(...keep);
+    if (st.news.length > NEWS_MAX) st.news.splice(0, st.news.length - NEWS_MAX);
+    this._checkReqs();
+    this.save();
+    return keep;
+  },
+  // Requests about other people only make sense while the feelings behind them last.
+  _checkReqs() {
+    const idx = socialIndex(this.state.rel);
+    for (const r of this.state.residents) {
+      const q = r.life && r.life.req; if (!q || !q.with) continue;
+      const v = relOf(this.state.rel, r.id, q.with);
+      const ok = q.type === 'fight' ? v && v.f : q.type === 'love' ? idx.crush[r.id] === q.with && !idx.lover[q.with] : q.type === 'date' ? idx.lover[r.id] === q.with && !v.f : true;
+      if (!ok) { r.life.req = null; r.life.next = Date.now() + 8 * 60000; }
+    }
+  },
+  pushNews(k, A, B = null, extra = {}) {
+    const it = { t: Date.now(), k, a: A ? A.name : '', b: B ? B.name : '', c: '', ai: A ? A.id : '', bi: B ? B.id : '', p: '', x: 0, auto: 0, ...extra };
+    this.state.news.push(it);
+    if (this.state.news.length > NEWS_MAX) this.state.news.shift();
+    this.save();
+    return it;
+  },
+  get news() { return this.state.news; },
+  unreadNews() { const s = this.state.newsSeen; return this.state.news.filter((it) => it.t > s).length; },
+  readNews() { this.state.newsSeen = Date.now(); this.digest = null; this.save(); },
+
+  // Two residents talk while the caretaker watches. Too soon after the last chat it is only small talk.
+  liveChat(aId, bId, place = 'park') {
+    const A = this.resident(aId), B = this.resident(bId); if (!A || !B) return null;
+    const v = relOf(this.state.rel, aId, bId), now = Date.now();
+    if (v && now - v.t < 100000) return { tone: v.f ? 'cold' : 'good', ev: [], rel: v, light: true };
+    const res = interact(this._G(), A, B, now, Math.random, { place });
+    this.state.stats.chats++;
+    res.news = this._absorb(res.ev);
+    this.save();
+    return res;
+  },
+  // "I want a friend": the caretaker introduces somebody. Whether it clicks is up to the two of them.
+  introduce(id, otherId) {
+    const A = this.resident(id), B = this.resident(otherId); if (!A || !B || A === B) return null;
+    const G = this._G(), now = Date.now(), c = compat(A, B), evs = [];
+    evs.push(...interact(G, A, B, now, Math.random, { place: 'plaza', boost: 0.3 }).ev);
+    const score = c + (Math.random() - 0.5) * 0.6, quality = score > 0.28 ? 2 : score > -0.1 ? 1 : 0;
+    const v = relOf(this.state.rel, id, otherId);
+    if (!v.f) {
+      v.a = clamp(v.a + [-2, 8, 16][quality], 0, 100);
+      if (quality === 2 && v.s === 0) { v.a = Math.max(v.a, FRIEND_AT + 2); v.s = 1; evs.push({ k: 'friend', a: A.id, b: B.id, t: now, p: 'plaza' }); }
+    }
+    const q = A.life.req, reward = q && q.type === 'friend' ? this._reward(A, quality) : null;
+    for (const r of [A, B]) { r.life.out = { place: 'plaza', until: now + 20 * 60000 }; r.life.stay = 0; }
+    this._absorb(evs);
+    return { quality, reward, other: B };
+  },
+  // "We had a fight": try one way of making up.
+  mediateFight(id, approach) {
+    const A = this.resident(id), q = A && A.life.req; if (!q || q.type !== 'fight') return null;
+    const B = this.resident(q.with); if (!B) { A.life.req = null; return null; }
+    const res = mediate(this._G(), A, B, Date.now(), Math.random, approach);
+    const reward = this._reward(A, res.ok ? 2 : 0);
+    if (!res.ok) A.life.next = Date.now() + 50 * 60000;
+    this._absorb(res.ev);
+    return { ok: res.ok, reward, other: B };
+  },
+  // "I want to tell them": the confession happens now, at `place`.
+  confessLove(id, approach, place) {
+    const A = this.resident(id), q = A && A.life.req; if (!q || q.type !== 'love') return null;
+    const B = this.resident(q.with); if (!B) { A.life.req = null; return null; }
+    const now = Date.now(), res = confess(this._G(), A, B, now, Math.random, approach, place);
+    const reward = this._reward(A, res.ok ? 2 : 0);
+    for (const r of [A, B]) { r.life.out = { place, until: now + 20 * 60000 }; r.life.stay = 0; }
+    this._absorb(res.ev);
+    return { ok: res.ok, reward, other: B, final: !res.ok && res.ev.some((e) => e.x === 1) };
+  },
+  sendDate(id, place) {
+    const A = this.resident(id), q = A && A.life.req; if (!q || q.type !== 'date') return null;
+    const B = this.resident(q.with), v = B && relOf(this.state.rel, id, q.with); if (!B || !v) { A.life.req = null; return null; }
+    const now = Date.now(), reward = this._reward(A, 1);
+    for (const r of [A, B]) { r.life.out = { place, until: now + 40 * 60000 }; r.life.stay = 0; r.life.mood = clamp(r.life.mood + 10, 0, 100); }
+    v.a = clamp(v.a + 3, 0, 100); v.t = now;
+    this._absorb([{ k: 'date', a: A.id, b: B.id, t: now, p: place, x: Math.floor(Math.random() * 99) }]);
+    return { reward, other: B, place };
+  },
+
+  // ---- the calendar
+  festToday(date = new Date()) {
+    const e = eventOn(date), key = dayKey(date);
+    if (this.state.fest.day !== key) { this.state.fest = { day: key, joined: false }; this.save(); }
+    return e ? { e, active: eventActive(e, date), joined: this.state.fest.joined } : null;
+  },
+  // Join today's event once: a stamp and a small gift. Returns { e, gift } or null.
+  joinFest(date = new Date()) {
+    const f = this.festToday(date); if (!f || !f.active || f.joined) return null;
+    const st = this.state, g = f.e.gift || {};
+    st.fest.joined = true;
+    st.stamps[f.e.id] = (st.stamps[f.e.id] || 0) + 1;
+    if (g.money) st.money = clamp(st.money + g.money, 0, MAX_MONEY);
+    if (g.food && FOOD_BY_ID[g.food]) st.pantry[g.food] = Math.min(99, (st.pantry[g.food] || 0) + g.n);
+    for (const r of st.residents) if (!isAsleep(r)) { r.life.mood = clamp(r.life.mood + 8, 0, 100); remember(r, 'event', f.e.id); }
+    this.pushNews('event', null, null, { p: f.e.id });
+    return { e: f.e, gift: g };
+  },
+  birthdaysToday(date = new Date()) { return this.state.residents.filter((r) => isBirthday(r, date)); },
+  birthdayDue(r, date = new Date()) { return isBirthday(r, date) && r.life.bd !== date.getFullYear(); },
+  // Three wrapped presents to choose from (the same three all day).
+  birthdayGifts(id, date = new Date()) {
+    const r = this.resident(id); if (!r) return [];
+    const seed = hashStr(id + '|bd|' + date.getFullYear()), out = [{ kind: 'food', id: r.like }];
+    const wear = ITEMS.filter((it) => !ownsShape(this.state.own, it.id) && !it.lim), fu = FURNI.filter((f) => !f.free && !this.state.interior.f[f.id]);
+    if (wear.length) { const it = wear[seed % wear.length]; out.push({ kind: 'wear', pick: [it.id, (seed >>> 5) % it.colors, 0] }); }
+    if (fu.length) { const it = fu[(seed >>> 3) % fu.length]; out.push({ kind: 'furni', pick: [it.id, (seed >>> 7) % fcolorCount(it.pal)] }); }
+    return out;
+  },
+  celebrate(id, gift, date = new Date()) {
+    const r = this.resident(id); if (!r || !this.birthdayDue(r, date)) return null;
+    r.life.bd = date.getFullYear();
+    r.life.mood = 100; r.life.full = clamp(r.life.full + (gift.kind === 'food' ? 40 : 15), 0, 100);
+    if (gift.kind === 'wear') addOwn(this.state.own, gift.pick);
+    if (gift.kind === 'furni') addFurni(this.state.interior, gift.pick);
+    const heart = 6, money = 500 + Math.min(500, r.heart * 5);
+    r.heart = clamp(r.heart + heart, 0, 9999);
+    this.state.money = clamp(this.state.money + money, 0, MAX_MONEY);
+    this.state.stamps.bday = (this.state.stamps.bday || 0) + 1;
+    remember(r, 'bday');
+    this.pushNews('bday', r);
+    return { money, heart, mood: 40, gift: false, present: null, type: 'bday' };
   },
 
   exportCode() { return Save.exportCode(this.state); },

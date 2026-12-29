@@ -9,19 +9,24 @@ import { speak, stopVoice } from '../../audio/voice.js';
 import { sfx } from '../../audio/sfx.js';
 import { classify } from '../../data/personality.js';
 import { FOOD_BY_ID } from '../../data/foods.js';
-import { statusOf, advance, reqLine, reqHint, monologue, moodWord, fullWord, pickFrom, REQ_INFO, PLACE_NAMES, TRIP_PLACES, TALKS, dayPhase } from '../../model/life.js';
+import { statusOf, advance, reqLine, reqHint, monologue, moodWord, fullWord, pickFrom, recall, isAsleep, REQ_INFO, PLACE_NAMES, TRIP_PLACES, TALKS, dayPhase } from '../../model/life.js';
+import { confessScript, apologyScript, introScript } from '../../model/talk.js';
+import { CONFESS_WAYS, APOLOGY_WAYS } from '../../data/scenes.js';
+import { bondWord, compat, compatWord } from '../../model/relations.js';
+import { ITEM, variantName } from '../../model/wardrobe.js';
+import { pickResident, waySheet } from '../social.js';
 import { THANKS, DECLINE, WRONG_FOOD, PET_LINES, PET_DONE, OUTING_LINES, LOST_THINGS, SEARCH_MISS, SEARCH_HIT, TALK_HIT, TALK_MISS } from '../../data/requests.js';
 import { FOOD_REACT, FOOD_LINES, FOOD_CAT, ROOM_LINES, lineOf, roomTasteOf, furniPrice, furniName, ownsFurni, ownsFurniShape, ownsSurf, interiorStats,
   FURNI_BY_ID, furniOf, FSLOTS, FSLOT_BY_ID, WALLS, FLOORS, SURF_BY_ID, MOOD_BY_ID, fcolorCount, fcolorName, fcolors } from '../../model/home.js';
 import { FRARE } from '../../data/interior.js';
-import { foodThumb, furniThumb, surfThumb, setFurniThumb, drawBig } from '../thumbs.js';
+import { foodThumb, furniThumb, surfThumb, setFurniThumb, drawBig, itemThumb } from '../thumbs.js';
 import { rewardDialog, statusChip, headBubble, floaty, faceDot, yen, UNIT } from '../lifeui.js';
 import { moneyChip } from './wardrobe.js';
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const rnd = (l) => l[Math.floor(Math.random() * l.length)];
 const fillNick = (s, r, vars = {}) => { let t = s.replace(/\{nick\}/g, r.nick || r.name); for (const k in vars) t = t.split('{' + k + '}').join(vars[k]); return t; };
-const ACT_LABEL = { hungry: 'ごはん', crave: 'ごはん', clothes: 'きせかえ', hat: 'きせかえ', goods: 'きせかえ', room: 'もようがえ', photo: 'カメラ', talk: 'きいてみる', lost: 'さがす', outing: 'おくりだす', pet: 'なでる' };
+const ACT_LABEL = { hungry: 'ごはん', crave: 'ごはん', clothes: 'きせかえ', hat: 'きせかえ', goods: 'きせかえ', room: 'もようがえ', photo: 'カメラ', talk: 'きいてみる', lost: 'さがす', outing: 'おくりだす', pet: 'なでる', friend: 'しょうかい', fight: 'さくせん', love: 'おうえん', date: 'おくりだす' };
 const PLACE_IC = { park: 'island', cafe: 'food', plaza: 'star' };
 
 function fitDio(el, dio, topEl, bottomEl) {
@@ -65,17 +70,38 @@ function talkSheet(r, q) {
   });
 }
 
-function placeSheet(r) {
+function placeSheet(r, title = 'どこへ おくりだす？', note = '30分ほどで 帰ってきます。') {
   const body = h('div', { class: 'places' });
   return dialog({
-    title: 'どこへ おくりだす？', bottom: true, body, buttons: [{ label: 'やめる', cls: 'paper', value: null }],
+    title, bottom: true, body, buttons: [{ label: 'やめる', cls: 'paper', value: null }],
     onOpen(close) {
       for (const p of TRIP_PLACES) {
         const b = h('button', { class: 'placebtn tap', type: 'button', dataset: { sfx: 'select' } }, h('span', { class: 'pic', html: icon(PLACE_IC[p], 28) }), h('b', null, PLACE_NAMES[p]), h('small', null, { park: 'のんびり さんぽ', cafe: 'ひとやすみ', plaza: 'にぎやかに' }[p]));
         b.addEventListener('click', () => close(p));
         body.appendChild(b);
       }
-      body.appendChild(h('p', { class: 'note center' }, '30分ほどで 帰ってきます。'));
+      body.appendChild(h('p', { class: 'note center' }, note));
+    },
+  });
+}
+
+// three presents; the caretaker picks one
+const BDAY_LINES = ['わあ…！ おぼえてて くれたの！？ ありがとう！', 'たんじょうび、じぶんでも わすれてた…。うれしい！', 'こ、これ もらって いいの！？ いっしょう だいじに する！', 'ことしで いちばん いい日に なりました。ありがとう！', 'プレゼント！ あける まえから もう うれしい！', 'としを とるのも わるくないね。ありがとう、管理人さん。'];
+function birthdaySheet(r, gifts) {
+  const body = h('div', { class: 'bday' }, h('div', { class: 'whosay' }, faceDot(r, 56), h('div', { class: 'bubble' }, 'きょうは たんじょうび なんだ。えへへ。')), h('p', { class: 'note center' }, 'プレゼントを ひとつ えらんで わたそう。'));
+  return dialog({
+    title: `${r.name} の たんじょうび`, body, buttons: [{ label: 'あとで', cls: 'paper', value: null }],
+    onOpen(close) {
+      const row = h('div', { class: 'gifts' });
+      gifts.forEach((g, i) => {
+        const name = g.kind === 'food' ? FOOD_BY_ID[g.id].n : g.kind === 'wear' ? ITEM[g.pick[0]].n : furniName(g.pick);
+        const sub = g.kind === 'food' ? 'だいこうぶつ' : g.kind === 'wear' ? 'あたらしい ふく' : 'あたらしい かぐ';
+        const b = h('button', { class: 'giftcard tap', type: 'button', dataset: { sfx: 'select' }, style: { animationDelay: i * 0.08 + 's' } },
+          h('span', { class: 'ribbon', html: icon('gift', 16) }), g.kind === 'food' ? foodThumb(g.id) : g.kind === 'wear' ? itemThumb(g.pick) : furniThumb(g.pick), h('b', null, name), h('small', null, sub));
+        b.addEventListener('click', () => close(g));
+        row.appendChild(b);
+      });
+      body.appendChild(row);
     },
   });
 }
@@ -137,6 +163,10 @@ registerScreen('room', {
         reqBox.appendChild(h('div', { class: 'reqcard away' }, h('span', { class: 'ric', html: icon('walk', 26) }),
           h('div', { class: 'rt' }, h('b', null, `${PLACE_NAMES[st.where]}に おでかけ中`), h('small', null, 'そのうち 帰ってきます。るすのあいだに もようがえも できます。')),
           btn('見にいく', { cls: 'small leaf', sound: 'select', onclick: () => go(TRIP_PLACES.includes(st.where) ? 'place' : 'island', { kind: st.where }) })));
+      } else if (Game.birthdayDue(r)) {
+        reqBox.appendChild(h('div', { class: 'reqcard bday' }, h('span', { class: 'ric', html: icon('cake', 26) }),
+          h('div', { class: 'rt' }, h('b', null, 'きょうは たんじょうび！'), h('small', null, 'プレゼントを わたして おいわい しよう')),
+          btn('おいわい', { cls: 'small', sound: 'select', onclick: () => birthday() })));
       } else if (q) {
         const info = REQ_INFO[q.type];
         const extra = q.type === 'lost' ? `（${q.tries.length}かしょ さがした）` : q.type === 'pet' ? `（${q.n} / 5）` : '';
@@ -236,7 +266,8 @@ registerScreen('room', {
       sfx('pop');
       RoomView.react(rnd(['wave', 'nod', 'happy']), 'smile', 1.5);
       if (q && Math.random() < 0.6) { showRequest(); return; }
-      say(monologue(r, st.key === 'req' ? 'idle' : st.key, Math.floor(Math.random() * 999)));
+      const ht = Math.random() < 0.35 ? heartTalk() : null;
+      say(ht || monologue(r, st.key === 'req' ? 'idle' : st.key, Math.floor(Math.random() * 999)));
     };
     const search = (slot) => {
       const q = r.life.req;
@@ -276,6 +307,82 @@ registerScreen('room', {
       say(fillNick(rnd(DECLINE), r));
       refresh(); RoomView.refresh();
     };
+    // ---- other people
+    const partner = (q) => {
+      const o = Game.resident(q.with);
+      if (!o) { Game.declineRequest(r.id); refresh(); return null; }
+      if (isAsleep(o)) { sfx('tick'); toast(`${o.name} は いま ねています。おきてからに しよう`); return null; }
+      return o;
+    };
+    const introduce = async () => {
+      if (!guard()) return;
+      const mine = Object.fromEntries(Game.relationsOf(r.id).map((e) => [e.id, e]));
+      const list = Game.residents.filter((o) => o !== r && !isAsleep(o) && !(mine[o.id] && (mine[o.id].fight || mine[o.id].stage >= 1)));
+      list.sort((a, b) => (mine[a.id] ? 1 : 0) - (mine[b.id] ? 1 : 0));
+      const id = await pickResident('だれを しょうかい する？', list, { note: 'うまく いくかは、ふたりの あいしょう しだい。', hint: (o) => (mine[o.id] ? bondWord(mine[o.id]) : 'まだ 話したことが ない'),
+        empty: Game.residents.length < 2 ? 'ほかの住人が まだ いません' : 'いま しょうかい できる人が いません' });
+      if (!alive || !id) return;
+      const res = Game.introduce(r.id, id); if (!res) return;
+      go('scene', { kind: 'intro', id: r.id, other: id, place: 'plaza', script: introScript(r, res.other, { quality: res.quality }), result: res.quality, reward: res.reward });
+    };
+    const makeUp = async () => {
+      if (!guard()) return;
+      const q = r.life.req, o = partner(q); if (!o) return;
+      const i = await waySheet({ title: 'なかなおり さくせん', who: r, line: `${o.name}と なかなおり したい…。どうしたら いいかな。`, ways: APOLOGY_WAYS, note: `どれが きくかは ${o.name} の せいかく しだい。` });
+      if (!alive || i == null) return;
+      const res = Game.mediateFight(r.id, i); if (!res) return;
+      go('scene', { kind: 'apology', id: r.id, other: o.id, place: 'park', script: apologyScript(r, o, { approach: i, ok: res.ok }), result: res.ok, reward: res.reward });
+    };
+    const confess = async () => {
+      if (!guard()) return;
+      const q = r.life.req, o = partner(q); if (!o) return;
+      const i = await waySheet({ title: '告白 だいさくせん', who: r, line: `${o.name}に きもちを つたえたい。…どうやって 言おう？`, ways: CONFESS_WAYS, note: 'けっかは だれにも わかりません。', cancel: 'まだ 早いかも' });
+      if (!alive || i == null) return;
+      const place = await placeSheet(r, 'どこで つたえる？', 'ばしょで けっかは かわりません。すきな ところを どうぞ。');
+      if (!alive || !place) return;
+      const taken = !!Game.socialIndex().lover[o.id];
+      const res = Game.confessLove(r.id, i, place); if (!res) return;
+      go('scene', { kind: 'confess', id: r.id, other: o.id, place, script: confessScript(r, o, { approach: i, ok: res.ok, taken }), result: res.ok, reward: res.reward, final: res.final });
+    };
+    const dateOut = async () => {
+      if (!guard()) return;
+      const q = r.life.req, o = partner(q); if (!o) return;
+      const place = await placeSheet(r, `${o.name}と どこへ 行く？`, '40分ほど ふたりで すごします。');
+      if (!alive || !place) return;
+      busy = true;
+      const res = Game.sendDate(r.id, place); if (!res) { busy = false; return; }
+      sfx('success');
+      const line = `${o.name}と ${PLACE_NAMES[place]}！ いってきます！`;
+      say(line);
+      if (RoomView.actor) RoomView.actor.call({ ...RoomView.S.front, anim: 'wave', ex: 'joy', dur: [9, 9], gait: 'skip' });
+      setTimeout(async () => { if (!alive) return; await rewardDialog(r, res.reward, { line: 'デートの だんどり、ありがとう！' }); if (alive) go('room', { id: r.id }); }, 2300);
+    };
+    const birthday = async () => {
+      if (busy || away || !Game.birthdayDue(r)) return;
+      if (statusOf(r).key === 'sleep') { sfx('tick'); toast('ねています。おきたら おいわい しよう'); return; }
+      const gift = await birthdaySheet(r, Game.birthdayGifts(r.id));
+      if (!alive || !gift) return;
+      const rw = Game.celebrate(r.id, gift); if (!rw) return;
+      sfx('fanfare'); confetti(gap, 70);
+      RoomView.react('jump', 'joy', 3);
+      const line = fillNick(rnd(BDAY_LINES), r);
+      say(line);
+      refresh();
+      setTimeout(async () => { if (!alive) return; await rewardDialog(r, rw, { line, title: 'おたんじょうび おめでとう！' }); if (alive) { money.refresh(); refresh(); RoomView.refresh(); } }, 2200);
+    };
+    // someone is on their mind
+    const heartTalk = () => {
+      const rs = Game.relationsOf(r.id).filter((e) => Game.resident(e.id));
+      const nm = (e) => Game.resident(e.id).name, salt = Math.floor(Math.random() * 999);
+      const f = rs.find((e) => e.fight); if (f) return monologue(r, 'fight', salt, nm(f));
+      const hb = recall(r, 'heartbreak', Date.now(), 24) || recall(r, 'rejected', Date.now(), 24);
+      if (hb && Game.resident(hb.x)) return monologue(r, 'heartbreak', salt, Game.resident(hb.x).name);
+      const opts = [];
+      for (const e of rs) { if (e.stage === 3) opts.push(['lover', e], ['lover', e]); else if (e.iLike) opts.push(['crush', e], ['crush', e]); else if (e.rival) opts.push(['rival', e]); else if (e.stage >= 1) opts.push(['friend', e]); }
+      if (!opts.length) return null;
+      const [k, e] = opts[Math.floor(Math.random() * opts.length)];
+      return monologue(r, k, salt, nm(e));
+    };
     const solve = () => {
       const q = r.life.req; if (!q) return;
       const t = q.type;
@@ -287,6 +394,10 @@ registerScreen('room', {
       else if (t === 'outing') outing(q.place);
       else if (t === 'lost') { sfx('tick'); toast('あやしい家具を タップして さがそう'); }
       else if (t === 'pet') { sfx('tick'); toast(`${r.name} を タップして なでよう`); }
+      else if (t === 'friend') introduce();
+      else if (t === 'fight') makeUp();
+      else if (t === 'love') confess();
+      else if (t === 'date') dateOut();
     };
 
     bar.append(abtn('ごはん', 'food', feed), abtn('きせかえ', 'hanger', () => dress()), abtn('もようがえ', 'brush', () => decor()), abtn('おでかけ', 'walk', () => outing()), abtn('カード', 'card', () => go('profile', { id: r.id, from: 'room' })));
@@ -298,6 +409,7 @@ registerScreen('room', {
     const t0 = setTimeout(() => {
       if (!alive || away) return;
       if (params.fresh) { RoomView.react('happy', 'joy', 2.4); confetti(gap, 30); say(r.phrase ? `${r.phrase}。きょうから よろしくね！` : 'きょうから よろしくおねがいします！'); return; }
+      if (Game.birthdayDue(r) && statusOf(r).key !== 'sleep') { RoomView.react('happy', 'joy', 2); say('きょうは たんじょうび なんだ。えへへ。'); return; }
       if (r.life.req) showRequest();
       else if (statusOf(r).key === 'sleep') say('すー…すー…', { voice: false, cls: 'zz', ms: 4000 });
     }, 900);
@@ -307,7 +419,7 @@ registerScreen('room', {
       const st = statusOf(r);
       if (st.key === 'req') showRequest(false);
       else if (st.key === 'sleep') say(Math.random() < 0.5 ? 'すー…すー…' : monologue(r, 'sleep', Math.floor(Math.random() * 99)), { voice: false, cls: 'zz' });
-      else say(monologue(r, st.key, Math.floor(Math.random() * 999)), { voice: false, cls: 'mono' });
+      else { const ht = st.key !== 'hungry' && Math.random() < 0.38 ? heartTalk() : null; say(ht || monologue(r, st.key, Math.floor(Math.random() * 999)), { voice: false, cls: 'mono' }); }
     }, 1000);
     const onReq = (e) => { if (e.detail.includes(r.id) && alive && !busy) { refresh(); RoomView.refresh(); setTimeout(() => showRequest(), 600); } };
     const onTick = () => { if (!alive) return; if (!away) Game.keepHome(r.id); if (!busy) { advance(r); refresh(); } };

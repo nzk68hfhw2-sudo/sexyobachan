@@ -1,5 +1,5 @@
 // The island (home screen) and the three places residents hang out in.
-import { h, btn, toast, dialog } from '../dom.js';
+import { h, btn, toast, dialog, confetti } from '../dom.js';
 import { icon } from '../icons.js';
 import { registerScreen, go } from '../router.js';
 import { Stage } from '../../gfx/stage.js';
@@ -9,8 +9,11 @@ import { Game, MAX_RESIDENTS } from '../../core/state.js';
 import { speak, stopVoice } from '../../audio/voice.js';
 import { sfx } from '../../audio/sfx.js';
 import { statusOf, dayPhase, PHASE_NAMES, PLACE_NAMES, TRIP_PLACES, monologue, isAsleep } from '../../model/life.js';
-import { rentCheck, pendingRequests, headBubble, faceDot } from '../lifeui.js';
+import { rentCheck, pendingRequests, headBubble, faceDot, floaty, rewardDialog, yen } from '../lifeui.js';
 import { moneyChip, navBar } from './wardrobe.js';
+import { compose, newsText } from '../../model/talk.js';
+import { FOOD_BY_ID } from '../../data/foods.js';
+import { digestDialog, runChat, toneIcon } from '../social.js';
 
 const SHOP_NAMES = { boutique: '服屋', hatter: '帽子屋', grocer: '食料品店', interior: 'インテリア屋', cafe: 'カフェ', park: 'こうえん', plaza: 'ひろば', apartment: 'てのひら荘' };
 const SITE_IC = { boutique: 'hanger', hatter: 'star', grocer: 'food', interior: 'sofa', cafe: 'food', park: 'island', plaza: 'people', apartment: 'door' };
@@ -42,13 +45,14 @@ registerScreen('island', {
     // name tags over the buildings
     const count = {};
     for (const e of list) count[e.where === 'home' ? 'apartment' : e.where] = (count[e.where === 'home' ? 'apartment' : e.where] || 0) + 1;
-    const asks = pendingRequests();
+    const asks = pendingRequests(), fest0 = Game.festToday(d);
     const tags = {};
     for (const id in SITES) {
       const n = id === 'apartment' ? all.length : count[id] || 0;
       const t = h('button', { class: 'sitetag tap' + (id === 'apartment' ? ' home' : ''), type: 'button', dataset: { sfx: 'select' } },
         h('span', { class: 'si', html: icon(SITE_IC[id], 14) }), h('b', null, SHOP_NAMES[id]), n ? h('i', null, id === 'apartment' ? `${n}人` : n) : null,
-        id === 'apartment' && asks.length ? h('em', { 'aria-label': 'おねがいあり' }, '!') : null);
+        id === 'apartment' && asks.length ? h('em', { 'aria-label': 'おねがいあり' }, '!') : null,
+        fest0 && fest0.active && fest0.e.place === id ? h('u', { class: 'festmark', 'aria-label': 'イベント開催中', html: icon('flag', 13) }) : null);
       t.addEventListener('click', () => openSite(id));
       layer.appendChild(t); tags[id] = t;
     }
@@ -59,7 +63,23 @@ registerScreen('island', {
     IslandView.onActor = (r) => { const st = statusOf(r); sfx('pop'); toast(`${r.name}：${st.text}`); };
     // what is going on right now
     const strip = h('div', { class: 'newsstrip' });
-    if (!all.length) {
+    const fest = Game.festToday(d), unread = Game.unreadNews(), bdays = all.filter((r) => Game.birthdayDue(r, d));
+    const quick = h('div', { class: 'quickrow' });
+    const qb = (label, ic, fn, extra) => { const b = h('button', { class: 'qchip tap', type: 'button', dataset: { sfx: 'select' } }, h('span', { html: icon(ic, 17) }), label, extra || null); b.addEventListener('click', fn); quick.appendChild(b); return b; };
+    qb('しんぶん', 'news', () => go('news'), unread ? h('em', null, unread > 9 ? '9+' : String(unread)) : null);
+    qb('なかよし図', 'web', () => go('relations'));
+    if (fest) {
+      const e = fest.e, b = qb(e.n, e.ic, () => (fest.active ? go('place', { kind: e.place }) : go('news')), fest.active && !fest.joined ? h('em', { class: 'dot' }, '!') : null);
+      b.classList.add('fest'); if (fest.active) b.classList.add('on');
+    }
+    strip.appendChild(quick);
+    if (bdays.length) {
+      const r = bdays[0];
+      const card = h('button', { class: 'reqcard bday tap', type: 'button', dataset: { sfx: 'select' } }, h('span', { class: 'faces' }, faceDot(r, 40)),
+        h('div', { class: 'rt' }, h('b', null, `きょうは ${r.name} の たんじょうび！`), h('small', null, 'へやに 行って、プレゼントを わたそう')), h('span', { class: 'ric', html: icon('cake', 24) }));
+      card.addEventListener('click', () => go('room', { id: r.id }));
+      strip.appendChild(card);
+    } else if (!all.length) {
       strip.appendChild(h('div', { class: 'reqcard' }, h('span', { class: 'ric', html: icon('door', 26) }), h('div', { class: 'rt' }, h('b', null, 'まだ だれも住んでいません'), h('small', null, 'さいしょの住人を作って、部屋に入れてあげましょう。')),
         btn('作る', { cls: 'small', sound: 'select', onclick: () => go('creator') })));
     } else if (asks.length) {
@@ -80,9 +100,18 @@ registerScreen('island', {
     fit();
     window.addEventListener('resize', fit);
     rentCheck(el, money);
+    // back after a while: the stories you missed
+    let dg = 0;
+    const showDigest = () => {
+      if (!alive || !Game.digest) return;
+      if (document.querySelector('#layer .scrim')) { dg = setTimeout(showDigest, 600); return; }
+      const dgst = Game.digest; Game.digest = null;
+      digestDialog(dgst);
+    };
+    if (Game.digest) dg = setTimeout(showDigest, 900);
     const onReq = () => { if (alive) go('island', {}, { instant: true }); };
     window.addEventListener('life:requests', onReq);
-    return { leave() { alive = false; IslandView.onPlace = IslandView.onActor = null; window.removeEventListener('resize', fit); window.removeEventListener('life:requests', onReq); } };
+    return { leave() { alive = false; clearTimeout(dg); IslandView.onPlace = IslandView.onActor = null; window.removeEventListener('resize', fit); window.removeEventListener('life:requests', onReq); } };
   },
 });
 
@@ -91,41 +120,80 @@ const PLACE_TEXT = {
   cafe: ['カフェ ゆげ', 'いつ行っても なにかが やけている においがする。'],
   plaza: ['ひろば', 'ステージとふんすい。だれかが たいてい おどっている。'],
 };
+const LOUD = ['friend', 'best', 'fight', 'makeup', 'crush', 'rival', 'couple', 'meet'];
 registerScreen('place', {
   mount(el, params) {
     const kind = TRIP_PLACES.includes(params.kind) ? params.kind : 'park';
     let alive = true;
     const here = Game.residents.filter((r) => statusOf(r).where === kind);
-    const dio = PlaceView.open(kind, here);
+    const f0 = Game.festToday(), fest = f0 && f0.active && f0.e.place === kind ? f0 : null;
+    const dio = PlaceView.open(kind, here, Date.now(), fest ? fest.e.decor : null);
     Stage.setView(dio);
     el.classList.toggle('night', dayPhase() === 0);
     const layer = h('div', { class: 'labels' });
-    const bub = headBubble(layer);
-    dio.tickers.push(() => bub.place());
+    const bub = headBubble(layer), bubs = { a: headBubble(layer), b: headBubble(layer) };
+    dio.tickers.push(() => { bub.place(); bubs.a.place(); bubs.b.place(); });
     const cnt = h('small', null, '');
     const top = h('div', { class: 'topbar' }, btn('', { cls: 'round paper', ic: 'back', aria: 'しまへ', sound: 'back', onclick: () => go('island') }),
       h('div', { class: 'ttl' }, PLACE_TEXT[kind][0], cnt), h('div', { class: 'tbadge', html: icon(SITE_IC[kind], 24) }));
     const gap = h('div', { class: 'gap' });
     const who = h('div', { class: 'whorow' });
-    const foot = h('div', { class: 'placefoot' }, h('p', { class: 'note' }, PLACE_TEXT[kind][1]), who);
+    const festBox = h('div', { class: 'festbox' });
+    const foot = h('div', { class: 'placefoot' }, festBox, h('p', { class: 'note' }, PLACE_TEXT[kind][1]), who);
     el.append(top, gap, foot, layer);
-    let salt = Math.floor(Math.random() * 99);
+    const fit = () => { const fr = el.getBoundingClientRect(); dio.setRect((top.getBoundingClientRect().bottom - fr.top) / fr.height, (foot.getBoundingClientRect().top - fr.top) / fr.height); };
+    const headPt = (actor) => (dio.actors.includes(actor) ? PlaceView.headPoint(actor) : null);
+    let salt = Math.floor(Math.random() * 99), conv = null, pair = [], nextConv = performance.now() + 2600;
     const talk = (actor, voice = true) => {
+      if (pair.includes(actor)) { if (voice) sfx('tick'); return; }
       const r = actor.data, line = monologue(r, 'out', salt++);
-      if (voice) { sfx('pop'); speak(line, r.voice, { onMouth: (o) => { if (alive) actor.char.setMouth(o); }, onEnd: () => {} }); actor.react('wave', 'smile', 1.4); }
-      bub.show(`${r.name}「${line}」`, { ms: 3600, point: () => (dio.actors.includes(actor) ? PlaceView.headPoint(actor) : null), cls: voice ? '' : 'mono' });
+      if (voice) { sfx('pop'); if (!conv) speak(line, r.voice, { onMouth: (o) => { if (alive) actor.char.setMouth(o); }, onEnd: () => {} }); actor.react('wave', 'smile', 1.4); }
+      bub.show(`${r.name}「${line}」`, { ms: 3600, point: () => headPt(actor), cls: voice ? '' : 'mono' });
     };
     PlaceView.onActor = (a) => talk(a);
+    // ---- two of them strike up a conversation
+    const seated = (x) => x.state === 'stay' && x.spot && !!(x.spot.sit || x.spot.lie);
+    const startConv = () => {
+      const ok = dio.actors.filter((x) => x.hold <= 0);
+      const bs = ok.filter((x) => x.state === 'stay');
+      if (ok.length < 2 || !bs.length) return;
+      const b = bs[Math.floor(Math.random() * bs.length)];
+      const others = ok.filter((x) => x !== b), standing = others.filter((x) => !seated(x));
+      const near = others.filter((x) => Math.hypot(x.x - b.x, x.z - b.z) < 1.5);
+      const a = near.length && Math.random() < 0.7 ? near[0] : (standing.length ? standing : others)[Math.floor(Math.random() * (standing.length ? standing.length : others.length))];
+      const res = Game.liveChat(a.id, b.id, kind);
+      if (!res) return;
+      const c = compose(a.data, b.data, res.tone, { rels: Game.rels, residents: Game.residents, place: kind, now: Date.now(), seen: Game.state.chat, fest: fest ? fest.e : null });
+      Game.save();
+      bub.hide();
+      pair = [a, b];
+      mark(pair);
+      conv = runChat(c.lines, { a, b, bubs, headPoint: headPt, alive: () => alive && dio.actors.includes(a) && dio.actors.includes(b),
+        gather: !(seated(a) && seated(b) && Math.hypot(a.x - b.x, a.z - b.z) < 2),
+        onEnd(done) {
+          conv = null; pair = []; mark([]);
+          nextConv = performance.now() + 3000 + Math.random() * 3500;
+          if (!alive || !done) return;
+          const ti = toneIcon[c.tone] || toneIcon.good;
+          for (const x of [a, b]) floaty(layer, headPt(x), icon(ti[0], 24), 'tone ' + ti[1]);
+          sfx(c.tone === 'fight' ? 'error' : c.tone === 'bad' || c.tone === 'cold' ? 'tick' : 'heart');
+          const loud = (res.news || []).filter((it) => LOUD.includes(it.k));
+          if (loud.length) { const it = loud[loud.length - 1]; toast(newsText(it)); if (['friend', 'best', 'couple', 'makeup'].includes(it.k)) { sfx('success'); confetti(gap, 24); } }
+        } });
+    };
+    const chips = new Map();
+    const mark = (list) => { for (const [a, b] of chips) b.classList.toggle('chatting', list.includes(a)); };
     const draw = () => {
-      who.textContent = '';
+      who.textContent = ''; chips.clear();
       const actors = dio.actors;
       cnt.textContent = actors.length ? `${actors.length}人 います` : 'いまは だれもいません';
-      for (const a of actors) { const b = h('button', { class: 'whochip tap', type: 'button', dataset: { sfx: 'none' } }, faceDot(a.data, 34), h('span', null, a.data.name)); b.addEventListener('click', () => talk(a)); who.appendChild(b); }
+      for (const a of actors) { const b = h('button', { class: 'whochip tap', type: 'button', dataset: { sfx: 'none' } }, faceDot(a.data, 34), h('span', null, a.data.name)); b.addEventListener('click', () => talk(a)); who.appendChild(b); chips.set(a, b); }
       if (actors.length < 6) {
         const add = h('button', { class: 'whochip add tap', type: 'button', dataset: { sfx: 'select' } }, h('span', { class: 'plus', html: icon('plus', 18) }), h('span', null, 'さそう'));
         add.addEventListener('click', invite);
         who.appendChild(add);
       }
+      mark(pair);
     };
     const invite = async () => {
       const free = Game.residents.filter((r) => { const st = statusOf(r); return st.where === 'home' && st.key !== 'sleep' && (!r.life.req || r.life.req.type === 'outing'); });
@@ -144,14 +212,41 @@ registerScreen('place', {
       const a = PlaceView.add(r);
       toast(`${r.name} が やってきました`);
       draw();
-      setTimeout(() => { if (alive) talk(a); }, 2600);
-      if (res.reward) { const { rewardDialog } = await import('../lifeui.js'); setTimeout(() => { if (alive) rewardDialog(r, res.reward, { line: 'さそってくれて ありがとう！' }); }, 3200); }
+      nextConv = Math.max(nextConv, performance.now() + 3200);
+      setTimeout(() => { if (alive && !conv) talk(a); }, 2600);
+      if (res.reward) setTimeout(() => { if (alive) rewardDialog(r, res.reward, { line: 'さそってくれて ありがとう！' }); }, 3200);
     };
-    draw();
-    const chat = setInterval(() => { if (!alive || bub.shown || !dio.actors.length || document.querySelector('#layer .scrim')) return; if (Math.random() < 0.3) talk(dio.actors[Math.floor(Math.random() * dio.actors.length)], false); }, 2200);
-    const fit = () => { const fr = el.getBoundingClientRect(); dio.setRect((top.getBoundingClientRect().bottom - fr.top) / fr.height, (foot.getBoundingClientRect().top - fr.top) / fr.height); };
+    // ---- today's event, if it is held here
+    const drawFest = () => {
+      festBox.textContent = '';
+      if (!fest) return;
+      const e = fest.e, joined = Game.state.fest.joined;
+      festBox.appendChild(h('div', { class: 'festcard' + (joined ? ' done' : '') }, h('span', { class: 'fic', html: icon(e.ic, 24) }),
+        h('div', { class: 'ft' }, h('b', null, e.n), h('small', null, joined ? 'さんか ずみ。スタンプを もらいました' : e.d)),
+        joined ? h('span', { class: 'stamp', html: icon('check', 18) }) : btn('さんか', { cls: 'small', sound: 'select', onclick: join })));
+    };
+    const join = async () => {
+      const res = Game.joinFest();
+      if (!res || !alive) return;
+      sfx('fanfare'); confetti(gap, 60);
+      for (const a of dio.actors) if (!pair.includes(a)) a.react('cheer', 'joy', 2.6);
+      drawFest(); fit();
+      const g = res.gift, n = Game.state.stamps[res.e.id];
+      await dialog({ title: `「${res.e.n}」に さんか！`, body: h('div', { class: 'festgot' }, h('span', { class: 'bigstamp', html: icon(res.e.ic, 44) }),
+        h('p', null, `スタンプを もらいました（${n}こめ）`),
+        h('p', { class: 'gift' }, h('span', { html: icon('gift', 18) }), g.money ? `さんかしょう：${yen(g.money)}` : g.food && FOOD_BY_ID[g.food] ? `おみやげ：${FOOD_BY_ID[g.food].n} ×${g.n}` : 'みんなの きぶんが あがりました'),
+        h('p', { class: 'note' }, '島の みんなの きぶんも すこし あがりました。')), buttons: [{ label: 'やったー', cls: 'leaf', value: true }] });
+    };
+    draw(); drawFest();
+    const chat = setInterval(() => {
+      if (!alive || document.querySelector('#layer .scrim')) return;
+      if (!conv && dio.actors.length >= 2 && performance.now() > nextConv) { startConv(); if (!conv) nextConv = performance.now() + 1500; return; }
+      if (bub.shown || !dio.actors.length) return;
+      const idle = dio.actors.filter((a) => !pair.includes(a));
+      if (idle.length && Math.random() < (conv ? 0.08 : 0.25)) talk(idle[Math.floor(Math.random() * idle.length)], false);
+    }, 1100);
     fit();
     window.addEventListener('resize', fit);
-    return { leave() { alive = false; clearInterval(chat); stopVoice(); bub.dispose(); PlaceView.onActor = null; window.removeEventListener('resize', fit); } };
+    return { leave() { alive = false; clearInterval(chat); if (conv) conv.cancel(); stopVoice(); bub.dispose(); bubs.a.dispose(); bubs.b.dispose(); PlaceView.onActor = null; window.removeEventListener('resize', fit); } };
   },
 });

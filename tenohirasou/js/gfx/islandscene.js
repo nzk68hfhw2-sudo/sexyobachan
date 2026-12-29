@@ -2,7 +2,7 @@
 import * as THREE from '../three.js';
 import { clayMaterial } from './clay.js';
 import { blob, jitter, xform } from './geo.js';
-import { Prop, TAU, dq, box, cyl, ball, mat, flat } from './props.js';
+import { Prop, TAU, dq, box, cyl, ball, mat, flat, bar } from './props.js';
 import { OUT, at, SEASON_GRASS, seasonIndex } from './outdoor.js';
 import { propMaterial } from './studio.js';
 import { Diorama, Actor, PHASE_LOOK } from './diorama.js';
@@ -122,7 +122,7 @@ export class IslandScene {
 
 // ---------------------------------------------------------------------------------------------
 // A close-up of one place. Returns the spots residents can use there.
-export function buildPlace(dio, kind, phase, season) {
+export function buildPlace(dio, kind, phase, season, decor = null) {
   const g = new THREE.Group(); dio.pivot.add(g);
   const W = 7.2, D = 5.4;
   const G = newProp(phase, season);
@@ -161,10 +161,37 @@ export function buildPlace(dio, kind, phase, season) {
     const c = Math.cos(0.5), s = Math.sin(0.5);
     for (const k of [-0.32, 0.32]) { const x = -2.3 + k * c, z = 1.3 - k * s; spots.push({ id: 'pb' + k, x: x + s * 0.55, z: z + c * 0.55, yaw: 0.5, sit: { x, z, h: 0.36, yaw: 0.5 }, anims: ['sit', 'sitTalk', 'sitNod', 'sitRead'], dur: [8, 15] }); }
   }
+  if (decor) festDecor(g, P, decor, phase);
   const gm = mesh(G, false); g.add(gm);
   g.add(mesh(P));
   dio.frame = { w: W + 1.7, h: 7.4, cy: 0.7, cz: 0.1 };
   return spots;
+}
+// Things strung over a place while an event is on: bunting, paper lanterns, or wishes on strips.
+const FEST_COL = ['#e0605a', '#f2cd45', '#4fb3d9', '#7fae7a', '#fbf6ea', '#c98ad9'];
+function festDecor(g, P, decor, phase) {
+  const posts = [[-3.5, -2.55], [3.5, -2.55], [-3.5, 2.5], [3.5, 2.5]], H = 2.5;
+  for (const [x, z] of posts) { P.add(cyl(0.045, H, [x, 0, z]), '#8a6a4c', 0.004); P.add(ball(0.08, [x, H + 0.04, z]), '#f2cd45', 0); }
+  const lines = [[posts[0], posts[1], 13], [posts[0], posts[2], 9], [posts[1], posts[3], 9]];
+  const E = new Prop(C);                       // the bits that glow at night
+  for (const [p, q, n] of lines) {
+    const sag = 0.42, yaw = Math.atan2(q[0] - p[0], q[1] - p[1]) + Math.PI / 2;
+    const pt = (t) => [p[0] + (q[0] - p[0]) * t, H - Math.sin(t * Math.PI) * sag, p[1] + (q[1] - p[1]) * t];
+    const pts = []; for (let i = 0; i <= 8; i++) pts.push(pt(i / 8));
+    P.add(bar(pts, 0.012, 16, 4), '#6b5444', 0);
+    for (let i = 0; i < n; i++) {
+      const [x, y, z] = pt((i + 0.5) / n), c = FEST_COL[i % FEST_COL.length];
+      if (decor === 'lanterns') {
+        const T = phase === 0 ? E : P, lc = ['#f6a04a', '#f2cd45', '#f0806a'][i % 3];
+        T.add(ball(0.13, [x, y - 0.2, z], { sy: 1.15, seg: 8 }), phase === 0 ? ['#ffd27a', '#ffe9a0', '#ffb38a'][i % 3] : lc, 0);
+        P.add(cyl(0.05, 0.035, [x, y - 0.075, z]), '#4a3628', 0); P.add(cyl(0.05, 0.035, [x, y - 0.36, z]), '#4a3628', 0);
+      } else if (decor === 'wishes') {
+        P.add(xform(box(0.1, 0.34, 0.012, [0, -0.36, 0], { b: 0.004 }), { rot: [0, yaw, (i % 3 - 1) * 0.12], pos: [x, y, z] }), c, 0);
+        if (i % 4 === 1) P.add(xform(flat(0.09, 'star', 0.016, [0, -0.08, 0]), { rot: [0, yaw, 0], pos: [x, y, z] }), '#f2cd45', 0);
+      } else P.add(xform(flat(0.17, 'tri', 0.014, [0, -0.085, 0], [0, 0, Math.PI]), { rot: [0, yaw, 0], pos: [x, y, z] }), c, 0);
+    }
+  }
+  if (E.list.length) { const m = new THREE.Mesh(E.build(), new THREE.MeshBasicMaterial({ vertexColors: true })); m.userData.ownMat = true; g.add(m); }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -207,13 +234,13 @@ export const IslandView = {
 
 export const PlaceView = {
   dio: null, kind: null, onActor: null,
-  open(kind, residents, now = Date.now()) {
+  open(kind, residents, now = Date.now(), decor = null) {
     if (!this.dio) { this.dio = new Diorama({ pitch: 0.68, yawRange: [-0.4, 0.4], shadowBox: 6 }); this.dio.onTap = (hit) => { if (hit && hit.kind === 'actor') this.onActor && this.onActor(hit.actor); }; }
     const d = this.dio; d.clear(); d.yaw = d.yawTarget = 0;
     const phase = dayPhase(now);
     d.setPhase(phase);
     this.kind = kind;
-    const spots = buildPlace(d, kind, phase, seasonIndex(new Date(now))), taken = new Map();
+    const spots = buildPlace(d, kind, phase, seasonIndex(new Date(now)), decor), taken = new Map();
     this.spots = spots; this.taken = taken;
     for (const r of residents.slice(0, 6)) this.add(r, true);
     return d;

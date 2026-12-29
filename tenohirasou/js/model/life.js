@@ -5,6 +5,7 @@ import { FOOD_BY_ID } from '../data/foods.js';
 import { FSLOTS, FSLOT_BY_ID } from '../data/interior.js';
 import { STYLES, STYLE_BY_ID } from '../data/wear/styles.js';
 import { REQ_INFO, REQ_LINES, TALKS, TALK_VIBES, LOST_THINGS, MONO, PLACE_NAMES } from '../data/requests.js';
+import { eventOn, eventActive } from '../data/events.js';
 
 export { REQ_INFO, PLACE_NAMES };
 const MIN = 60000, HOUR = 3600000;
@@ -14,7 +15,7 @@ export const TRIP_PLACES = ['park', 'cafe', 'plaza'];
 export const REQ_TTL = 26 * HOUR;
 
 export function freshLife(now = Date.now()) {
-  return { full: 45, mood: 60, t: now, req: null, next: now + 1.5 * MIN, out: null, done: 0, first: true, stay: now + 12 * MIN };     // new arrivals stay in to unpack
+  return { full: 45, mood: 60, t: now, req: null, next: now + 1.5 * MIN, out: null, done: 0, first: true, stay: now + 12 * MIN, mem: [], bd: 0 };     // new arrivals stay in to unpack
 }
 export function sanitizeLife(inp, now = Date.now()) {
   const l = freshLife(now);
@@ -32,13 +33,29 @@ export function sanitizeLife(inp, now = Date.now()) {
     if (q.type === 'outing' && TRIP_PLACES.includes(q.place)) r.place = q.place;
     if (q.type === 'talk') r.topic = Math.floor(n(q.topic, 0, 0, TALKS.length - 1));
     if (q.type === 'pet') r.n = Math.floor(n(q.n, 0, 0, 9));
+    if (SOCIAL_REQ.includes(q.type) && q.type !== 'friend') { r.with = typeof q.with === 'string' ? q.with.slice(0, 24) : ''; r.wn = typeof q.wn === 'string' ? q.wn.slice(0, 12) : ''; }
     const ok = { crave: r.food, clothes: r.style, room: r.slot, outing: r.place }[q.type];
     if (ok !== undefined || !['crave', 'clothes', 'room', 'outing'].includes(q.type)) l.req = r;
   }
   if (inp.out && OUT_PLACES.includes(inp.out.place)) l.out = { place: inp.out.place, until: n(inp.out.until, 0, 0, 1e14) };
   l.stay = n(inp.stay, 0, 0, 1e14);
+  l.bd = Math.floor(n(inp.bd, 0, 0, 9999));
+  if (Array.isArray(inp.mem)) for (const m of inp.mem.slice(-MEM_MAX)) if (m && typeof m.k === 'string' && MEM_KINDS.includes(m.k)) l.mem.push({ k: m.k, x: typeof m.x === 'string' ? m.x.slice(0, 24) : '', t: n(m.t, now, 0, 1e14) });
   return l;
 }
+
+// ---- what happened to them lately (conversations pick these up)
+export const SOCIAL_REQ = ['friend', 'fight', 'love', 'date'];
+export const MEM_KINDS = ['ate', 'wore', 'room', 'out', 'photo', 'lost', 'pet', 'fight', 'madeup', 'friend', 'lover', 'rejected', 'heartbreak', 'date', 'bday', 'event'];
+const MEM_MAX = 8;
+export function remember(r, k, x = '', t = Date.now()) {
+  const l = r.life; if (!l) return;
+  if (!l.mem) l.mem = [];
+  l.mem = l.mem.filter((m) => m.k !== k);
+  l.mem.push({ k, x: String(x), t });
+  if (l.mem.length > MEM_MAX) l.mem.shift();
+}
+export const recall = (r, k, now = Date.now(), hours = 30) => (r.life && r.life.mem || []).find((m) => m.k === k && now - m.t < hours * HOUR) || null;
 
 // ---- the clock in their heads
 const hourOf = (now) => { const d = new Date(now); return d.getHours() + d.getMinutes() / 60; };
@@ -81,8 +98,11 @@ export function whereNow(r, now = Date.now()) {
   let pOut = 0.3 + p[1] * 0.16 + p[0] * 0.05;
   if (h < 8 || h > 21) pOut *= 0.4;
   if (l && l.full < 25) pOut *= 0.3;
+  const fest = eventOn(new Date(now)), on = fest && eventActive(fest, new Date(now));
+  if (on) pOut = Math.min(0.9, pOut + 0.42);              // something is on: people come out
   if (g.next() > pOut) return 'home';
   const w = { park: 3 - p[1], plaza: 2.4 + p[1] * 1.5, cafe: 2 + ((h > 11 && h < 14) || (h > 15 && h < 17) ? 2 : 0), boutique: 0.8, hatter: 0.5, grocer: 0.9, interior: 0.6 };
+  if (on) w[fest.place] += 14;
   let x = g.next() * OUT_PLACES.reduce((a, k) => a + Math.max(0.1, w[k]), 0);
   for (const k of OUT_PLACES) if ((x -= Math.max(0.1, w[k])) <= 0) return k;
   return 'park';
@@ -111,7 +131,16 @@ export function makeRequest(r, now, ctx, force = null) {
       hungry: l.full < 30 ? 14 : l.full < 55 ? 2 : 0, crave: ctx.foods.length ? (l.full < 60 ? 3 : 1.2) : 0,
       clothes: ctx.styles.length ? 2.4 : 0, hat: ctx.canHat ? 1.1 : 0, goods: ctx.canGoods ? 1.1 : 0, room: 2,
       photo: 1.2 + p[1] * 0.5, talk: 2 + p[3] * 0.6, lost: 1.6 - p[4] * 0.8, outing: 1.5 + p[1] * 0.7 + p[0] * 0.4, pet: 1.3 + p[2] * 0.8,
+      friend: 0, fight: 0, love: 0, date: 0,
     };
+    const so = ctx.soc;
+    if (so) {
+      if (so.fight) w.fight = 30;                            // a quarrel pushes everything else aside
+      if (so.love) w.love = 9;
+      if (so.lonely) w.friend = 5; else if (so.canMeet) w.friend = 0.5;
+      if (so.lover) w.date = 1.8;
+      if (so.fight) w.hungry = Math.min(w.hungry, 4);
+    }
     let x = g.next() * REQ_TYPES.reduce((a, k) => a + Math.max(0, w[k]), 0);
     for (const k of REQ_TYPES) { if ((x -= Math.max(0, w[k])) <= 0) { type = k; break; } }
     type = type || 'talk';
@@ -124,6 +153,11 @@ export function makeRequest(r, now, ctx, force = null) {
   if (type === 'outing') q.place = g.pick(TRIP_PLACES);
   if (type === 'talk') q.topic = g.int(0, TALKS.length - 1);
   if (type === 'pet') q.n = 0;
+  if (type === 'fight' || type === 'love' || type === 'date') {
+    const o = ctx.soc && ctx.soc[type === 'date' ? 'lover' : type];
+    if (!o) return makeRequest(r, now, { ...ctx, soc: null }, 'talk');
+    q.with = o.id; q.wn = o.name;
+  }
   return q;
 }
 export function requestCap(count) { return Math.max(1, Math.ceil(count * 0.4)); }
@@ -138,7 +172,8 @@ function fill(s, r, q) {
     .replace(/\{style\}/g, q.style ? STYLE_BY_ID[q.style].n : '')
     .replace(/\{slot\}/g, q.slot ? FSLOT_BY_ID[q.slot].n : '')
     .replace(/\{thing\}/g, q.thing != null ? LOST_THINGS[q.thing] : '')
-    .replace(/\{place\}/g, q.place ? PLACE_NAMES[q.place] : '');
+    .replace(/\{place\}/g, q.place ? PLACE_NAMES[q.place] : '')
+    .replace(/\{B\}/g, q.wn || 'あの人');
 }
 export const fillLine = fill;
 
@@ -160,8 +195,8 @@ export function rewardFor(r, q, quality = 1, rnd = Math.random) {
   return { money, heart, mood, gift };
 }
 
-export function monologue(r, key, salt = 0) {
+export function monologue(r, key, salt = 0, other = '') {
   const list = MONO[key] || MONO.idle;
-  return list[(hashStr(r.id + key) + salt) % list.length].replace(/\{nick\}/g, r.nick || r.name || 'わたし');
+  return list[(hashStr(r.id + key) + salt) % list.length].replace(/\{nick\}/g, r.nick || r.name || 'わたし').replace(/\{B\}/g, other || 'あの人');
 }
 export const pickFrom = (list, r, salt = 0) => list[(hashStr((r.id || '') + list.length) + salt) % list.length];

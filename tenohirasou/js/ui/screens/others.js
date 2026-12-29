@@ -14,6 +14,7 @@ import { speak, stopVoice } from '../../audio/voice.js';
 import { Audio } from '../../audio/engine.js';
 import { sfx } from '../../audio/sfx.js';
 import { moneyChip, navBar, yen, UNIT } from './wardrobe.js';
+import { relRows } from '../social.js';
 import { tasteOf, rentFor, STYLE_BY_ID } from '../../model/wardrobe.js';
 import { roomTasteOf, MOOD_BY_ID } from '../../model/home.js';
 import { statusOf, REQ_INFO } from '../../model/life.js';
@@ -157,6 +158,14 @@ registerScreen('roster', {
 // ------------------------------------------------------------------ profile
 const GREETINGS = ['こんにちは！', 'やあ、かんりにんさん。', 'きょうもいい日ですね。', 'なにかごようですか？', 'ふふふ。', 'おなかすいたなあ。', 'ここ、すみやすいです。'];
 
+// who this resident gets on with (closest three)
+function relSection(r) {
+  const rows = relRows(r, { limit: 3 }), total = Game.relationsOf(r.id).length;
+  return h('div', { class: 'relsec' }, h('div', { class: 'k' }, 'なかよし関係', total > 3 ? h('i', null, `ほか ${total - 3}人`) : null),
+    rows.length ? rows : h('p', { class: 'note' }, Game.residents.length < 2 ? 'ほかの住人が くると、ここに 友だちが ならびます。' : 'まだ だれとも 話していません。ひろばに さそってみよう。'),
+    rows.length ? btn('なかよし図で 見る', { cls: 'small paper', ic: 'web', sound: 'select', onclick: () => go('relations', { id: r.id, from: 'profile' }) }) : null);
+}
+
 registerScreen('profile', {
   mount(el, params) {
     const r = Game.resident(params.id);
@@ -203,6 +212,7 @@ registerScreen('profile', {
             h('span', { class: 'tg dim' }, `にがて：${STYLE_BY_ID[taste.hate].n}`))),
           h('div', { class: 'fact full' }, h('div', { class: 'k' }, 'すきな部屋のふんいき'), h('div', { class: 'v tags' }, ...rtaste.fav.map((m) => h('span', { class: 'tg' }, h('i', { style: { background: MOOD_BY_ID[m].c } }), MOOD_BY_ID[m].n)),
             h('span', { class: 'tg dim' }, `にがて：${MOOD_BY_ID[rtaste.hate].n}`)))),
+        relSection(r),
         btn('きせかえ', { cls: 'wide mustard', ic: 'hanger', sound: 'select', onclick: () => go('dressup', { id: r.id, from: 'profile' }) }),
         btn('はなしかける', { cls: 'wide gapt', ic: 'bubble', sound: 'none', onclick: () => {
           const lines = [...(r.phrase ? [r.phrase + '。'] : []), ...GREETINGS];

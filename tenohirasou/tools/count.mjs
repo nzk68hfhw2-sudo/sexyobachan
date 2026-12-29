@@ -107,7 +107,7 @@ for (const f of FOODS) if (!H.FOOD_CAT[f.cat]) { bad++; rows.push([`  !! food ${
 for (const k of Object.keys(H.FOOD_LINES)) need(`  food lines: ${k}`, H.FOOD_LINES[k].length, 8);
 for (const k of Object.keys(H.ROOM_LINES)) need(`  room lines: ${k}`, H.ROOM_LINES[k].length, 8);
 rows.push(['---', '']);
-need('request types', L.REQ_TYPES.length, 10);
+need('request types', L.REQ_TYPES.length, 15);
 for (const k of L.REQ_TYPES) need(`  request lines: ${RQ.REQ_INFO[k].n}`, RQ.REQ_LINES[k].length, 10);
 rows.push(['request lines (all)', L.REQ_TYPES.reduce((a2, k) => a2 + RQ.REQ_LINES[k].length, 0)]);
 need('worries to listen to', RQ.TALKS.length, 24);
@@ -132,6 +132,46 @@ for (let d = 0; d < 60; d++) {
   if (i2.furni.length < 10 || i2.surf.length < 4 || new Set(i2.furni.map((p2) => p2[0])).size !== i2.furni.length) thin2++;
 }
 need('grocery + interior days with full shelves (of 60)', 60 - thin2, 60);
+// ---- phase 4: each other, conversations, the calendar, the news
+rows.push(['---', '']);
+const T = await import('../js/model/talk.js');
+const RL = await import('../js/model/relations.js');
+const EV = await import('../js/data/events.js');
+const SC = await import('../js/data/scenes.js');
+const NW = await import('../js/data/news.js');
+const ts = T.talkStats();
+need('conversation topics', ts.topics, 100);
+const condKinds = new Set(T.TOPICS.flatMap((t) => t.cond));
+rows.push(['  kinds of condition (bond / place / time / memory)', condKinds.size]);
+rows.push(['  topic lines (2 openers + 5 replies + 2 closers)', ts.topicLines.length]);
+rows.push(['  first meeting / quarrel / silence / making up / flat', ts.special.length]);
+need('conversation lines in total', ts.topicLines.length + ts.special.length, 800);
+for (const t of T.TOPICS) if (t.a.length !== 2 || t.b.length !== 5 || t.c.length !== 2) { bad++; rows.push([`  !! topic ${t.id}`, 'shape']); }
+const talkAll = [...ts.topicLines, ...ts.special];
+const tdup = talkAll.filter((x, i) => x.length > 6 && talkAll.indexOf(x) !== i);
+if (tdup.length) { bad++; rows.push(['  !! duplicate conversation lines', tdup.slice(0, 3).join(' / ')]); }
+// what one topic can turn into: openers x lead-ins x closers, per reply flavour
+rows.push(['  distinct exchanges per flavour (topics only)', T.TOPICS.reduce((a2, t) => a2 + t.a.length * t.c.length, 0)]);
+need('  silly nouns for {thing}', ts.things.length, 30);
+need('lines for confessions / apologies / introductions', ts.plays.length, 100);
+need('  ways to confess', SC.CONFESS_WAYS.length, 3); need('  ways to make up', SC.APOLOGY_WAYS.length, 3);
+need('relationship stages', RL.STAGE_NAMES.length, 4);
+need('things to quarrel about', NW.FIGHT_CAUSE.length, 24);
+if (NW.FIGHT_CAUSE.length !== RL.FIGHT_CAUSES) { bad++; rows.push(['  !! fight causes', 'model and text disagree']); }
+need('news headlines', ts.news.length, 150);
+need('  small solo happenings', NW.NEWS_TEXT.solo.length, 60);
+if (NW.NEWS_TEXT.solo.length !== RL.SOLO_KINDS) { bad++; rows.push(['  !! solo kinds', 'model and text disagree']); }
+const ndup = ts.news.filter((x, i) => ts.news.indexOf(x) !== i);
+if (ndup.length) { bad++; rows.push(['  !! duplicate headlines', ndup.slice(0, 2).join(' / ')]); }
+for (const k of Object.keys(RL.NEWS_WEIGHT)) if (!NW.NEWS_TEXT[k] || !NW.NEWS_LOOK[k]) { bad++; rows.push([`  !! news kind ${k}`, 'no text or look']); }
+need('calendar events', EV.EVENTS.length, 24);
+rows.push(['  yearly / regular / small one-day', `${EV.YEARLY.length} / ${EV.REGULAR.length} / ${EV.SMALL.length}`]);
+// a whole year: how many days have something on
+let festDays = 0; const seenEv = new Set();
+for (let d = 0; d < 365; d++) { const e = EV.eventOn(new Date(2026, 0, 1 + d)); if (e) { festDays++; seenEv.add(e.id); } }
+rows.push(['  days of the year with an event', festDays]);
+need('  events that actually come up in a year', seenEv.size, EV.EVENTS.length);
+for (const e of EV.EVENTS) { if (!['park', 'cafe', 'plaza'].includes(e.place) || !e.d || !e.n || !e.gift) { bad++; rows.push([`  !! event ${e.id}`, 'incomplete']); } if (e.gift.food && !FOODS.find((f) => f.id === e.gift.food)) { bad++; rows.push([`  !! event ${e.id}`, 'unknown food']); } }
 for (const [a, b] of rows) console.log(a === '---' ? '' : `${String(a).padEnd(34)} ${b}`);
 if (SKIN.length < 20) bad++;
 console.log(bad ? `\nNG: ${bad} problem(s)` : '\nOK: every count is inside its target');
